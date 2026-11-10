@@ -1,0 +1,215 @@
+"""Testy brzegowe środowiska. Uruchom: python -m pytest tests  albo  python tests/test_game.py"""
+import math
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+
+from basketball_dodger import config as C  # noqa: E402
+from basketball_dodger.baselines import AGENTS  # noqa: E402
+from basketball_dodger.game import OBS_NAMES, OBS_SIZE, Chaser, Game  # noqa: E402
+from basketball_dodger.game import Ball  # noqa: E402
+
+
+def land(g):
+    """Puść piłkę i poczekaj, aż doleci."""
+    for _ in range(200):
+        if g.ball is None:
+            return
+        g.tick(0, 0)
+    raise AssertionError("piłka nie doleciała")
+
+
+def play(game, agent, limit=100_000):
+    total = 0.0
+    for _ in range(limit):
+        _, r, te, tr, _ = game.step(agent.act(game))
+        total += r
+        if te or tr:
+            return total
+    raise AssertionError("epizod się nie skończył")
+
+
+def test_obs_shape_and_range():
+    g = Game(2, seed=1)
+    obs = g.reset(1)
+    assert len(obs) == OBS_SIZE == len(OBS_NAMES)
+    agent = AGENTS["random"](1)
+    for _ in range(3000):
+        obs, _, te, tr, _ = g.step(agent.act(g))
+        assert all(-1.5 <= v <= 1.5 and math.isfinite(v) for v in obs)
+        if te or tr:
+            g.reset()
+
+
+def test_same_seed_same_episode():
+    a, b = Game(3, seed=7), Game(3, seed=7)
+    ra, rb = play(a, AGENTS["heuristic"](7)), play(b, AGENTS["heuristic"](7))
+    assert ra == rb and a.score == b.score and a.ticks == b.ticks
+
+
+def test_invalid_action_rejected():
+    g = Game(1, seed=0)
+    for bad in [(9, 0), (-1, 0), (0, 2)]:
+        try:
+            g.step(bad)
+        except ValueError:
+            continue
+        raise AssertionError(f"akcja {bad} przeszła")
+
+
+def test_wall_clamps_player():
+    g = Game(1, seed=0)
+    g.chasers.clear()
+    g.spawn_timer = 1e9
+    for _ in range(200):
+        g.step((7, 0))  # w lewo
+    assert g.px == C.R_PLAYER
+
+
+def test_zero_hearts_terminates():
+    g = Game(1, seed=0)
+    g.hearts = 1
+    g.chasers = [Chaser(g.px + 5, g.py, False)]
+    _, r, te, tr, _ = g.step((0, 0))
+    assert te and not tr and g.hearts == 0 and r <= C.REWARDS["heart_lost"] + 0.1
+
+
+def test_truncation_at_step_limit():
+    g = Game(1, seed=0)
+    g.spawn_timer = 1e9
+    g.invuln = 1e9
+    steps = 0
+    while True:
+        _, _, te, tr, _ = g.step((0, 0))
+        steps += 1
+        if te or tr:
+            break
+    assert tr and not te and steps == C.MAX_STEPS
+
+
+def test_hoop_expiry_penalised():
+    g = Game(1, seed=0)
+    g.spawn_timer = 1e9
+    g.hoop.time = C.DT
+    g.tick(0, 0)
+    assert g.stats["expired"] == 1 and g.reward_parts["hoop_expired"] == C.REWARDS["hoop_expired"]
+
+
+def test_close_shot_scores_two():
+    g = Game(1, seed=0)
+    g.px, g.py = g.hoop.x + 30, g.hoop.y
+    g.orbiters.clear()
+    g.tick(0, 1)   # ładuj jeden tick
+    g.tick(0, 0)   # puść
+    hoop = g.hoop
+    assert g.ball is not None and g.hoop is hoop and g.score == 0   # piłka w locie, obręcz jeszcze stoi
+    land(g)
+    assert g.score == 2 and g.stats["makes"] == 1 and g.hoop is not hoop
+
+
+def test_charged_three_pointer():
+    g = Game(1, seed=0)
+    g.orbiters.clear()
+    g.px, g.py = g.hoop.x + 200, g.hoop.y
+    if g.px > C.W - C.R_PLAYER:
+        g.px = g.hoop.x - 200
+    for _ in range(70):                 # ponad 1 s ładowania: pełny zasięg 230 px
+        g.tick(0, 1)
+    assert g.reach() == C.CHARGE_RANGE_MAX
+    g.tick(0, 0)
+    land(g)
+    assert g.score == 3 and g.stats["threes"] == 1
+
+
+def test_gap_turns_orbiters_into_chasers():
+    g = Game(3, seed=0)
+    g.px, g.py = g.hoop.x + 30, g.hoop.y
+    g.orbiters[0].x, g.orbiters[0].y = g.hoop.x - 200, g.hoop.y   # daleko, żeby nie ogłuszyć
+    g.tick(0, 1)
+    g.tick(0, 0)
+    land(g)
+    assert g.hoop is None and g.gap_left > 0
+    g.tick(0, 0)
+    assert g.orbiters[0].chasing
+    for _ in range(int(C.HOOP_GAP / C.DT) + 2):
+        g.tick(0, 0)
+    assert g.hoop is not None and not g.orbiters[0].chasing
+
+
+def test_blocked_line():
+    g = Game(1, seed=0)
+    h = g.hoop
+    g.px, g.py = h.x + 150, h.y
+    o = g.orbiters[0]
+    o.x, o.y = h.x + 58, h.y
+    assert g.line_blocked()
+    o.y = h.y + 40
+    assert not g.line_blocked()
+
+
+def test_orbiter_blocks_ball_in_flight():
+    g = Game(1, seed=0)
+    h = g.hoop
+    g.px, g.py = h.x + 150, h.y
+    g.ball = Ball(g.px, g.py, h.x, h.y, h, 3)
+    o = g.orbiters[0]
+    while g.ball is not None:
+        o.x, o.y = h.x + 58, h.y            # obrońca stoi w torze lotu
+        g.tick(0, 0)
+    assert g.stats["blocked"] == 1 and g.score == 0 and g.hoop is h
+
+
+def test_crown_makes_king_and_chasers_flee():
+    g = Game(2, seed=0)
+    g.crown_timer = C.DT
+    g.tick(0, 0)
+    assert g.crown is not None
+    g.px, g.py = g.crown.x, g.crown.y
+    side = -1 if g.px > C.W / 2 else 1          # mook od strony środka, z dala od ściany
+    g.chasers = [Chaser(g.px + side * 60, g.py, False)]
+    g.tick(0, 0)
+    assert g.king > 0 and g.stats["crowns"] == 1
+    before = abs(g.chasers[0].x - g.px)
+    g.tick(0, 0)
+    assert abs(g.chasers[0].x - g.px) > before   # ucieka od gracza
+
+
+def test_streak_multiplier():
+    g = Game(1, seed=0)
+    g.orbiters.clear()
+    for k in range(1, 5):
+        while g.hoop is None:
+            g.tick(0, 0)
+        g.px, g.py = g.hoop.x + 30, g.hoop.y
+        g.tick(0, 1)
+        g.tick(0, 0)
+        land(g)
+        assert g.streak == k
+    assert abs(g.multiplier() - min(C.COMBO_MAX, 1 + C.COMBO_STEP * 3)) < 1e-9
+
+
+def test_next_hoop_becomes_current():
+    g = Game(1, seed=0)
+    g.orbiters.clear()
+    nxt = g.next_hoop
+    g.px, g.py = g.hoop.x + 30, g.hoop.y
+    g.tick(0, 1)
+    g.tick(0, 0)
+    land(g)
+    while g.hoop is None:
+        g.tick(0, 0)
+    assert (g.hoop.x, g.hoop.y) == nxt
+
+
+def test_baselines_finish_episodes():
+    for name in AGENTS:
+        play(Game(2, seed=3), AGENTS[name](3))
+
+
+if __name__ == "__main__":
+    tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
+    for n, f in tests:
+        f()
+        print("ok ", n)
+    print(f"{len(tests)} testów zaliczonych")

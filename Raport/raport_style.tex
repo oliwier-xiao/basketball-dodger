@@ -1,0 +1,66 @@
+% Typografia raportu. Ładowane po article_style.tex z szablonu prowadzącego:
+% zostaje rodzina Latin Modern i kolory WEiI, zmienia się miara wiersza,
+% rytm akapitów, nagłówki, tabele i podpisy.
+
+\usepackage{microtype}
+\usepackage{titlesec}
+\usepackage{caption}
+\tcbuselibrary{breakable}
+
+% Miara: ok. 70-75 znaków w wierszu przy 12 pt.
+\geometry{left=3.5cm,right=3.5cm,top=2.8cm,bottom=2.8cm}
+
+% Rytm akapitów: wcięcie pierwszego wiersza, bez dodatkowego odstępu.
+\setlength{\parindent}{1.2em}
+\setlength{\parskip}{0pt}
+\emergencystretch=1.5em
+\widowpenalty=10000
+\clubpenalty=10000
+
+% Nagłówki: jedna rodzina bezszeryfowa, kolor z szablonu, trzy wyraźne stopnie.
+\titleformat{\section}
+  {\sffamily\Large\bfseries\color{WEIIPrimaryDark}}{\thesection}{0.8em}{}
+\titleformat{\subsection}
+  {\sffamily\large\bfseries\color{WEIIPrimaryDark}}{\thesubsection}{0.8em}{}
+\titleformat{\subsubsection}
+  {\sffamily\normalsize\bfseries\color{RLTextDark}}{\thesubsubsection}{0.8em}{}
+\titlespacing*{\section}{0pt}{3.2ex plus 0.6ex minus 0.4ex}{1.4ex plus 0.2ex}
+\titlespacing*{\subsection}{0pt}{2.6ex plus 0.5ex minus 0.3ex}{1.0ex plus 0.2ex}
+\titlespacing*{\subsubsection}{0pt}{2.2ex plus 0.4ex minus 0.2ex}{0.8ex plus 0.2ex}
+
+% Spis treści: tylko rozdziały, żeby mieścił się na stronie tytułowej.
+\setcounter{tocdepth}{1}
+
+% Listy: ciasne, ale czytelne.
+\setlist{nosep,itemsep=0.3em,topsep=0.5em,leftmargin=1.6em}
+
+% Tabele: mniejszy krój, większy odstęp między wierszami.
+\renewcommand{\arraystretch}{1.22}
+\newcommand{\tabfont}{\small}
+\captionsetup{font=small,labelfont={bf,color=WEIIPrimaryDark},labelsep=period,
+              justification=raggedright,singlelinecheck=false}
+\captionsetup[table]{position=above,aboveskip=0.6em,belowskip=0.4em}
+
+% Kolumny tabel bez justowania (wąskie kolumny rozstrzeliwały odstępy).
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+
+% Nazwy z kodu i liczby ze znakiem dziesiętnym przecinkiem w trybie matematycznym.
+\newcommand{\kod}[1]{\texttt{#1}}
+\newcommand{\dec}[2]{#1{,}#2}
+
+% Tytuł: bezszeryfowy, bez ozdób.
+\usepackage{etoolbox}
+\makeatletter
+\renewcommand{\maketitle}{%
+  \begin{center}
+    {\sffamily\bfseries\Huge\color{WEIIPrimaryDark}\@title\par}
+    \vspace{1.2em}
+    {\large\@author\par}
+    \vspace{0.6em}
+    {\normalsize\color{RLGray}\@date\par}
+  \end{center}
+  \vspace{1.0em}
+  \hrule
+  \vspace{1.6em}
+}
+\makeatother

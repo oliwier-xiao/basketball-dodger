@@ -1,8 +1,10 @@
+% Raport projektowy: uczenie się ze wzmocnieniem.
 \documentclass[12pt]{article}
 \input{article_style.tex}
 \input{raport_style.tex}
 
-\title{Basketball Dodger\\[0.5em]{\Large Raport projektowy: uczenie się ze wzmocnieniem}}
+\title{Basketball Dodger\\[0.5em]
+       {\Large Raport projektowy: uczenie się ze wzmocnieniem}}
 \author{Oliwier Data, nr albumu 179473, grupa P04}
 \date{Rok akademicki 2026/2027}
 
@@ -11,108 +13,249 @@
 \tableofcontents
 \newpage
 
+%% ------------------------------------------------------------------ 1
 \section{Informacje podstawowe}
 
 \begin{center}
-\begin{tabular}{p{0.34\textwidth}p{0.56\textwidth}}
+\tabfont
+\begin{tabular}{@{}L{0.30\textwidth}L{0.62\textwidth}@{}}
 \toprule
 Element & Informacja \\
 \midrule
-Imię i nazwisko & Do uzupełnienia \\
-Numer albumu & Do uzupełnienia \\
-Kierunek/specjalność & Do uzupełnienia \\
-Tytuł projektu & Do uzupełnienia \\
-Link do repozytorium & \url{https://github.com/...} \\
-Data oddania & Do uzupełnienia \\
+Imię i nazwisko & Oliwier Data \\
+Numer albumu & 179473 \\
+Grupa projektowa & P04 \\
+Kierunek/specjalność & Informatyka \\
+Tytuł projektu & Basketball Dodger: koszt strojenia agenta uczącego się przy
+                 rosnącej złożoności gry \\
+Link do repozytorium & \href{https://github.com/oliwier-xiao/basketball-dodger}{github.com/oliwier-xiao/basketball-dodger} \\
+Data oddania & \today \\
 \bottomrule
 \end{tabular}
 \end{center}
 
+%% ------------------------------------------------------------------ 2
 \section{Temat i cel projektu}
 
 \subsection{Opis problemu}
 
-Należy krótko opisać problem rozwiązywany w~projekcie. 
-Opis powinien być zrozumiały bez czytania kodu źródłowego.
+Basketball Dodger to uproszczona gra zręcznościowa na motywach \textit{Last Man
+Hooping}, koszykarskiej gry typu survivors-like. Gracz steruje kółkiem na arenie
+$640 \times 400$ px. Na arenie jest jedna obręcz z odliczanym czasem. Żeby
+zdobyć punkty, trzeba podejść na odległość rzutu i rzucić. Piłka leci do obręczy
+ułamek sekundy, a kosz liczy się dopiero wtedy, gdy do niej wpadnie. Po arenie
+biegają przeciwnicy, którzy gonią gracza, a każdy kontakt odbiera jedno
+z trzech serc. Epizod kończy się po utracie ostatniego serca albo po 120 s.
+
+Pełna gra ma kilkaset kart, bossów i postęp między biegami, więc na projekt
+semestralny jest za duża. Zostawiłem z niej ruch, rzut i unikanie przeciwników.
+Symulacja jest napisana od zera w Pythonie i nie używa kodu ani grafik
+oryginału.
 
 \subsection{Cel agenta}
 
-Należy wyjaśnić, co agent ma osiągnąć oraz kiedy jego działanie można uznać za poprawne lub skuteczne.
+Agent ma zdobyć jak najwięcej punktów i jak najdłużej przeżyć w ciągu 120 s.
+Za sukces uznam sytuację, w której wytrenowany agent zdobywa na nowych ziarnach
+losowania więcej punktów i żyje dłużej niż prosty agent oparty na ręcznych
+regułach.
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
 
-Należy wyjaśnić, dlaczego problem można rozpatrywać jako problem uczenia się ze wzmocnieniem. W szczególności należy wskazać:
 \begin{itemize}
-    \item jakie decyzje są podejmowane sekwencyjnie,
-    \item w jaki sposób decyzje wpływają na przyszły stan środowiska,
-    \item dlaczego istotny jest wynik długoterminowy, a nie tylko natychmiastowa nagroda,
-    \item dlaczego zastosowanie agenta uczącego się jest uzasadnione.
+    \item Decyzje są sekwencyjne: agent wybiera akcję 15 razy na sekundę, do 1800
+          razy w epizodzie.
+    \item Decyzje zmieniają przyszły stan. Pozycja gracza decyduje o tym, czy
+          obręcz jest w zasięgu rzutu i jak daleko są przeciwnicy, a trafiony
+          rzut odpycha tych, którzy stoją blisko.
+    \item Liczy się wynik długoterminowy. Nagroda za rzut przychodzi dopiero po
+          locie piłki, a utrata serca skraca epizod i odbiera przyszłe punkty.
+          Agent musi godzić zdobywanie punktów z ucieczką, a obręcze
+          i przeciwnicy pojawiają się w losowych miejscach.
+    \item Uczenie ma sens, bo nie ma gotowego zbioru poprawnych akcji (to nie
+          klasyfikacja), a wynik zależy od całego ciągu decyzji (to nie
+          jednorazowa optymalizacja). Ręczne reguły trzeba natomiast pisać
+          od nowa dla każdej nowej mechaniki.
 \end{itemize}
 
+\subsection{Pytanie badawcze}
+
+Główne pytanie projektu: \emph{jak bardzo trzeba stroić agenta uczącego się, gdy
+do gry dodajemy kolejne mechaniki?} Gra ma pięć wydań. Każde dopisuje jedną
+mechanikę do poprzedniego.
+
+\begin{table}[htb]
+\centering
+\tabfont
+\begin{tabular}{@{}lL{0.52\textwidth}r@{}}
+\toprule
+Wydanie & Nowa mechanika & Cechy obserwacji \\
+\midrule
+v0.1 & obręcz, rzut z bliska, goniący przeciwnicy & 19 \\
+v0.2 & ładowany rzut, trójki & 20 \\
+v0.3 & obrońcy kosza, przerwa po trafieniu & 30 \\
+v0.4 & korona i tryb KING & 35 \\
+v0.5 & podgląd następnej obręczy, seria trafień & 39 \\
+\bottomrule
+\end{tabular}
+\caption{Wydania gry używane w badaniu.}
+\end{table}
+
+Na każdym wydaniu wytrenuję agenta tym samym algorytmem i porównam, ile
+strojenia (hiperparametry, nagroda) potrzeba, żeby osiągnął dobry wynik.
+Algorytm wybiorę w etapie E2, rozważam PPO i DQN.
+
+%% ------------------------------------------------------------------ 3
 \section{Formalizacja problemu RL/MDP}
+
+Opis dotyczy wydania v0.5, które zawiera wszystkie mechaniki. Wydania
+wcześniejsze są jego podzbiorami, a tabele pokazują, od którego wydania
+występuje dana składowa.
 
 \subsection{Agent i środowisko}
 
-Należy opisać agenta, środowisko oraz sposób ich interakcji. Warto wskazać, co dzieje się w jednym kroku epizodu.
+Środowiskiem jest klasa \kod{Game} z modułu \kod{basketball\_dodger.game},
+z interfejsem takim jak w Gymnasium: \kod{reset(seed)} zwraca obserwację
+początkową, a \kod{step(action)} zwraca krotkę
+$(o_{t+1}, r_t, \text{terminated}, \text{truncated}, \text{info})$. Agentem jest
+polityka $\pi(a_t \mid o_t)$, która widzi tylko wektor obserwacji.
+
+Jeden krok interakcji wygląda tak:
+
+\begin{enumerate}
+    \item agent wybiera akcję $a_t = (\text{ruch}, \text{przycisk})$,
+    \item środowisko wykonuje ją przez 4 ticki symulacji po $1/60$ s, więc agent
+          decyduje 15 razy na sekundę,
+    \item w każdym ticku poruszają się gracz, piłka i przeciwnicy, liczą się
+          kolizje i zdarzenia, a nagrody z czterech ticków sumują się w $r_t$,
+    \item środowisko zwraca nową obserwację, nagrodę i znaczniki końca epizodu.
+\end{enumerate}
+
+Przy tym samym ziarnie epizod jest deterministyczny: losowe są tylko pozycje
+obręczy i korony oraz miejsca pojawiania się przeciwników.
 
 \subsection{Stan lub obserwacja}
 
-Należy opisać informacje dostępne dla agenta. Jeżeli agent nie obserwuje pełnego stanu środowiska, należy wyjaśnić różnicę między stanem środowiska a obserwacją agenta.
+Agent nie widzi pełnego stanu, więc środowisko jest częściowo obserwowalne.
+Dostaje wektor 39 liczb o stałej długości, w większości z przedziału $[-1, 1]$.
+Pozycje innych obiektów są względne wobec gracza i podzielone przez wymiary
+areny, a brakujący obiekt zastępują wartości $(0, 0, 1)$. Pominięte są między
+innymi czwarty i dalsi przeciwnicy oraz informacja, czy przeciwnik jest szybki.
+W pierwszej wersji traktuję obserwację jak stan.
 
-\begin{center}
-\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\begin{table}[htb]
+\centering
+\tabfont
+\begin{tabular}{@{}L{0.20\textwidth}L{0.55\textwidth}rr@{}}
 \toprule
-Składowa stanu/obserwacji & Znaczenie \\
+Grupa & Składowe & Liczba & Od \\
 \midrule
-Do uzupełnienia & Do uzupełnienia \\
-Do uzupełnienia & Do uzupełnienia \\
-Do uzupełnienia & Do uzupełnienia \\
+Gracz & pozycja $x, y$ w $[-1, 1]$, serca$/3$, znacznik nietykalności & 4 & v0.1 \\
+Obręcz & wektor do obręczy, pozostały czas obręczy & 3 & v0.1 \\
+Rzut & odnowienie rzutu, zapas zasięgu, zaawansowanie lotu piłki & 3 & v0.1 \\
+Przeciwnicy & trzej najbliżsi goniący: $dx, dy$ i odległość & 9 & v0.1 \\
+Ładunek & poziom naładowania rzutu & 1 & v0.2 \\
+Obrońcy kosza & obecność obręczy, czas przerwy, blokada linii rzutu,
+                spowolnienie gracza, dwaj obrońcy: $dx, dy$, odległość
+                & 10 & v0.3 \\
+Korona & obecność, wektor do korony, pozostały czas, czas trybu KING & 5 & v0.4 \\
+Plan trasy & wektor do następnej obręczy, seria, okno serii & 4 & v0.5 \\
+\midrule
+Razem & & 39 & \\
 \bottomrule
 \end{tabular}
-\end{center}
+\caption{Obserwacja agenta. Lista wszystkich cech jest w README wydania v0.5.}
+\end{table}
 
 \subsection{Akcje}
 
-Należy opisać zbiór akcji dostępnych dla agenta. 
-Jeżeli niektóre akcje są niedozwolone w~określonych stanach, 
-należy to wyjaśnić.
+Przestrzeń akcji to \kod{MultiDiscrete([9, 2])}, czyli 18 kombinacji.
 
-\begin{center}
-\begin{tabular}{p{0.30\textwidth}p{0.60\textwidth}}
+\begin{table}[htb]
+\centering
+\tabfont
+\begin{tabular}{@{}L{0.18\textwidth}L{0.72\textwidth}@{}}
 \toprule
-Akcja & Opis \\
+Składowa & Opis \\
 \midrule
-Do uzupełnienia & Do uzupełnienia \\
-Do uzupełnienia & Do uzupełnienia \\
-Do uzupełnienia & Do uzupełnienia \\
+Ruch (0--8) & 0: stój, 1--8: osiem kierunków. Prędkość 110 px/s, ściana
+              zatrzymuje gracza. \\
+Przycisk (0/1) & v0.1: 1 oznacza natychmiastowy rzut. Od v0.2: trzymanie 1
+                 ładuje rzut (zasięg rośnie od 80 do 230 px w 1 s), przejście
+                 z 1 na 0 rzuca. \\
 \bottomrule
 \end{tabular}
-\end{center}
+\caption{Akcje agenta.}
+\end{table}
+
+Akcja spoza tego zbioru kończy się wyjątkiem \kod{ValueError}. Rzut poza
+zasięgiem jest dozwolony i kończy się niecelną piłką.
 
 \subsection{Funkcja nagrody}
 
-Należy dokładnie opisać funkcję nagrody. Opis powinien zawierać nie tylko wzór lub kod, ale również uzasadnienie przyjętych wartości.
+Nagroda z kroku agenta to suma nagród z czterech ticków. W każdym ticku
+dochodzą: nagrody ze zdarzeń z tabeli poniżej, kara za czas $-\dec{0}{001}$
+oraz mały składnik kształtujący $\dec{0}{5}\,(d_{\tau-1} - d_\tau)/D$, gdzie $d$
+to odległość gracza od obręczy, a $D \approx 755$ px to przekątna areny. Dzięki
+niemu zbliżanie się do obręczy jest lekko nagradzane.
 
-\begin{equation}
-    r_t = \text{do uzupełnienia}
-\end{equation}
+\begin{table}[htb]
+\centering
+\tabfont
+\begin{tabular}{@{}L{0.20\textwidth}rL{0.50\textwidth}r@{}}
+\toprule
+Składnik & Wartość & Kiedy & Od \\
+\midrule
+\kod{make\_2} & $+1 \cdot m$ & trafienie z odległości $\le 80$ px & v0.1 \\
+\kod{make\_3} & $+\dec{1}{5} \cdot m$ & trafienie z odległości $> 80$ px & v0.2 \\
+\kod{bonk} & $+\dec{0}{2}$ & każdy przeciwnik odepchnięty trafionym rzutem & v0.1 \\
+\kod{heart\_lost} & $-1$ & utrata serca & v0.1 \\
+\kod{hoop\_expired} & $-\dec{0}{5}$ & obręcz wygasła bez trafienia & v0.1 \\
+\kod{airball} & $-\dec{0}{05}$ & rzut poza zasięgiem & v0.1 \\
+\kod{blocked} & $-\dec{0}{1}$ & obrońca zablokował piłkę & v0.3 \\
+\kod{crown} & $+\dec{0}{3}$ & złapana korona & v0.4 \\
+\kod{out} & $+\dec{0}{3}$ & przeciwnik wyrzucony w trybie KING & v0.4 \\
+\bottomrule
+\end{tabular}
+\caption{Składniki nagrody. Mnożnik serii $m = \min(2,\ 1 + \dec{0}{25}(k-1))$,
+gdzie $k$ to długość serii (od v0.5, wcześniej $m = 1$).}
+\end{table}
 
-W tej sekcji należy wyjaśnić:
-\begin{itemize}
-    \item za co agent otrzymuje nagrodę dodatnią,
-    \item za co agent otrzymuje karę,
-    \item czy występuje kara za krok,
-    \item czy występują ograniczenia twarde lub miękkie,
-    \item czy nagroda nie zachęca agenta do niepożądanego zachowania.
-\end{itemize}
+Trafienie za 2 punkty ma wartość 1 i jest punktem odniesienia. Utrata serca
+kosztuje tyle samo, a przy tym skraca epizod, więc faktyczna kara jest większa.
+Niecelny rzut i upływ czasu mają małe kary, żeby agent nie rzucał bez sensu
+i nie zwlekał. Składnik kształtujący jest mały: zbliżenie się do obręczy
+o 400 px daje około \dec{0}{26}, czyli dużo mniej niż trafienie. Zachowania,
+które będę sprawdzał pod kątem nadużywania nagrody, to zbieranie samych koron
+i bierne przeżywanie bez rzucania. Środowisko zapisuje sumę każdego składnika
+osobno (\kod{info["reward\_parts"]}), więc da się to wykryć w logach.
 
 \subsection{Warunki zakończenia epizodu}
 
-Należy wskazać wszystkie sytuacje, w których epizod zostaje zakończony, np. osiągnięcie celu, kolizja, wyczerpanie energii, przekroczenie limitu kroków albo wejście w stan porażki.
+\begin{itemize}
+    \item \kod{terminated}: liczba serc spada do 0. Kontakt z przeciwnikiem
+          odbiera jedno serce i daje 1,2 s nietykalności.
+    \item \kod{truncated}: minęło 1800 kroków agenta, czyli 120 s. To limit
+          czasu, a nie porażka, więc algorytm musi go traktować inaczej niż
+          \kod{terminated}.
+\end{itemize}
 
 \subsection{Założenia i ograniczenia środowiska}
 
-Należy opisać uproszczenia przyjęte w projekcie, ograniczenia modelu środowiska oraz elementy, które nie zostały uwzględnione.
+\begin{itemize}
+    \item Arena ma stały rozmiar i nie ma przeszkód. Czas jest dyskretny
+          (tick $1/60$ s, krok agenta 4 ticki).
+    \item Jednocześnie istnieje najwyżej jedna obręcz i jedna piłka w locie.
+    \item Przeciwnicy gonią gracza po linii prostej, bez omijania przeszkód.
+    \item Trzy poziomy trudności D1--D3 różnią się liczbą przeciwników, tempem
+          ich pojawiania się i czasem obręczy. Wyniki będę podawał osobno dla
+          każdego poziomu.
+    \item Z oryginalnej gry nie ma kart, bossów, wydarzeń areny ani postępu
+          między biegami.
+\end{itemize}
+
+Po pierwszych testach mogę zmienić współczynnik kształtowania, kary za czas,
+wartość korony, normalizację obserwacji i długość pominięcia klatek. Każdą
+zmianę opiszę w raporcie razem z powodem.
 
 \section{Implementacja}
 
@@ -146,7 +289,7 @@ Należy opisać zastosowany algorytm RL lub DRL, jego parametry oraz sposób imp
 Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.
 
 \begin{center}
-\begin{tabular}{p{0.24\textwidth}p{0.30\textwidth}p{0.30\textwidth}}
+\begin{tabular}{L{0.24\textwidth}L{0.30\textwidth}L{0.30\textwidth}}
 \toprule
 Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
 \midrule
@@ -172,7 +315,7 @@ W tej sekcji należy wskazać:
 W tej sekcji należy przedstawić wyniki eksperymentów. Wyniki powinny być pokazane w postaci tabel, wykresów lub czytelnych zestawień.
 
 \begin{center}
-\begin{tabular}{p{0.28\textwidth}p{0.20\textwidth}p{0.20\textwidth}p{0.20\textwidth}}
+\begin{tabular}{L{0.28\textwidth}L{0.20\textwidth}L{0.20\textwidth}L{0.20\textwidth}}
 \toprule
 Wariant & Średni zwrot & Skuteczność & Długość epizodu \\
 \midrule
@@ -220,7 +363,7 @@ Należy również wskazać, jak odtworzyć eksperymenty oraz gdzie zapisywane s�
 W tej sekcji należy obowiązkowo opisać wykorzystanie narzędzi sztucznej inteligencji. Jeżeli student nie korzystał z takich narzędzi, należy wpisać jednoznaczną informację, że nie korzystano ze wsparcia AI.
 
 \begin{center}
-\begin{tabular}{p{0.13\textwidth}p{0.19\textwidth}p{0.21\textwidth}p{0.27\textwidth}}
+\begin{tabular}{L{0.13\textwidth}L{0.19\textwidth}L{0.21\textwidth}L{0.27\textwidth}}
 \toprule
 Data & Narzędzie/model & Cel użycia & Transkrypt / link / zakres \\
 \midrule

@@ -1,0 +1,20 @@
+# Python
+__pycache__/
+*.pyc
+.venv/
+.pytest_cache/
+
+# LaTeX: pliki pośrednie kompilacji
+Raport/build/
+Raport/szablon/
+
+# Wyniki treningów: ciężkie pliki trzymam poza repo
+results/**/*.zip
+results/**/*.pt
+results/**/tensorboard/
+
+# Lokalna konfiguracja edytora i narzędzi
+.claude/
+CLAUDE.md
+.vscode/
+.idea/

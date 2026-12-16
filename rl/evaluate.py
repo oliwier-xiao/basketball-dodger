@@ -16,6 +16,8 @@ from pathlib import Path
 from rl.env import BasketballDodgerEnv, load_release, release_name
 
 ALGOS = ("ppo", "a2c")
+# ziarna do strojenia i oceny w trakcie treningu, osobne od raportowych 5000+
+VALIDATION_SEED0 = 9000
 
 
 def baseline_agents(release):
@@ -43,12 +45,8 @@ class BaselinePolicy:
 class ModelPolicy:
     """Model stable-baselines3. Widzi wyłącznie obserwację z wrappera."""
 
-    def __init__(self, path, algo, name, deterministic):
-        import stable_baselines3
-
-        cls = getattr(stable_baselines3, algo.upper())
-        self.model = cls.load(path, device="cpu")
-        self.name, self.deterministic = name, deterministic
+    def __init__(self, model, name, deterministic):
+        self.model, self.name, self.deterministic = model, name, deterministic
 
     def start(self, seed):
         pass
@@ -56,6 +54,12 @@ class ModelPolicy:
     def act(self, env, obs):
         action, _ = self.model.predict(obs, deterministic=self.deterministic)
         return action
+
+
+def load_model(path, algo):
+    import stable_baselines3
+
+    return getattr(stable_baselines3, algo.upper()).load(path, device="cpu")
 
 
 def run_episode(env, policy, seed):
@@ -93,7 +97,7 @@ def main():
         ap.error("podaj --agents albo --model, nie oba")
     if args.model:
         name = args.name or Path(args.model).stem
-        policies = [ModelPolicy(args.model, args.algo, name, not args.stochastic)]
+        policies = [ModelPolicy(load_model(args.model, args.algo), name, not args.stochastic)]
     else:
         names = args.agents.split(",") if args.agents else list(baseline_agents(release))
         policies = [BaselinePolicy(release, n) for n in names]

@@ -15,9 +15,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor
 
 from rl.env import ROOT
-from rl.evaluate import mean_sd
-
-VALIDATION_SEED0 = 9000
+from rl.evaluate import VALIDATION_SEED0, mean_sd
 
 FIELDS = ["tag", "params", "seed", "steps", "ret", "score", "makes", "hearts_lost", "seconds", "steps_per_second"]
 
@@ -48,7 +46,8 @@ def run_trial(args, params, seed):
     name = f"{args.tag}_" + "_".join(f"{k}{v.replace(' ', 'x')}" for k, v in params.items()) + f"_s{seed}"
     trial = ROOT / args.out / name
     cmd = [sys.executable, "-m", "rl.train", "--release", args.release, "--difficulty", str(args.difficulty),
-           "--steps", str(args.steps), "--seed", str(seed), "--name", name, "--out", args.out]
+           "--steps", str(args.steps), "--seed", str(seed), "--name", name, "--out", args.out,
+           "--eval-every", "0"]  # próbę ocenia się raz, po treningu
     for k, v in params.items():
         cmd += flag(k, v)
     run(cmd)

@@ -1,0 +1,34 @@
+{
+  "release": "v0_5",
+  "difficulty": 2,
+  "steps": 500000,
+  "seed": 0,
+  "name": "net_rollout_net_arch128x128_n_steps256_s0",
+  "out": "results/tuning/runs",
+  "subproc": false,
+  "threads": 1,
+  "n_envs": 8,
+  "n_steps": 256,
+  "batch_size": 256,
+  "n_epochs": 10,
+  "gamma": 0.995,
+  "gae_lambda": 0.95,
+  "learning_rate": 0.0003,
+  "clip_range": 0.2,
+  "ent_coef": 0.01,
+  "vf_coef": 0.5,
+  "max_grad_norm": 0.5,
+  "net_arch": [
+    128,
+    128
+  ],
+  "command": "python -m rl.train --release v0_5 --difficulty 2 --steps 500000 --seed 0 --name net_rollout_net_arch128x128_n_steps256_s0 --out results/tuning/runs --net-arch 128 128 --n-steps 256",
+  "steps_done": 501760,
+  "train_seconds": 369.7,
+  "steps_per_second": 1357,
+  "versions": {
+    "python": "3.12.16",
+    "torch": "2.15.0+cu132",
+    "stable_baselines3": "2.9.2"
+  }
+}

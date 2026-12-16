@@ -433,6 +433,22 @@ za commituj wszystko ladnie atomowo po inzyniersku''. Zakres:
 z oryginałem dla v0.1--v0.5, opis w rozdziale 4.2. Ta sama sesja co wpis
 z 2026-12-15, pełny transkrypt do wyeksportowania do
 \kod{Raport/transkrypty/}. \\
+\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
+trening PPO (\kod{rl/\allowbreak train.py}), strojenie hiperparametrów (\kod{rl/\allowbreak tune.py}),
+przegląd komentarzy i \kod{/simplify} &
+Prompt: ,,Zróbmy pierwszy trening PPO z stable-baselines3, tak żeby po prostu
+działał. Skrypt rl/train.py, któremu podaję wydanie, trudność, liczbę kroków i
+seed. Niech loguje do TensorBoarda, zapisuje model i plik ze wszystkimi
+ustawieniami, a na końcu wypisze, ile kroków na sekundę szło.\newline
+Hiperparametry dobierz sam, ale weź pod uwagę, że agent decyduje 15 razy na
+sekundę, a epizod trwa do 1800 kroków . Pomysl napewno o gammie jakby to dobrac
+zrob wiele testow mozesz wiecej wariantow potestowac hiperparametrow zeby
+znalezc najbardziej optymalny metoda prob i bledow , skonczysz to zacommituj
+wyniki, Przelec tez komentarze w kodzie /humanizer:humanizer na osobnym agencie
+i /simplify''. Zakres: \kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tune.py},
+\kod{rl/\allowbreak tests/\allowbreak test\_train.py}, \kod{results/\allowbreak tuning/} (23 ustawień
+po 2 ziarna), trzy treningi po 2 mln kroków. Pełny transkrypt do
+wyeksportowania do \kod{Raport/transkrypty/}. \\
 Do uzupełnienia & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
 \bottomrule
 \end{longtable}}

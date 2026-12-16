@@ -407,6 +407,32 @@ przegląd wariantów, prototyp gry &
 Zakres: wybór tematu (propozycje A--E: siatka, własna gra, most do oryginału,
 wybór kart, walka z bossem), wybór wariantu B, potem prośba o prototyp sterowany
 klawiszami WSAD, bez modelu uczącego. Pełny transkrypt do dołączenia. \\
+\mbox{2026-12-15} & Claude Code, model Claude Opus 5.5 &
+wrapper Gymnasium na grę (\kod{rl/\allowbreak env.py}) i testy wrappera &
+Prompt: ,,Potrzebuję w rl/env.py wrappera Gymnasium na moją grę, żeby dało się
+na niej trenować stable-baselines3. Ma umieć załadować dowolne wydanie od v0\_1
+do v0\_5 i dostawać poziom trudności. Uważaj, bo każde wydanie ma pakiet o tej
+samej nazwie, więc trzeba je ładować po ścieżce. Ważne jest też, że gra bez
+podanego seeda jest niedeterministyczna, więc wrapper zawsze musi jej jakiś
+przekazać. Przy ewaluacji chcę móc podać konkretny seed. Dorzuć do tego testy
+aby sprawdzic ze seed daje ten sam epizod i test ze obserwacje nie wychodza
+poza zakres''. Zakres: \kod{rl/\allowbreak env.py}, \kod{rl/\allowbreak tests/\allowbreak test\_env.py}, pomiar
+zakresów obserwacji, opis w rozdziałach 3 i 4.2. Pełny transkrypt do
+wyeksportowania do \kod{Raport/transkrypty/}. \\
+\mbox{2026-12-16} & Claude Code, model Claude Opus 5.5 &
+skrypt oceny przez wrapper (\kod{rl/\allowbreak evaluate.py}), sprawdzenie zgodności
+z \kod{evaluate.py} wydań, podział zmian na commity &
+Prompt: ,,Chcę porównywać agenta RL z moimi agentami bazowymi uczciwie, czyli
+na tych samych seedach co evaluate.py w folderach wydań. Zrób rl/evaluate.py,
+który przez nowy wrapper ocenia albo agenta bazowego, albo wytrenowany model
+i zapisuje CSV w tym samym formacie co oryginał.\newline Zanim pójdziesz dalej,
+pokaż mi, że heurystyka przez wrapper daje dokładnie te same wyniki co
+oryginalny skrypt. Jeśli coś się nie zgadza, najpierw znajdź przyczynę. Po tym
+za commituj wszystko ladnie atomowo po inzyniersku''. Zakres:
+\kod{rl/\allowbreak evaluate.py}, \kod{rl/\allowbreak tests/\allowbreak test\_evaluate.py}, porównanie CSV
+z oryginałem dla v0.1--v0.5, opis w rozdziale 4.2. Ta sama sesja co wpis
+z 2026-12-15, pełny transkrypt do wyeksportowania do
+\kod{Raport/transkrypty/}. \\
 Do uzupełnienia & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
 \bottomrule
 \end{longtable}}

@@ -449,6 +449,44 @@ i /simplify''. Zakres: \kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tune.p
 \kod{rl/\allowbreak tests/\allowbreak test\_train.py}, \kod{results/\allowbreak tuning/} (23 ustawień
 po 2 ziarna), trzy treningi po 2 mln kroków. Pełny transkrypt do
 wyeksportowania do \kod{Raport/transkrypty/}. \\
+\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
+krzywe uczenia w CSV (\kod{rl/\allowbreak curves.py}) i ocena walidacyjna w trakcie
+treningu &
+Prompt: ,,W train.py krzywa uczenia ląduje tylko w TensorBoardzie, który jest
+w .gitignore, więc do raportu nie mam z czego zrobić wykresu. Chcę, żeby
+trening zapisywał do CSV w katalogu wyniku przebieg nauki, czyli zwrot, punkty
+i czas życia w funkcji liczby kroków. Dodaj też ocenę co jakiś czas na seedach
+walidacyjnych 9000+, żeby było widać, czy po 2 mln kroków wynik już się
+wypłaszczył. Jeśli da się wyciągnąć te dane z moich lokalnych logów
+TensorBoarda dla trzech treningów v0.5, zrób też do tego mały skrypt, żebym nie
+musiał trenować od nowa.'' Zakres: \kod{rl/\allowbreak curves.py},
+\kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tests/\allowbreak test\_train.py},
+\kod{curve.csv} i \kod{validation.csv} dla trzech treningów (walidacja
+z powtórzonego treningu). Pełny transkrypt do wyeksportowania do
+\kod{Raport/transkrypty/}. \\
+\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
+wykresy do raportu (\kod{rl/\allowbreak plots.py}), zapis wyników agentów bazowych
+i poprawka \kod{results/\allowbreak README.md} &
+Prompt: ,,Zrób skrypt, który rysuje do raportu krzywą uczenia uśrednioną po
+trzech seedach z rozrzutem, z poziomami heurystyki i planu jako liniami
+odniesienia. Drugi wykres ma porównywać PPO z agentami bazowymi na D1, D2 i D3.
+Osie podpisane z jednostkami, legenda, zapis jako PDF do Raport/fig/. Przy
+okazji zapisz wyniki agentów bazowych v0.5 do results/, żeby tabela była
+odtwarzalna, i popraw results/README.md, bo wspomina nieistniejące
+rl/configs/.'' Zakres: \kod{rl/\allowbreak plots.py},
+\kod{rl/\allowbreak tests/\allowbreak test\_plots.py}, \kod{Raport/\allowbreak fig/},
+\kod{results/\allowbreak baseline\_v0\_5*.csv}. Pełny transkrypt do wyeksportowania
+do \kod{Raport/transkrypty/}. \\
+\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
+analiza, czy agent PPO oddaje serca za punkty; commity i push na GitHuba &
+Prompt: ,,Mój agent PPO ma podobny wynik co heurystyka, ale żyje ponad dwa razy
+krócej i zawsze traci wszystkie serca. Przeanalizuj z eval.csv i z rozbicia
+nagrody na składniki, czy agentowi opłaca się oddawać serca za punkty. Napisz
+mi wnioski, zanim cokolwiek zmienisz. Ogarnij to potem zrob commity wszystkie
+ze zmianami i dopchaj to na main bo potrzebuje z innego pc projekt odpalic''.
+Zakres: rozbicie nagrody i utraty serc na ziarnach 5000 do 5029, zwrot
+zdyskontowany, wycena serc przez krytyka PPO. Kod i nagroda bez zmian. Pełny
+transkrypt do wyeksportowania do \kod{Raport/transkrypty/}. \\
 Do uzupełnienia & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
 \bottomrule
 \end{longtable}}

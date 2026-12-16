@@ -29,15 +29,34 @@ Dla modelu agentem w tabeli i CSV jest nazwa pliku (`--name` ją zmienia), a akc
 
 Dla wszystkich agentów bazowych pięciu wydań (30 epizodów, poziomy 1-3) CSV z `rl/evaluate.py` jest bajt w bajt taki sam jak z oryginalnego skryptu. Test `rl/tests/test_evaluate.py` sprawdza to na mniejszej próbie przy każdym uruchomieniu testów.
 
+## Trening
+
+`train.py` trenuje PPO ze stable-baselines3 na wybranym wydaniu i trudności.
+
+```bash
+python -m rl.train --release v0_5 --difficulty 2 --steps 1000000 --seed 0
+tensorboard --logdir results
+```
+
+Wyniki trafiają do `results/ppo_<wydanie>_d<trudność>_s<ziarno>/` (zmienia to `--name`): `model.zip`, `config.json` (wszystkie ustawienia, polecenie, wersje bibliotek, kroki na sekundę) i `tensorboard/`. Na końcu skrypt wypisuje liczbę kroków na sekundę. Poza zwykłymi krzywymi SB3 loguje punkty, trafienia, utracone serca i czas życia z epizodów (`game/*`). Na jednym rdzeniu (8 środowisk w jednym procesie) wychodzi około 3000 kroków/s, więc milion kroków to około 6 minut.
+
+Agent decyduje 15 razy na sekundę, a epizod trwa do 1800 kroków, więc `gamma` ma duży wpływ. Wartości domyślne (gamma 0,995, lr 3e-4, ent_coef 0,01, sieć 64×64, 8 środowisk po 128 kroków) pochodzą ze strojenia opisanego w `results/tuning/README.md`.
+
+`tune.py` uruchamia siatkę ustawień równolegle, każdą próbę na kilku ziarnach, i ocenia modele na ziarnach walidacyjnych 9000 do 9019:
+
+```bash
+python -m rl.tune --grid gamma=0.99,0.995 ent_coef=0,0.01 --tag przyklad --steps 300000 --seeds 0,1
+```
+
 ## Testy
 
 ```bash
 python -m pytest rl/tests
 ```
 
-47 przypadków, około 15 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem i że `evaluate.py` zgadza się z oryginałem.
+48 przypadków, około 15 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem, że `train.py` zapisuje model i konfigurację i że `evaluate.py` zgadza się z oryginałem.
 
 ## Do zrobienia
 
-- `train.py`: trening wybranym algorytmem z ustalonym ziarnem i zapisem krzywych uczenia do `results/`,
-- `configs/`: hiperparametry każdego eksperymentu w osobnym pliku, żeby uruchomienie dało się odtworzyć.
+- trening A2C i porównanie z PPO,
+- trening na wydaniach v0_1 do v0_4 oraz na trudności 1 i 3.

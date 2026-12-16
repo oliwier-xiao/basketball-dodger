@@ -60,7 +60,7 @@ Raport kompiluje się poleceniem `make` w katalogu `Raport/` (wymaga `latexmk` i
 | etap | zakres | stan |
 |---|---|---|
 | E1 | temat, repozytorium, opis problemu, formalizacja MDP | w toku |
-| E2 | wrapper Gymnasium, agent bazowy, plan eksperymentów | agenci bazowi gotowi, reszta przed nami |
+| E2 | wrapper Gymnasium, agent bazowy, plan eksperymentów | agenci bazowi i wrapper gotowi, plan eksperymentów przed nami |
 | E3 | agent RL, eksperymenty, raport | przed nami |
 | E4 | poprawki po uwagach prowadzącego | przed nami |
 

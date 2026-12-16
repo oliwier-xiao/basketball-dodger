@@ -4,3 +4,4 @@ gymnasium>=1.4
 stable-baselines3>=2.9
 pytest>=8
 tensorboard>=2.15
+matplotlib>=3.9

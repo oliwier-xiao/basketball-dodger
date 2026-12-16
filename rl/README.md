@@ -38,9 +38,34 @@ python -m rl.train --release v0_5 --difficulty 2 --steps 1000000 --seed 0
 tensorboard --logdir results
 ```
 
-Wyniki trafiają do `results/ppo_<wydanie>_d<trudność>_s<ziarno>/` (zmienia to `--name`): `model.zip`, `config.json` (wszystkie ustawienia, polecenie, wersje bibliotek, kroki na sekundę) i `tensorboard/`. Na końcu skrypt wypisuje liczbę kroków na sekundę. Poza zwykłymi krzywymi SB3 loguje punkty, trafienia, utracone serca i czas życia z epizodów (`game/*`). Na jednym rdzeniu (8 środowisk w jednym procesie) wychodzi około 3000 kroków/s, więc milion kroków to około 6 minut.
+Wyniki trafiają do `results/ppo_<wydanie>_d<trudność>_s<ziarno>/` (zmienia to `--name`): `model.zip`, `config.json` (wszystkie ustawienia, polecenie, wersje bibliotek, kroki na sekundę), `tensorboard/`, `curve.csv` i `validation.csv`. Na końcu skrypt wypisuje liczbę kroków na sekundę. Poza zwykłymi krzywymi SB3 loguje punkty, trafienia, utracone serca i czas życia z epizodów (`game/*`). Na jednym rdzeniu (8 środowisk w jednym procesie) wychodzi około 3000 kroków/s, więc milion kroków to około 6 minut.
 
 Agent decyduje 15 razy na sekundę, a epizod trwa do 1800 kroków, więc `gamma` ma duży wpływ. Wartości domyślne (gamma 0,995, lr 3e-4, ent_coef 0,01, sieć 64×64, 8 środowisk po 128 kroków) pochodzą ze strojenia opisanego w `results/tuning/README.md`.
+
+### Krzywe uczenia do wykresów
+
+Oba pliki CSV nie są w `.gitignore`, więc trafiają do repozytorium razem z wynikiem.
+
+| plik | wiersz | kolumny |
+|---|---|---|
+| `curve.csv` | co rollout (1024 kroki) | `steps`, `ep_return` (średnia z ostatnich 100 epizodów), `score` i `seconds` (średnie z epizodów zakończonych w rolloucie) |
+| `validation.csv` | co `--eval-every` kroków (domyślnie 100 000) i na końcu | `steps`, `ep_return`, `ep_return_sd`, `score`, `seconds` |
+
+`curve.csv` pochodzi z treningu, więc akcje są losowane z polityki, a ziarna gry zmieniają się z epizodu na epizod. `score` i `seconds` to w jednym wierszu zwykle tylko kilka epizodów, więc na wykresie warto je wygładzić średnią kroczącą. `validation.csv` to akcje deterministyczne na zawsze tych samych ziarnach 9000 i dalszych (domyślnie 20 epizodów, `--eval-episodes`). Ocena działa na osobnym środowisku i nie zmienia przebiegu treningu, co sprawdza test. Jej czas nie wlicza się do kroków na sekundę. `--eval-every 0` ją wyłącza.
+
+Dla katalogu, który ma tylko logi TensorBoarda, `curve.csv` powstaje bez ponownego treningu:
+
+```bash
+python -m rl.curves results/ppo_v0_5_d2_s0
+```
+
+### Wykresy do raportu
+
+```bash
+python -m rl.plots
+```
+
+`plots.py` czyta pliki z `results/` i zapisuje dwa wektorowe PDF-y w `Raport/fig/`. `krzywa_uczenia.pdf` to zwrot PPO na D2 uśredniony po trzech ziarnach, z pasmem od najgorszego do najlepszego ziarna i poziomami heurystyki oraz planu policzonymi na tych samych ziarnach co walidacja. `porownanie_agentow.pdf` zestawia PPO z agentami bazowymi na D1, D2 i D3 na ziarnach 5000 do 5029. Ponowne uruchomienie na tych samych danych daje ten sam plik.
 
 `tune.py` uruchamia siatkę ustawień równolegle, każdą próbę na kilku ziarnach, i ocenia modele na ziarnach walidacyjnych 9000 do 9019:
 
@@ -54,7 +79,7 @@ python -m rl.tune --grid gamma=0.99,0.995 ent_coef=0,0.01 --tag przyklad --steps
 python -m pytest rl/tests
 ```
 
-48 przypadków, około 15 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem, że `train.py` zapisuje model i konfigurację i że `evaluate.py` zgadza się z oryginałem.
+50 przypadków, około 20 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem, że `train.py` zapisuje model, konfigurację i krzywe, że ocena w trakcie nie zmienia treningu że `plots.py` rysuje powtarzalne PDF-y i że `evaluate.py` zgadza się z oryginałem.
 
 ## Do zrobienia
 

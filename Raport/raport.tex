@@ -131,12 +131,18 @@ Jeden krok interakcji wygląda tak:
 \end{enumerate}
 
 Przy tym samym ziarnie epizod jest deterministyczny: losowe są tylko pozycje
-obręczy i korony oraz miejsca pojawiania się przeciwników.
+obręczy i korony oraz miejsca pojawiania się przeciwników. Bez ziarna gra bierze
+stan generatora z entropii systemu, dlatego wrapper Gymnasium (\kod{rl/env.py})
+zawsze przekazuje jej ziarno.
 
 \subsection{Stan lub obserwacja}
 
 Agent nie widzi pełnego stanu, więc środowisko jest częściowo obserwowalne.
-Dostaje wektor 39 liczb o stałej długości, w większości z przedziału $[-1, 1]$.
+Dostaje wektor 39 liczb o stałej długości z przedziału $[-1, 1]$. Wrapper
+deklaruje go jako \kod{Box(-1, 1, (39,), float32)}, a test w
+\kod{rl/tests/test\_env.py} sprawdza, że obserwacje agenta losowego
+i heurystycznego mieszczą się w tych granicach we wszystkich wydaniach i na
+wszystkich poziomach trudności.
 Pozycje innych obiektów są względne wobec gracza i podzielone przez wymiary
 areny, a brakujący obiekt zastępują wartości $(0, 0, 1)$. Pominięte są między
 innymi czwarty i dalsi przeciwnicy oraz informacja, czy przeciwnik jest szybki.
@@ -274,7 +280,34 @@ repozytorium/
 
 \subsection{Środowisko}
 
-Należy opisać sposób implementacji środowiska, w szczególności funkcje inicjalizacji epizodu oraz wykonania kroku środowiska.
+Symulacja każdego wydania leży w \kod{v0\_X/basketball\_dodger/game.py}.
+Do treningu w stable-baselines3 opakowuje ją klasa \kod{BasketballDodgerEnv}
+z pliku \kod{rl/env.py}, dziedzicząca po \kod{gymnasium.Env}. Konstruktor
+przyjmuje wydanie (od \kod{v0\_1} do \kod{v0\_5}) i poziom trudności (1--3).
+Wszystkie wydania mają pakiet o tej samej nazwie \kod{basketball\_dodger},
+więc wrapper ładuje wybrane wydanie po ścieżce pod nazwą
+\kod{basketball\_dodger\_v0\_X}. Dzięki temu kilka wydań działa obok siebie
+w jednym procesie.
+
+Przestrzeń akcji to \kod{MultiDiscrete([9, 2])}, a przestrzeń obserwacji to
+\kod{Box(-1, 1)} o rozmiarze od 19 (v0.1) do 39 (v0.5). Metoda \kod{step}
+przekazuje akcję do \kod{Game.step} i zwraca obserwację jako tablicę
+\kod{float32}, bez dodatkowego przetwarzania.
+
+Metoda \kod{reset(seed=s)} przekazuje grze dokładnie ziarno $s$, więc epizod
+ewaluacyjny jest identyczny z epizodem agenta bazowego w \kod{evaluate.py}
+o tym samym ziarnie. Metoda \kod{reset()} bez ziarna losuje ziarno gry
+z generatora \kod{np\_random}, który Gymnasium ustawia przy pierwszym
+\kod{reset(seed=...)}. Cały ciąg epizodów treningowych zależy więc tylko od
+ziarna podanego na początku. Użyte ziarno gry trafia do słownika \kod{info} pod kluczem \kod{game\_seed}.
+
+Skrypt \kod{rl/evaluate.py} ocenia przez wrapper agenta bazowego albo model
+zapisany przez stable-baselines3. Używa tych samych ziaren co \kod{evaluate.py}
+wydania (5000, 5001, \ldots) i zapisuje CSV o tych samych kolumnach. Dla
+wszystkich agentów bazowych pięciu wydań, po 30 epizodów na każdym z trzech
+poziomów trudności, oba skrypty dają identyczne pliki CSV, co sprawdza też
+test \kod{rl/tests/test\_evaluate.py}. Agent RL jest więc oceniany na tych samych
+epizodach co agenci bazowi.
 
 \subsection{Agent bazowy}
 

@@ -68,4 +68,26 @@ Wyniki to katalogi `results/ppo_v0_5_d2_s{0,1,2}/` (`config.json`, `eval.csv`, `
 | heurystyka | 22,7 ± 14,6 | 54 |
 | plan | 28,9 ± 21,5 | 69 |
 
-PPO po 2 mln kroków dorównuje heurystyce, ale nie plan. Na D3, którego nie widział w treningu, spada do 1,6 do 8,8. Agenci przeżywają wciąż krócej niż agenci bazowi (około 22 s wobec 46 do 60 s) i zawsze tracą wszystkie trzy serca.
+Na tych ziarnach PPO po 2 mln kroków dorównuje heurystyce, ale nie agentowi plan (na ziarnach walidacyjnych wypada gorzej od obu, patrz niżej). Na D3, którego nie widział w treningu, spada do 1,6 do 8,8. Agenci przeżywają wciąż krócej niż agenci bazowi (około 22 s wobec 46 do 60 s) i zawsze tracą wszystkie trzy serca.
+
+## Krzywe uczenia
+
+Katalogi `results/ppo_v0_5_d2_s{0,1,2}/` mają `curve.csv` (przebieg treningu, wyciągnięty z logów TensorBoarda przez `python -m rl.curves`) i `validation.csv` (ocena co 100 000 kroków, 20 epizodów, ziarna 9000 do 9019). Oceny walidacyjne pochodzą z powtórzenia tych samych trzech treningów po dodaniu oceny w trakcie. Powtórka dała `eval.csv` i `curve.csv` bajt w bajt takie same jak oryginał, więc to te same przebiegi. `config.json` opisuje pierwsze uruchomienie.
+
+Średni zwrot z trzech ziaren w przedziałach po 250 000 kroków:
+
+| kroki | walidacja | trening (`ep_return`) |
+|---|---|---|
+| 0 do 250 tys. | 3,5 | 2,3 |
+| 250 do 500 tys. | 11,7 | 10,6 |
+| 500 do 750 tys. | 16,2 | 14,7 |
+| 750 tys. do 1 mln | 17,5 | 16,8 |
+| 1 do 1,25 mln | 15,9 | 16,8 |
+| 1,25 do 1,5 mln | 18,9 | 18,9 |
+| 1,5 do 1,75 mln | 19,8 | 20,2 |
+| 1,75 do 2 mln | 17,6 | 19,3 |
+
+Większość postępu przypada na pierwsze 700 000 kroków. Między 1 a 2 mln zwrot w treningu rośnie o około 2,5 punktu, a walidacja skacze między 15,9 i 19,8 bez wyraźnego kierunku. Wynik jest więc bliski wypłaszczenia, ale 2 mln kroków nie wystarcza, żeby wykluczyć dalszy powolny wzrost. Rozstrzygnąłby to dłuższy trening, na przykład 5 mln.
+
+Na ziarnach walidacyjnych PPO po 2 mln kroków ma 17,1 (średnia z trzech ziaren), mniej niż heurystyka (19,9) i plan (22,8). Na ziarnach raportowych 5000 do 5029 ten sam model ma około 24, powyżej heurystyki (22,7). Porównanie z heurystyką zależy więc od zestawu ziaren i przy 20 do 30 epizodach nie da się go rozstrzygnąć.
+

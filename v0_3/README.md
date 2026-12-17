@@ -5,6 +5,7 @@
 ![Basketball Dodger v0.3](docs/screenshot.png)
 
 ## Co nowego
+- Następna obręcz powstaje co najmniej 330 px od gracza w chwili trafienia albo wygaśnięcia poprzedniej i co najmniej 240 px od niej (do 80 losowań z marginesem 60 px, bez rozwiązania bierze kandydata z największym min(d_gracz / 330, d_obręcz / 240)). Pierwsza obręcz epizodu jak dotąd: min. 220 px od gracza
 - Ładując, gracz idzie z 75% prędkości
 - Swish: ładowany rzut (ładunek co najmniej 0,1) za 3 pkt, puszczony z zapasem zasięgu `reach − d` od 0 do 25 px, daje +0,3. Jeśli w poprzednim kroku agenta gracz szedł, okno ma 15 px, więc przed rzutem warto stanąć
 - Swish zbija najbliższego mooka w promieniu 110 px (+0,2). Zwykły kosz nikogo nie zbija

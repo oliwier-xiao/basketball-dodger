@@ -14,6 +14,7 @@
 
 **Zmienione względem v0.4:**
 - Następna obręcz losowana min. 240 px od obecnej (wcześniej min. 220 px od gracza)
+- Podgląd NEXT mówi prawdę o następnej obręczy, chyba że gracz stoi przy nim w chwili trafienia: gdy podgląd leży bliżej niż 330 px od gracza, jest losowany od nowa (min. 330 px od gracza i min. 240 px od obręczy, która znika; do 80 losowań, bez rozwiązania najlepszy kandydat). Bez tego agent ustawiał się pod podgląd przed powrotem obrońcy. Pierwsza obręcz epizodu: min. 220 px od gracza
 - Pozostałe zmiany wspólne dla wydań (swish, rim out, rosnący tłum, fala korony, tabela trudności) opisuje README v0.4, v0.3 i v0.2
 
 ## Uruchomienie

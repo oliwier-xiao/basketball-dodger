@@ -5,6 +5,7 @@
 ![Basketball Dodger v0.4](docs/screenshot.png)
 
 ## Co nowego
+- Następna obręcz powstaje co najmniej 330 px od gracza w chwili trafienia albo wygaśnięcia poprzedniej i co najmniej 240 px od niej (do 80 losowań z marginesem 60 px, bez rozwiązania bierze kandydata z największym min(d_gracz / 330, d_obręcz / 240)). Pierwsza obręcz epizodu jak dotąd: min. 220 px od gracza
 - Korona jest narzędziem późnej gry. Pierwsza po 8 s, kolejna 9,5 s po złapaniu (9 s po zniknięciu), żyje 9 s, leży co najmniej 330 px od gracza i 300 px od obręczy (objazd po koronę kosztuje rzut). Pozycję losuje do 60 punktów na arenie z marginesem 50 px i bierze pierwszy spełniający oba warunki. Gdy żaden nie spełnia (z centralnego pasa areny 330 px od gracza jest nieosiągalne, max 309 px), bierze kandydata z największym min(odległość od gracza / 330, odległość od obręczy / 300)
 - Złapana korona rzuca falę: wyautowuje wszystkie mooki w promieniu `R = 70 + 20 · max(0, n − 2)` px, najwyżej 350 px, gdzie n to liczba mooków na planszy w chwili złapania. Obrońców fala nie rusza
 - Po fali tryb KING na 2 s: mooki uciekają, dotknięty mook to OUT, gracz jest ×1,15 szybszy i nie traci serc

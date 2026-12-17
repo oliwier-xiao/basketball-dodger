@@ -1,5 +1,16 @@
 # Changelog
 
+## 2026-12-17: następna obręcz z dala od gracza
+
+Powód: pomiar w v0.5 ([raport](docs/superpowers/swish-v05-2026-12-17/pomiar-raport.md), [plan](docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md)) pokazał, że agent zna następną obręcz z podglądu, ustawia się pod nią przed powrotem obrońcy i swish staje się dominujący: polityka „ustaw się pod podgląd” bije `plan` o +33,6 ± 3,5 zwrotu na epizod D2. Autor zdecydował, że ta sama reguła obowiązuje we wszystkich wydaniach (wydania pozostają addytywne), a pierwsza obręcz epizodu zostaje bez zmian.
+
+- Reguła (v0.1 do v0.5, ten sam kod): następna obręcz leży co najmniej `HOOP_PLAYER_DIST` = 330 px od gracza w chwili trafienia albo wygaśnięcia poprzedniej i co najmniej `NEXT_MIN_DIST` = 240 px od niej. Do `HOOP_TRIES` = 80 losowań z marginesem `HOOP_MARGIN`, pierwszy spełniający oba warunki wygrywa, bez rozwiązania bierze się kandydata z największym min(d_gracz / 330, d_obręcz / 240). Pierwsza obręcz epizodu: jak dotąd min. 220 px od gracza (`HOOP_MIN_DIST`)
+- v0.1 do v0.4: pozycję następnej obręczy ustala `_hoop_done`, a po przerwie `HOOP_GAP` (v0.3 i v0.4) albo od razu (v0.1 i v0.2) pojawia się obręcz w tym miejscu
+- v0.5: podgląd zostaje. Podgląd leżący bliżej niż 330 px od gracza w chwili trafienia jest losowany od nowa wg tej samej reguły (wariant A2 z pomiaru), więc obręcz zawsze pojawia się tam, gdzie pokazywał podgląd
+- Gdy 330 px nie da się osiągnąć (gracz w środku areny: najdalszy punkt z marginesem leży 309 px od środka), reguła bierze najlepszego kandydata, więc w tych przypadkach odległość jest mniejsza. Udział takich przypadków podaje raport pomiaru
+- Sprawdzian zgodności ze wzorcem ma trzeci opisany wyjątek po stronie wzorca (`patch_reference_hoops`), bo archiwalny kod nie ma tej reguły
+- Wyniki, akceptacja i rysunki policzone przed tą zmianą opisują poprzednią regułę obręczy, zostaną przeliczone
+
 ## 2026-12-17: rewizja środowiska
 
 Rewizja wszystkich pięciu wydań według [specu](docs/superpowers/specs/2026-12-17-decyzje-korona-swish-design.md). Powód i przebieg pomiarów opisuje [dokument ewolucji](docs/superpowers/ewolucja-srodowiska-2026-12-17.md). Wydania nadal są addytywne: część wspólna ma w każdym z nich ten sam kod i te same wartości, a wydanie N+1 to wydanie N plus jego mechanika.

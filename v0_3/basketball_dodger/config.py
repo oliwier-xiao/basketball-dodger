@@ -35,6 +35,7 @@ R_ENEMY = 12.0
 CHASER_SPEED = 55.0
 FAST_SPEED = 95.0
 KNOCKBACK = 45.0
+CEIL_MAX = 25            # twardy sufit liczby mooków, do którego rośnie sufit z czasem
 
 # Obrońcy kosza
 ORB_RING = 58.0          # promień pierścienia wokół obręczy
@@ -45,19 +46,22 @@ ORB_BLOCK_WIDTH = 19.0   # odległość od linii rzutu, przy której rzut jest b
 ORB_SLOW_TIME = 0.7      # spowolnienie gracza po kontakcie w obronie
 ORB_STUN_TIME = 0.8      # ogłuszenie po trafionym rzucie w pobliżu
 
-# Poziomy trudności (niezależne od wydania)
+# Poziomy trudności (te same we wszystkich wydaniach).
+# chasers: sufit mooków na starcie, rośnie o 1 co grow sekund do CEIL_MAX.
+# spawn_every: odstęp między spawnami na starcie, w ramp_t sekund maleje liniowo
+# do ramp_min * spawn_every i dalej już się nie zmienia.
 DIFFICULTIES = {
     1: dict(
-        chasers=2, spawn_every=3.6, fast_share=0.0, hoop_time=7.0,
-        orbiters=1,
+        chasers=4, spawn_every=8.0, fast_share=0.0, hoop_time=7.0,
+        grow=15, ramp_min=0.6, ramp_t=90, orbiters=1,
     ),
     2: dict(
-        chasers=3, spawn_every=3.0, fast_share=0.2, hoop_time=6.0,
-        orbiters=1,
+        chasers=6, spawn_every=5.5, fast_share=0.0, hoop_time=6.0,
+        grow=15, ramp_min=0.5, ramp_t=90, orbiters=1,
     ),
     3: dict(
-        chasers=5, spawn_every=2.4, fast_share=0.35, hoop_time=5.0,
-        orbiters=2,
+        chasers=7, spawn_every=4.5, fast_share=0.10, hoop_time=5.0,
+        grow=8, ramp_min=0.3, ramp_t=60, orbiters=2,
     ),
 }
 
@@ -67,9 +71,9 @@ REWARDS = dict(
     make_3=1.5,           # trafienie za 3 pkt
     bonk=0.2,             # każdy mook odepchnięty trafionym rzutem
     heart_lost=-1.0,
-    hoop_expired=-0.5,
+    hoop_expired=-0.1,
     airball=-0.05,
     blocked=-0.1,
-    per_tick=-0.001,      # presja czasu
+    per_tick=0.0,         # bez kary za czas: presję daje rosnący tłum
     shaping=0.5,          # współczynnik shapingu: zbliżanie do obręczy
 )

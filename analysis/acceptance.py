@@ -232,9 +232,14 @@ def build_report(data, seed0, crown_seed0=None):
     if data.get("sup"):
         body += supplement_section(data["sup"], data["sup_n"], data.get("sup_seed0", seed0))
 
-    head = ["# Akceptacja rewizji środowiska (ziarna 7000+)", "",
+    head = [f"# Akceptacja rewizji środowiska (ziarna {seed0}+, forki korony {crown_seed0}+)", "",
             f"Ziarna {seed0}+ (forki korony {crown_seed0}+), niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, "
             "wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.", "",
+            "Zmiana fallbacku korony (commity 7799721 i c639e94): gdy żaden z 60 kandydatów nie spełnia obu warunków "
+            "odległości, v0_4 i v0_5 biorą kandydata z największym min(d_gracz / 330, d_obręcz / 300), a nie ostatnie "
+            "losowanie. Wszystkie wyniki zależne od korony (v0_4, v0_5) są przeliczone. Forki korony leżą na ziarnach "
+            f"{crown_seed0}+, bo ziarna 7000+ były ziarnami strojenia korony w spike'u; v0_1 do v0_3 nie mają korony "
+            "i ich epizody wyszły identyczne jak przed zmianą.", "",
             "## Podsumowanie", "", "| kryterium | wynik |", "|---|---|"]
     head += [f"| {name} | {verdict(ok)} |" for name, ok in summary]
     head += ["", f"Razem: {sum(ok for _, ok in summary)} z {len(summary)} kryteriów PASS.", ""]

@@ -154,15 +154,15 @@ Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 
 | random | D1 | -4.0 ± 0.1 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.0 |
 | random | D2 | -4.0 ± 0.1 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.0 |
 | random | D3 | -4.0 ± 0.2 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.0 |
-| evader | D1 | -3.3 ± 0.2 | 0 ± 0 | 30 ± 13 | 0.0 | 0.0 | 0.0 | 0.3 | 0.1 | 0.0 | 3.0 |
-| evader | D2 | -3.4 ± 0.2 | 0 ± 0 | 23 ± 8 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.0 |
-| evader | D3 | -3.4 ± 0.1 | 0 ± 0 | 23 ± 7 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 3.0 |
-| heuristic | D1 | 26.2 ± 12.3 | 47 ± 18 | 84 ± 28 | 15.8 | 9.0 | 2.5 | 3.1 | 2.1 | 0.5 | 2.6 |
-| heuristic | D2 | 15.6 ± 7.2 | 30 ± 11 | 61 ± 22 | 10.2 | 5.8 | 1.5 | 1.8 | 2.0 | 0.3 | 3.0 |
-| heuristic | D3 | 9.1 ± 5.7 | 20 ± 9 | 38 ± 16 | 6.8 | 3.5 | 1.3 | 1.0 | 1.4 | 0.2 | 3.0 |
-| crown3 | D1 | 33.0 ± 10.6 | 58 ± 16 | 98 ± 24 | 19.2 | 10.8 | 2.5 | 3.2 | 5.3 | 0.9 | 2.5 |
-| crown3 | D2 | 21.4 ± 9.5 | 38 ± 14 | 75 ± 28 | 12.9 | 6.9 | 2.1 | 3.6 | 7.7 | 0.6 | 2.9 |
-| crown3 | D3 | 13.2 ± 6.3 | 24 ± 8 | 52 ± 21 | 8.2 | 4.3 | 1.3 | 2.6 | 9.9 | 0.1 | 3.0 |
+| evader | D1 | -3.3 ± 0.2 | 0 ± 0 | 30 ± 11 | 0.0 | 0.0 | 0.0 | 0.1 | 0.0 | 0.0 | 3.0 |
+| evader | D2 | -3.4 ± 0.2 | 0 ± 0 | 24 ± 9 | 0.0 | 0.0 | 0.0 | 0.1 | 0.1 | 0.0 | 3.0 |
+| evader | D3 | -3.3 ± 0.3 | 0 ± 0 | 24 ± 9 | 0.0 | 0.0 | 0.0 | 0.2 | 0.3 | 0.0 | 3.0 |
+| heuristic | D1 | 27.5 ± 9.6 | 49 ± 14 | 88 ± 23 | 16.5 | 9.2 | 3.0 | 2.8 | 2.9 | 0.2 | 2.7 |
+| heuristic | D2 | 18.2 ± 9.1 | 34 ± 14 | 67 ± 29 | 11.5 | 6.5 | 1.8 | 1.9 | 3.8 | 0.1 | 3.0 |
+| heuristic | D3 | 9.5 ± 6.5 | 21 ± 10 | 38 ± 15 | 7.1 | 3.7 | 1.3 | 0.8 | 1.2 | 0.1 | 3.0 |
+| crown3 | D1 | 34.8 ± 7.7 | 60 ± 12 | 110 ± 17 | 20.0 | 11.0 | 3.2 | 4.0 | 7.1 | 1.3 | 2.3 |
+| crown3 | D2 | 24.5 ± 10.4 | 42 ± 14 | 87 ± 28 | 14.2 | 7.9 | 2.0 | 4.6 | 10.9 | 0.6 | 2.7 |
+| crown3 | D3 | 15.9 ± 9.5 | 28 ± 12 | 59 ± 23 | 9.3 | 4.8 | 1.5 | 3.1 | 13.1 | 0.2 | 2.9 |
 
 `random` losuje akcję, `evader` tylko ucieka i nigdy nie rzuca (kontrola), `heuristic` to ręcznie napisana strategia: podchodzi na 165 px, obchodzi obrońcę na linii rzutu, ładuje, puszcza rzut z zapasem zasięgu co najmniej 10 px (nie przez blok), po ruchu w poprzednim kroku staje przed swishem, w KING poluje na najbliższego mooka, a po koronę idzie tylko wtedy, gdy leży blisko. `crown3` to ta sama heurystyka z regułą korony: gdy korona leży, a na planszy jest co najmniej 3 mooki, idzie do korony, staje przy niej i czeka, aż fala trafi co najmniej 3 mooki (albo najbliższy mook jest bliżej niż 60 px, albo korona żyje krócej niż 1 s), potem łapie. Agent RL powinien pobić heurystykę; jeśli nie pobija nawet uciekiniera, coś jest nie tak z nagrodą.
 

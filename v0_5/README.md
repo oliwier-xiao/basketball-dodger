@@ -159,21 +159,21 @@ Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 
 
 | agent | trudność | zwrot | punkty | przeżycie [s] | trafienia | swishe | rim outy | korony | OUT fala | OUT KING | maks. seria | utracone serca |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|
-| random | D1 | -3.9 ± 0.3 | 0 ± 1 | 10 ± 2 | 0.1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 | 3.0 |
+| random | D1 | -3.9 ± 0.4 | 0 ± 1 | 10 ± 1 | 0.1 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.1 | 3.0 |
 | random | D2 | -3.8 ± 0.5 | 0 ± 1 | 10 ± 1 | 0.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 3.0 |
 | random | D3 | -3.8 ± 0.5 | 0 ± 1 | 10 ± 2 | 0.2 | 0.0 | 0.0 | 0.0 | 0.0 | 0.0 | 0.2 | 3.0 |
-| evader | D1 | -3.5 ± 0.3 | 0 ± 0 | 36 ± 12 | 0.0 | 0.0 | 0.0 | 0.4 | 0.2 | 0.0 | 0.0 | 3.0 |
-| evader | D2 | -3.5 ± 0.2 | 0 ± 0 | 28 ± 13 | 0.0 | 0.0 | 0.0 | 0.1 | 0.0 | 0.0 | 0.0 | 3.0 |
-| evader | D3 | -3.5 ± 0.3 | 0 ± 0 | 24 ± 8 | 0.0 | 0.0 | 0.0 | 0.1 | 0.2 | 0.0 | 0.0 | 3.0 |
-| heuristic | D1 | 36.6 ± 18.3 | 69 ± 32 | 78 ± 28 | 18.8 | 12.0 | 2.5 | 1.7 | 1.4 | 0.5 | 4.5 | 2.9 |
-| heuristic | D2 | 23.2 ± 11.0 | 46 ± 18 | 60 ± 25 | 12.9 | 7.4 | 1.8 | 1.1 | 2.8 | 0.1 | 3.7 | 2.9 |
-| heuristic | D3 | 15.0 ± 7.4 | 31 ± 12 | 39 ± 14 | 8.7 | 5.8 | 1.6 | 0.5 | 1.6 | 0.1 | 3.4 | 3.0 |
-| plan | D1 | 39.7 ± 17.3 | 77 ± 30 | 95 ± 26 | 20.8 | 13.0 | 4.8 | 1.9 | 1.7 | 0.4 | 4.4 | 2.4 |
-| plan | D2 | 23.1 ± 14.1 | 47 ± 24 | 65 ± 25 | 12.9 | 7.6 | 2.5 | 1.2 | 3.0 | 0.2 | 3.7 | 2.9 |
-| plan | D3 | 14.2 ± 8.6 | 32 ± 15 | 43 ± 16 | 8.7 | 5.1 | 1.9 | 0.4 | 1.1 | 0.1 | 3.5 | 3.0 |
-| crown3 | D1 | 47.8 ± 14.6 | 90 ± 25 | 108 ± 19 | 24.4 | 15.0 | 5.1 | 2.9 | 4.7 | 0.6 | 4.4 | 1.8 |
-| crown3 | D2 | 31.9 ± 12.7 | 60 ± 21 | 90 ± 24 | 17.0 | 9.8 | 3.4 | 4.3 | 10.0 | 0.3 | 3.9 | 2.6 |
-| crown3 | D3 | 18.0 ± 11.2 | 36 ± 17 | 55 ± 22 | 10.0 | 6.0 | 2.6 | 2.7 | 9.1 | 0.2 | 3.4 | 3.0 |
+| evader | D1 | -3.5 ± 0.3 | 0 ± 0 | 36 ± 11 | 0.0 | 0.0 | 0.0 | 0.3 | 0.1 | 0.0 | 0.0 | 3.0 |
+| evader | D2 | -3.5 ± 0.3 | 0 ± 0 | 28 ± 10 | 0.0 | 0.0 | 0.0 | 0.2 | 0.0 | 0.0 | 0.0 | 3.0 |
+| evader | D3 | -3.5 ± 0.3 | 0 ± 0 | 24 ± 10 | 0.0 | 0.0 | 0.0 | 0.1 | 0.3 | 0.0 | 0.0 | 3.0 |
+| heuristic | D1 | 34.6 ± 18.0 | 66 ± 31 | 70 ± 29 | 17.5 | 11.2 | 2.2 | 1.3 | 1.4 | 0.1 | 4.7 | 2.8 |
+| heuristic | D2 | 22.2 ± 10.5 | 44 ± 17 | 60 ± 25 | 12.5 | 7.3 | 1.9 | 1.0 | 2.8 | 0.1 | 3.6 | 3.0 |
+| heuristic | D3 | 12.5 ± 7.0 | 28 ± 12 | 32 ± 12 | 7.6 | 4.7 | 1.4 | 0.2 | 0.6 | 0.0 | 3.3 | 3.0 |
+| plan | D1 | 38.9 ± 16.9 | 76 ± 29 | 87 ± 25 | 20.6 | 12.8 | 4.7 | 1.4 | 0.8 | 0.4 | 4.4 | 2.7 |
+| plan | D2 | 25.1 ± 11.3 | 50 ± 19 | 73 ± 28 | 14.0 | 8.3 | 2.5 | 1.2 | 4.1 | 0.1 | 3.7 | 2.9 |
+| plan | D3 | 14.5 ± 8.6 | 31 ± 14 | 43 ± 17 | 8.8 | 5.4 | 2.1 | 0.8 | 2.6 | 0.1 | 3.2 | 3.0 |
+| crown3 | D1 | 49.4 ± 16.1 | 92 ± 28 | 107 ± 21 | 25.0 | 15.7 | 5.2 | 2.4 | 3.8 | 0.7 | 4.9 | 1.9 |
+| crown3 | D2 | 30.0 ± 11.4 | 56 ± 18 | 89 ± 26 | 16.1 | 9.1 | 3.8 | 4.3 | 10.9 | 0.6 | 3.5 | 2.5 |
+| crown3 | D3 | 18.2 ± 10.6 | 36 ± 17 | 55 ± 20 | 10.3 | 6.3 | 2.7 | 2.7 | 9.2 | 0.3 | 3.1 | 3.0 |
 
 `random` losuje akcję, `evader` tylko ucieka i nigdy nie rzuca (kontrola), `heuristic` to ręcznie napisana strategia: podchodzi na 165 px, obchodzi obrońcę na linii rzutu, ładuje, puszcza rzut z zapasem zasięgu co najmniej 10 px (nie przez blok), po ruchu w poprzednim kroku staje przed swishem, w KING poluje na najbliższego mooka, a po koronę idzie tylko wtedy, gdy leży blisko i nie trwa seria. `plan` to ta sama heurystyka z podglądem następnej obręczy: staje po drodze do niej i ładuje rzut w przerwie. `crown3` to `plan` z regułą korony: gdy korona leży, a na planszy jest co najmniej 3 mooki, idzie do korony, staje przy niej i czeka, aż fala trafi co najmniej 3 mooki (albo najbliższy mook jest bliżej niż 60 px, albo korona żyje krócej niż 1 s), potem łapie. Agent RL powinien pobić heurystykę; jeśli nie pobija nawet uciekiniera, coś jest nie tak z nagrodą.
 

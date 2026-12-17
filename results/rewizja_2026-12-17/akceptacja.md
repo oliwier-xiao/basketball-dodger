@@ -1,6 +1,8 @@
-# Akceptacja rewizji środowiska (ziarna 7000+)
+# Akceptacja rewizji środowiska (ziarna 7000+, forki korony 11000+)
 
-Ziarna 7000+, niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.
+Ziarna 7000+ (forki korony 11000+), niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.
+
+Zmiana fallbacku korony (commity 7799721 i c639e94): gdy żaden z 60 kandydatów nie spełnia obu warunków odległości, v0_4 i v0_5 biorą kandydata z największym min(d_gracz / 330, d_obręcz / 300), a nie ostatnie losowanie. Wszystkie wyniki zależne od korony (v0_4, v0_5) są przeliczone. Forki korony leżą na ziarnach 11000+, bo ziarna 7000+ były ziarnami strojenia korony w spike'u; v0_1 do v0_3 nie mają korony i ich epizody wyszły identyczne jak przed zmianą.
 
 ## Podsumowanie
 
@@ -8,9 +10,9 @@ Ziarna 7000+, niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria
 |---|---|
 | mediany przeżycia w granicach 10% (spec §12) | FAIL |
 | heurystyka ≫ evader > random (średni zwrot) | PASS |
-| korona v0_4: ujemna lub ~0 przy n <= 2 | PASS |
+| korona v0_4: ujemna lub ~0 przy n = 1-2 | PASS |
 | korona v0_4: n >= 8 wyraźnie wyżej niż n = 3-4 | PASS |
-| korona v0_5: ujemna lub ~0 przy n <= 2 | PASS |
+| korona v0_5: ujemna lub ~0 przy n = 1-2 | PASS |
 | korona v0_5: n >= 8 wyraźnie wyżej niż n = 3-4 | PASS |
 | swish v0_2: znaki i |d| > 2 SEM po obu stronach progu | FAIL |
 | swish v0_3: znaki i |d| > 2 SEM po obu stronach progu | PASS |
@@ -35,18 +37,18 @@ Razem: 7 z 11 kryteriów PASS.
 | v0_3 | D1 | heuristic | 71 | 74.9 | +5.6% | PASS |
 | v0_3 | D2 | heuristic | 54 | 47.9 | -11.3% | FAIL |
 | v0_3 | D3 | heuristic | 35 | 34.9 | -0.4% | PASS |
-| v0_4 | D1 | heuristic | 75 | 69.0 | -8.1% | PASS |
-| v0_4 | D1 | crown3 | 107 | 98.3 | -8.1% | PASS |
-| v0_4 | D2 | heuristic | 57 | 56.9 | -0.2% | PASS |
-| v0_4 | D2 | crown3 | 82 | 76.6 | -6.6% | PASS |
-| v0_4 | D3 | heuristic | 37 | 34.4 | -7.1% | PASS |
-| v0_4 | D3 | crown3 | 48 | 51.4 | +7.2% | PASS |
-| v0_5 | D1 | plan | 103 | 92.7 | -10.0% | FAIL |
+| v0_4 | D1 | heuristic | 75 | 77.0 | +2.6% | PASS |
+| v0_4 | D1 | crown3 | 107 | 105.6 | -1.3% | PASS |
+| v0_4 | D2 | heuristic | 57 | 56.4 | -1.1% | PASS |
+| v0_4 | D2 | crown3 | 82 | 72.7 | -11.4% | FAIL |
+| v0_4 | D3 | heuristic | 37 | 35.0 | -5.4% | PASS |
+| v0_4 | D3 | crown3 | 48 | 46.0 | -4.1% | PASS |
+| v0_5 | D1 | plan | 103 | 91.5 | -11.1% | FAIL |
 | v0_5 | D1 | crown3 | 120, limit | 120.0 | +0.0% | PASS |
-| v0_5 | D2 | plan | 63 | 63.9 | +1.4% | PASS |
-| v0_5 | D2 | crown3 | 83 | 96.1 | +15.7% | FAIL |
-| v0_5 | D3 | plan | 38 | 41.8 | +10.1% | FAIL |
-| v0_5 | D3 | crown3 | 53 | 53.4 | +0.8% | PASS |
+| v0_5 | D2 | plan | 63 | 70.7 | +12.3% | FAIL |
+| v0_5 | D2 | crown3 | 83 | 97.3 | +17.3% | FAIL |
+| v0_5 | D3 | plan | 38 | 42.3 | +11.2% | FAIL |
+| v0_5 | D3 | crown3 | 53 | 53.8 | +1.6% | PASS |
 
 ## Porządek agentów
 
@@ -63,21 +65,23 @@ Razem: 7 z 11 kryteriów PASS.
 | v0_3 | D1 | 25.7±1.1 | -3.3±0.0 | -4.0±0.0 | 26.9 | PASS |
 | v0_3 | D2 | 15.1±0.8 | -3.3±0.0 | -4.0±0.0 | 24.3 | PASS |
 | v0_3 | D3 | 8.3±0.4 | -3.4±0.0 | -4.0±0.0 | 29.1 | PASS |
-| v0_4 | D1 | 21.4±1.0 | -3.3±0.0 | -4.0±0.0 | 23.7 | PASS |
-| v0_4 | D2 | 16.7±0.9 | -3.4±0.0 | -4.0±0.0 | 21.2 | PASS |
-| v0_4 | D3 | 7.7±0.5 | -3.3±0.0 | -4.0±0.0 | 24.1 | PASS |
-| v0_5 | D1 | 38.3±1.8 | -3.5±0.0 | -3.7±0.0 | 23.6 | PASS |
-| v0_5 | D2 | 23.9±1.2 | -3.5±0.0 | -3.7±0.1 | 21.9 | PASS |
-| v0_5 | D3 | 14.3±0.8 | -3.5±0.0 | -3.6±0.1 | 22.6 | PASS |
+| v0_4 | D1 | 24.3±1.2 | -3.3±0.0 | -4.0±0.0 | 23.7 | PASS |
+| v0_4 | D2 | 16.7±0.9 | -3.3±0.0 | -4.0±0.0 | 21.5 | PASS |
+| v0_4 | D3 | 8.1±0.5 | -3.2±0.0 | -4.0±0.0 | 23.9 | PASS |
+| v0_5 | D1 | 35.5±1.7 | -3.5±0.0 | -3.7±0.0 | 22.9 | PASS |
+| v0_5 | D2 | 26.9±1.4 | -3.5±0.0 | -3.7±0.1 | 22.0 | PASS |
+| v0_5 | D3 | 14.5±0.8 | -3.4±0.0 | -3.6±0.1 | 21.7 | PASS |
 
 ## Forki korony D2
 
-- v0_4 D2, 2377 forków: 1: -0.36±0.26 (N=334) / 2: -0.29±0.20 (N=662) / 3: +1.33±0.31 (N=256) / 4: +0.53±0.27 (N=311) / 5: +1.18±0.30 (N=231) / 6: +1.73±0.38 (N=149) / 7: +1.61±0.42 (N=107) / 8-9: +2.94±0.43 (N=154) / 10+: +3.84±0.40 (N=157)
-  - n <= 2: -0.32±0.16 (N=1012), kryterium średnia <= 1 SEM: PASS
-  - n = 3-4: +0.89±0.21 (N=567), n >= 8: +3.39±0.30 (N=311), różnica 6.9 SEM, kryterium wyżej o > 2 SEM: PASS
-- v0_5 D2, 2865 forków: 1: -2.75±0.33 (N=561) / 2: -0.43±0.30 (N=683) / 3: +1.68±0.34 (N=346) / 4: +0.52±0.36 (N=297) / 5: +1.55±0.40 (N=211) / 6: +2.28±0.47 (N=175) / 7: +3.19±0.51 (N=160) / 8-9: +3.96±0.46 (N=197) / 10+: +5.17±0.53 (N=191)
-  - n <= 2: -1.54±0.22 (N=1288), kryterium średnia <= 1 SEM: PASS
-  - n = 3-4: +1.14±0.25 (N=643), n >= 8: +4.55±0.35 (N=388), różnica 7.9 SEM, kryterium wyżej o > 2 SEM: PASS
+Forki na ziarnach 11000+, niezależnych od 7000+ (reszta akceptacji) i od 9000+, na których spike stroił koronę (7000+) i swisha (9000+).
+
+- v0_4 D2, 2385 forków: 1: -1.72±0.25 (N=368) / 2: -0.48±0.20 (N=640) / 3: +0.90±0.29 (N=266) / 4: +1.37±0.29 (N=291) / 5: +1.93±0.34 (N=228) / 6: +1.75±0.40 (N=161) / 7: +2.67±0.51 (N=96) / 8-9: +3.54±0.41 (N=160) / 10+: +3.20±0.45 (N=149)
+  - n = 1-2: -0.93±0.16 (N=1008), kryterium średnia <= 1 SEM: PASS
+  - n = 3-4: +1.15±0.20 (N=557), n >= 8: +3.37±0.30 (N=309), różnica 6.1 SEM, kryterium wyżej o > 2 SEM: PASS
+- v0_5 D2, 2720 forków: 1: -1.30±0.34 (N=498) / 2: -0.54±0.30 (N=684) / 3: +1.54±0.43 (N=282) / 4: +1.91±0.37 (N=295) / 5: +2.17±0.42 (N=232) / 6: +2.90±0.52 (N=162) / 7: +3.45±0.51 (N=144) / 8-9: +4.61±0.49 (N=188) / 10+: +5.18±0.50 (N=199)
+  - n = 1-2: -0.86±0.23 (N=1182), kryterium średnia <= 1 SEM: PASS
+  - n = 3-4: +1.73±0.28 (N=577), n >= 8: +4.90±0.35 (N=387), różnica 7.0 SEM, kryterium wyżej o > 2 SEM: PASS
 
 ## Forki swisha D2
 
@@ -87,9 +91,9 @@ Odczytanie kryterium: bez ścisłej definicji strony progu przyjąłem wariant o
   - 0 i 1 dodatnie i istotne: PASS; 3+ ujemne i istotne: FAIL; 2 nieistotnie ujemne i wyżej niż 3+: PASS
 - v0_3 D2, 1175 forków: 0: +0.38±0.07 (N=275) / 1: +0.26±0.09 (N=283) / 2: +0.06±0.12 (N=226) / 3+: -0.29±0.09 (N=391)
   - 0 i 1 dodatnie i istotne: PASS; 3+ ujemne i istotne: PASS; 2 nieistotnie ujemne i wyżej niż 3+: PASS
-- v0_4 D2, 1184 forków: 0: +0.32±0.07 (N=254) / 1: +0.08±0.10 (N=302) / 2: +0.18±0.11 (N=247) / 3+: -0.23±0.09 (N=381)
-  - 0 i 1 dodatnie i istotne: FAIL; 3+ ujemne i istotne: PASS; 2 nieistotnie ujemne i wyżej niż 3+: PASS
-- v0_5 D2, 1191 forków: 0: +0.30±0.10 (N=278) / 1: +0.19±0.12 (N=299) / 2: +0.00±0.14 (N=243) / 3+: +0.12±0.11 (N=371)
+- v0_4 D2, 1179 forków: 0: +0.38±0.08 (N=253) / 1: +0.20±0.09 (N=305) / 2: +0.11±0.11 (N=247) / 3+: -0.12±0.09 (N=374)
+  - 0 i 1 dodatnie i istotne: PASS; 3+ ujemne i istotne: FAIL; 2 nieistotnie ujemne i wyżej niż 3+: PASS
+- v0_5 D2, 1193 forków: 0: +0.33±0.10 (N=280) / 1: +0.20±0.11 (N=310) / 2: +0.04±0.15 (N=232) / 3+: +0.19±0.10 (N=371)
   - 0 i 1 dodatnie i istotne: FAIL; 3+ ujemne i istotne: FAIL; 2 nieistotnie ujemne i wyżej niż 3+: FAIL
 
 ## Degeneraty kontra crown3
@@ -98,14 +102,14 @@ Odczytanie kryterium: bez ścisłej definicji strony progu przyjąłem wariant o
 
 | wydanie | polityka | zwrot D2 | nie bije crown3 |
 |---|---|---|---|
-| v0_4 | tylko korony | -1.66±0.15 | PASS |
-| v0_4 | tylko kosze | 7.11±0.54 | PASS |
-| v0_4 | zawsze łap od razu | 9.44±0.67 | PASS |
-| v0_4 | crown3 (odniesienie) | 21.27±1.03 | - |
-| v0_5 | tylko korony | -2.26±0.10 | PASS |
-| v0_5 | tylko kosze | 10.95±0.69 | PASS |
-| v0_5 | zawsze łap od razu | 15.64±0.84 | PASS |
-| v0_5 | crown3 (odniesienie) | 31.88±1.44 | - |
+| v0_4 | tylko korony | -1.58±0.13 | PASS |
+| v0_4 | tylko kosze | 7.41±0.50 | PASS |
+| v0_4 | zawsze łap od razu | 9.32±0.64 | PASS |
+| v0_4 | crown3 (odniesienie) | 21.04±0.96 | - |
+| v0_5 | tylko korony | -2.36±0.09 | PASS |
+| v0_5 | tylko kosze | 10.17±0.58 | PASS |
+| v0_5 | zawsze łap od razu | 14.36±0.80 | PASS |
+| v0_5 | crown3 (odniesienie) | 34.31±1.41 | - |
 
 ## Pomiar uzupełniający swisha (1000 ziaren)
 
@@ -117,8 +121,8 @@ Swish minus tap wg liczby mooków w 110 px:
 |---|---|---|---|---|
 | v0_2 | +0.34±0.04 (N=859) | +0.37±0.06 (N=945) | +0.19±0.07 (N=805) | -0.17±0.06 (N=1356) |
 | v0_3 | +0.37±0.04 (N=893) | +0.20±0.05 (N=915) | +0.12±0.06 (N=802) | -0.23±0.05 (N=1319) |
-| v0_4 | +0.39±0.04 (N=859) | +0.22±0.05 (N=965) | +0.08±0.06 (N=808) | -0.20±0.05 (N=1303) |
-| v0_5 | +0.30±0.06 (N=891) | +0.15±0.07 (N=987) | +0.03±0.08 (N=803) | -0.01±0.06 (N=1293) |
+| v0_4 | +0.45±0.04 (N=865) | +0.25±0.05 (N=961) | +0.10±0.06 (N=811) | -0.10±0.05 (N=1304) |
+| v0_5 | +0.32±0.06 (N=898) | +0.15±0.07 (N=1018) | -0.00±0.08 (N=790) | +0.09±0.06 (N=1266) |
 
 Swish minus tap wg odległości do najbliższego mooka [px]:
 
@@ -126,8 +130,8 @@ Swish minus tap wg odległości do najbliższego mooka [px]:
 |---|---|---|---|---|
 | v0_2 | -0.05±0.04 (N=2286) | +0.47±0.06 (N=820) | +0.55±0.08 (N=271) | +0.25±0.04 (N=588) |
 | v0_3 | -0.16±0.04 (N=2240) | +0.41±0.05 (N=796) | +0.41±0.09 (N=264) | +0.36±0.04 (N=629) |
-| v0_4 | -0.13±0.04 (N=2240) | +0.38±0.05 (N=836) | +0.46±0.08 (N=248) | +0.37±0.04 (N=611) |
-| v0_5 | -0.02±0.05 (N=2211) | +0.21±0.07 (N=872) | +0.48±0.12 (N=279) | +0.21±0.06 (N=612) |
+| v0_4 | -0.05±0.04 (N=2258) | +0.38±0.05 (N=818) | +0.55±0.08 (N=250) | +0.41±0.04 (N=615) |
+| v0_5 | +0.02±0.05 (N=2180) | +0.25±0.07 (N=894) | +0.51±0.12 (N=275) | +0.24±0.06 (N=623) |
 
 Uwaga: własny przebieg spike'a na 300 ziarnach z 9000+ (docs/superpowers/ppo-tests-2026-12-17/crowd/difficulty/res_final_C3.txt, linie 54 do 61) miał kubełek 3+ w granicach około 1 SEM dla v0_3 (-0,10±0,10) i v0_5 (-0,13±0,11), a dla v0_2 -0,29±0,10 i v0_4 -0,20±0,10. Kryterium |d| > 2 SEM na 300 ziarnach było więc ostrzejsze niż to, co pokazał sam spike.
 

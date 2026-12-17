@@ -67,7 +67,7 @@ basketball-dodger/
 └── README.md
 ```
 
-Opis narzędzi pomiaru jest w [analysis/README.md](analysis/README.md), opis wyników w [results/README.md](results/README.md). Rewizję środowiska sprawdza `python -m analysis.acceptance`, jej wynik to [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md) (7 z 11 kryteriów PASS na ziarnach 7000+).
+Opis narzędzi pomiaru jest w [analysis/README.md](analysis/README.md), opis wyników w [results/README.md](results/README.md). Rewizję środowiska sprawdza `python -m analysis.acceptance`, jej wynik to [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md) (7 z 11 kryteriów PASS na ziarnach 7000+, forki korony na 11000+; po zmianie fallbacku korony, który wybiera najlepszego z 60 kandydatów, gdy żaden nie spełnia obu warunków odległości).
 
 Raport kompiluje się poleceniem `make` w katalogu `Raport/` (wymaga `latexmk` i polskich pakietów TeX Live).
 

@@ -179,9 +179,45 @@ class HeuristicAgent:
         return dir_index(vx, vy), button
 
 
+class CrownAgent:
+    """Heuristic z regułą korony: zwabia mooki pod koronę i łapie ją, gdy fala jest warta rzutu.
+
+    Gdy korona leży, a mooków jest co najmniej K, idzie do korony (uciekając przed mookami w
+    promieniu 70 px). Stoi przy niej (do 40 px) i czeka, aż fala trafi co najmniej M mooków,
+    najbliższe zagrożenie będzie bliżej niż SAFE px albo korona będzie żyć krócej niż 1 s. Wtedy łapie.
+    Poza tą regułą gra jak HeuristicAgent z plan=True, który nie goni korony sam z siebie.
+    """
+    name = "crown3"
+
+    K = 3        # od tylu mooków na planszy warto iść po koronę
+    M = 3        # tylu mooków w fali, żeby złapać
+    SAFE = 60.0  # px: bliżej niż to nie czekamy
+
+    def __init__(self):
+        self.base = HeuristicAgent(plan=True, use_crown=False)
+
+    def act(self, g):
+        c = g.crown
+        if c is not None and g.king <= 0 and len(g.chasers) >= self.K:
+            return self._crown(g, c)
+        return self.base.act(g)
+
+    def _crown(self, g, c):
+        threats = _threats(g)
+        dn = min((dist(e.x, e.y, g.px, g.py) for e in threats), default=math.inf)
+        dc = dist(c.x, c.y, g.px, g.py) or 1.0
+        vx, vy = (c.x - g.px) / dc, (c.y - g.py) / dc
+        if dc <= 40.0 and len(g.wave_hit()) < self.M and dn >= self.SAFE and c.time >= 1.0:
+            return 0, 0     # czekaj na mooki w fali
+        fx, fy = _flee(g, threats, radius=70.0)
+        vx, vy = _walls(g, vx + fx * 0.5, vy + fy * 0.5)
+        return dir_index(vx, vy), 0
+
+
 AGENTS = {
     "random": lambda seed=None: RandomAgent(seed),
     "evader": lambda seed=None: EvaderAgent(),
     "heuristic": lambda seed=None: HeuristicAgent(),
     "plan": lambda seed=None: HeuristicAgent(plan=True),
+    "crown3": lambda seed=None: CrownAgent(),
 }

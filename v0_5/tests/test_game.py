@@ -528,6 +528,19 @@ def test_obserwacja_ma_42_cechy():
     assert dict(zip(OBS_NAMES, g.observation()))["crown_eta"] == 0.0
 
 
+def test_crown3_czeka_na_wabienie():
+    g = Game(2, seed=0)
+    g.hoop.time = 5.0
+    g.orbiters.clear()
+    g.px, g.py = 320.0, 200.0
+    g.crown = Crown(g.px + 30, g.py)
+    g.chasers = [Chaser(g.px + 200, g.py + s * 40, False) for s in (-1, 0, 1)]   # 3 mooki daleko
+    assert AGENTS["crown3"](0).act(g) == (0, 0)        # korona < 40 px, w fali 0 mooków, nikt blisko: czeka
+    g.chasers[0].x = g.px + 50                          # mook < 60 px: łap
+    g.chasers[0].y = g.py
+    assert AGENTS["crown3"](0).act(g)[0] != 0
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for n, f in tests:

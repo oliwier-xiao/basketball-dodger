@@ -8,7 +8,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from basketball_dodger import config as C  # noqa: E402
 from basketball_dodger.baselines import AGENTS  # noqa: E402
 from basketball_dodger.game import OBS_NAMES, OBS_SIZE, Chaser, Game  # noqa: E402
-from basketball_dodger.game import Ball  # noqa: E402
+from basketball_dodger.game import Ball, Crown  # noqa: E402
 
 
 def land(g):
@@ -167,7 +167,7 @@ def test_crown_makes_king_and_chasers_flee():
     assert g.crown is not None
     g.px, g.py = g.crown.x, g.crown.y
     side = -1 if g.px > C.W / 2 else 1          # mook od strony środka, z dala od ściany
-    g.chasers = [Chaser(g.px + side * 60, g.py, False)]
+    g.chasers = [Chaser(g.px + side * 100, g.py, False)]   # poza falą n = 1 (R = 70)
     g.tick(0, 0)
     assert g.king > 0 and g.stats["crowns"] == 1
     before = abs(g.chasers[0].x - g.px)
@@ -380,6 +380,115 @@ def test_heurystyka_nie_staje_przy_bloku():
     assert g.line_blocked()
     move, button = HeuristicAgent().act(g)
     assert move != 0 and button == 1               # blok: nie staje i nie puszcza, obchodzi obrońcę
+
+
+def zlap_korone(g, mooki):
+    """Stan tuż przed złapaniem korony: mooki na podanych pozycjach, gracz na koronie."""
+    g.spawn_timer = 1e9
+    g.hoop.time = 1e9
+    g.orbiters.clear()
+    g.crown = Crown(g.px, g.py)
+    g.chasers = mooki
+    g.tick(0, 0)
+
+
+def test_promien_fali():
+    g = Game(2, seed=0)
+    for n, oczekiwany in [(0, 70.0), (2, 70.0), (5, 130.0), (20, 350.0), (40, 350.0)]:
+        g.chasers = [Chaser(5.0, 5.0, False) for _ in range(n)]
+        assert g.wave_r() == oczekiwany, n
+
+
+def test_fala_wyautowuje_mooki_w_promieniu():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [Chaser(g.px + 60, g.py, False), Chaser(g.px + 200, g.py, False)])
+    assert g.stats["crowns"] == 1 and g.stats["outs_wave"] == 1 and g.stats["outs"] == 1
+    assert len(g.chasers) == 1 and g.chasers[0].x > g.px + 150
+    assert ("wave", g.px, g.py, 70.0) in g.events
+
+
+def test_promien_fali_w_zdarzeniu_liczony_przed_usunieciem_mookow():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [Chaser(g.px + dx, g.py, False) for dx in (40, 80, 110, 220, 300)])
+    assert g.stats["outs_wave"] == 3 and len(g.chasers) == 2
+    assert ("wave", g.px, g.py, 130.0) in g.events     # R dla n = 5, nie dla 2 pozostałych
+
+
+def test_fala_nie_rusza_obroncow():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    g.hoop.time = 1e9
+    obronca = g.orbiters[0]
+    obronca.x, obronca.y = g.px + 20, g.py
+    g.crown = Crown(g.px, g.py)
+    g.chasers = [Chaser(g.px + 30, g.py, False)]
+    g.spawn_timer = 1e9
+    g.tick(0, 0)
+    assert g.stats["outs_wave"] == 1 and g.orbiters == [obronca]
+
+
+def test_fala_przy_pustej_planszy():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [])
+    assert g.stats["crowns"] == 1 and g.stats["outs_wave"] == 0 and g.stats["outs"] == 0
+    assert g.king > 0 and g.reward_parts["out"] == 0
+
+
+def test_korona_bez_nagrody_out_za_kazdego():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [Chaser(g.px + 40, g.py, False), Chaser(g.px - 50, g.py, False),
+                    Chaser(g.px, g.py + 60, False)])
+    assert g.reward_parts["crown"] == 0
+    assert math.isclose(g.reward_parts["out"], 0.2 * 3)
+
+
+def test_king_trwa_dwie_sekundy_i_liczy_outy():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [Chaser(g.px + 110, g.py, False)])    # poza falą n = 1 (R = 70)
+    assert g.king == C.KING_TIME == 2.0
+    for _ in range(120):
+        g.tick(3, 0)                                      # idzie w stronę mooka, mook ucieka wolniej
+        if g.stats["outs_king"]:
+            break
+    assert g.stats["outs_king"] == 1 and g.stats["outs_wave"] == 0 and g.stats["outs_new"] == 0
+
+
+def test_outs_new_liczy_mooki_po_zlapaniu():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [])
+    g.chasers = [Chaser(g.px + 15, g.py, False, born=g.ticks + 1)]
+    g.tick(0, 0)
+    assert g.stats["outs_king"] == 1 and g.stats["outs_new"] == 1
+
+
+def test_korona_daleko_od_gracza_i_obreczy():
+    for seed in range(20):
+        g = Game(2, seed=seed)
+        g.px, g.py = 30.0, 30.0                          # w rogu da się spełnić oba warunki
+        g.crown_timer = C.DT
+        g.tick(0, 0)
+        c = g.crown
+        assert c is not None
+        assert math.hypot(c.x - g.px, c.y - g.py) >= C.CROWN_MIN_DIST
+        assert math.hypot(c.x - g.hoop.x, c.y - g.hoop.y) >= C.CROWN_HOOP_DIST
+
+
+def test_czasy_korony():
+    assert (C.CROWN_FIRST, C.CROWN_EVERY, C.CROWN_RETRY, C.CROWN_LIFE) == (8.0, 9.5, 9.0, 9.0)
+    g = Game(2, seed=0)
+    assert g.crown_timer == C.CROWN_FIRST
+    g.crown_timer = C.DT
+    g.hoop.time = 1e9
+    g.tick(0, 0)
+    g.crown.time = C.DT
+    g.tick(0, 0)                                          # korona znika, nikt jej nie złapał
+    assert g.crown is None and g.crown_timer == C.CROWN_RETRY
 
 
 if __name__ == "__main__":

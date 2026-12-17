@@ -57,8 +57,9 @@ class Ball:
 
 
 class Chaser:
-    def __init__(self, x, y, fast):
+    def __init__(self, x, y, fast, born=0):
         self.x, self.y, self.fast = x, y, fast
+        self.born = born        # tick, w którym mook się pojawił
 
 
 class Game:
@@ -300,9 +301,22 @@ class Game:
             alive.append(e)
         self.chasers = alive
 
+    def ceiling(self):
+        """Sufit liczby mooków: chasers + 1 co grow sekund, najwyżej CEIL_MAX."""
+        return min(C.CEIL_MAX, self.diff["chasers"] + int(self.ticks * C.DT / self.diff["grow"]))
+
+    def spawn_interval(self):
+        """Odstęp spawnu maleje liniowo do ramp_min * spawn_every w ciągu ramp_t sekund."""
+        k = min(1.0, self.ticks * C.DT / self.diff["ramp_t"])
+        return self.diff["spawn_every"] * (1.0 - (1.0 - self.diff["ramp_min"]) * k)
+
     def _spawn_chasers(self):
         self.spawn_timer -= C.DT
-        if self.spawn_timer > 0 or len(self.chasers) >= self.diff["chasers"]:
+        if self.spawn_timer > 0:
+            return
+        # timer odnawia się po każdym okresie, także gdy sufit blokuje spawn
+        self.spawn_timer = self.spawn_interval()
+        if len(self.chasers) >= self.ceiling():
             return
         side = int(self.rng.random() * 4)
         if side == 0:
@@ -313,8 +327,7 @@ class Game:
             x, y = self.rng.random() * C.W, C.H + 10.0
         else:
             x, y = -10.0, self.rng.random() * C.H
-        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"]))
-        self.spawn_timer = self.diff["spawn_every"]
+        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"], self.ticks))
 
     # -------------------------------------------------------------- obserwacja
 

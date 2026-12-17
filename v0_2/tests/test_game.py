@@ -124,6 +124,58 @@ def test_baselines_finish_episodes():
         play(Game(2, seed=3), AGENTS[name](3))
 
 
+def test_per_tick_zero():
+    assert C.REWARDS["per_tick"] == 0
+    assert C.REWARDS["hoop_expired"] == -0.1
+
+
+def test_spawn_przy_suficie_odnawia_timer():
+    g = Game(2, seed=0)
+    g.hoop.time = 1e9
+    g.chasers = [Chaser(5.0, 5.0, False) for _ in range(g.ceiling())]
+    g.spawn_timer = C.DT / 2
+    g.tick(0, 0)
+    assert len(g.chasers) == g.ceiling()
+    assert g.spawn_timer == g.spawn_interval()
+
+
+def test_sufit_rosnie():
+    g = Game(2, seed=0)
+    for sekundy, oczekiwany in [(0, 6), (14.99, 6), (15.0, 7), (10_000, 25)]:
+        g.ticks = round(sekundy * 60)
+        assert g.ceiling() == oczekiwany, sekundy
+
+
+def test_spawn_interval_ramp():
+    g = Game(2, seed=0)
+    g.ticks = 0
+    assert math.isclose(g.spawn_interval(), 5.5)
+    g.ticks = 90 * 60
+    assert math.isclose(g.spawn_interval(), 2.75)
+    g.ticks = 1000 * 60
+    assert math.isclose(g.spawn_interval(), 2.75)
+
+
+def test_monotonicznosc_trudnosci():
+    rosnace = ("chasers", "fast_share")
+    malejace = ("spawn_every", "grow", "ramp_min", "ramp_t")
+    for lekki, trudny in [(1, 2), (2, 3)]:
+        a, b = C.DIFFICULTIES[lekki], C.DIFFICULTIES[trudny]
+        for k in rosnace:
+            assert b[k] >= a[k], (k, lekki, trudny)
+        for k in malejace:
+            assert b[k] <= a[k], (k, lekki, trudny)
+
+
+def test_chaser_pamieta_tick_urodzenia():
+    g = Game(1, seed=0)
+    g.chasers.clear()
+    g.ticks = 500
+    g.spawn_timer = C.DT / 2
+    g.tick(0, 0)
+    assert len(g.chasers) == 1 and g.chasers[0].born == 501
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for n, f in tests:

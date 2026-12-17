@@ -1126,10 +1126,23 @@ Poniżej opisuję ustalenia planu.
           epizodów), a~na wydaniach v0.4 i~v0.5 powtórzę trening z~10\,mln kroków,
           bo tyle kroków miały pomiary rozpoznawcze na tych wydaniach.
           W~E2 i~E3 przewiduję 10\,mln kroków (dotrenowanie modelu z~E2: 5\,mln).
-    \item Liczba powtórzeń. Każdy wariant trenuję na trzech ziarnach treningu
-          (0, 1, 2). To mało, więc różnice mniejsze niż dwa błędy standardowe
-          uznam za niepewne. W~pomiarach rozpoznawczych miałem dwa ziarna na wariant,
-          a~trzecie ziarno zwiększa próbę.
+    \item Liczba powtórzeń. Każdy wariant trenuję na pięciu ziarnach treningu
+          (0--4). W~pomiarach rozpoznawczych miałem dwa ziarna na wariant. Pięć ziaren
+          to nadal mało. Henderson i~in. \cite{henderson} pokazali, że ten sam hiperparametr
+          z~różnymi ziarnami daje statystycznie różne rozkłady wyników, a~raportowanie
+          mniej niż pięciu prób wprowadza w~błąd. Colas i~in. \cite{colas} szacują, że
+          przy mocy 0,8 efekt względny równy 2 wykrywa się na 5--10 ziarnach, a~efekt
+          równy 0,5 wymaga około 100. Przy pięciu ziarnach wykryję więc tylko duże różnice,
+          a~mniejsze uznam za niepewne, nawet jeśli wyjdą dodatnie. Porównania wariantów policzę
+          testem sparowanym na tych samych ziarnach ewaluacji i~podam je z~przedziałem
+          ufności i~wielkością efektu, bez progu $p < 0{,}05$, zgodnie z~zaleceniem
+          Agarwala i~in. \cite{agarwal}. Liczbę porównań i~kryterium decyzji ustalę
+          przed treningami, bo wiele testów zwiększa szansę fałszywego trafienia.
+          Te źródła dotyczą porównań algorytmów między ziarnami, a~nie testów sparowanych
+          na forkach tego samego stanu, więc sparowanie jest moim wnioskiem ze statystyki.
+    \item Kontrola swisha. Dla agenta PPO sprawdzę $P(\text{swish} \mid \text{stan})$
+          w~zależności od odległości najbliższego obrońcy od obręczy, bo
+          to ona zmieniała wartość swisha w~badaniu z~podrozdziału~\ref{sec:swish05}.
     \item Parametry uczenia. Hiperparametry PPO z~tabeli~\ref{tab:ppo}, wybrane
           na starej grze. Dodatkowo sprawdzę $\gamma = \dec{0}{999}$, bo w~rozpoznaniu wynik zależał od niej w~różnych kierunkach.
     \item Metryki oceny. Zwrot epizodu, czas przeżycia (średnia i~mediana),
@@ -1310,6 +1323,15 @@ W~tej sekcji należy wskazać wykorzystane źródła: książki, artykuły nauko
 \begin{thebibliography}{9}
 \bibitem{sutton_barto}
 R. S. Sutton, A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+
+\bibitem{henderson}
+P. Henderson, R. Islam, P. Bachman, J. Pineau, D. Precup, D. Meger, \textit{Deep Reinforcement Learning that Matters}, AAAI 2018, \url{https://arxiv.org/abs/1709.06560}.
+
+\bibitem{colas}
+C. Colas, O. Sigaud, P.-Y. Oudeyer, \textit{A Hitchhiker's Guide to Statistical Comparisons of Reinforcement Learning Algorithms}, 2019, \url{https://arxiv.org/abs/1904.06979}.
+
+\bibitem{agarwal}
+R. Agarwal, M. Schwarzer, P. S. Castro, A. Courville, M. G. Bellemare, \textit{Deep Reinforcement Learning at the Edge of the Statistical Precipice}, NeurIPS 2021, \url{https://arxiv.org/abs/2108.13264}.
 
 \bibitem{burgun}
 K. Burgun, \textit{Game Design Theory: A New Philosophy for Understanding Games}, CRC Press, 2012, \url{https://api.pageplace.de/preview/DT0400.9781466554214_A24456030/preview-9781466554214_A24456030.pdf}.

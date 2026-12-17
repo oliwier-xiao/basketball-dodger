@@ -9,7 +9,8 @@
 - Rzut z bliska: zasięg 80 px, zawsze 2 pkt, odnowienie 0,35 s
 - Piłka leci do obręczy (340 px/s, 0,25–0,7 s); kosz liczy się i obręcz znika dopiero, gdy piłka wpadnie; jedna piłka naraz
 - Goniące mooki (zwykłe 55 px/s, szybkie 95 px/s); kontakt zabiera serce i daje 1,2 s nietykalności
-- Bonk: trafiony rzut usuwa mooki w promieniu 110 px
+- Tłum rośnie: sufit mooków startuje od `chasers` i rośnie o 1 co `grow` s (najwyżej 25), a odstęp spawnu maleje liniowo do `ramp_min` × `spawn_every` w `ramp_t` s
+- Kosz daje tylko punkty (bez bonka), a czas nie jest karany: presję daje rosnący tłum
 - Koniec epizodu: 0 serc (`terminated`) albo 1800 kroków = 120 s (`truncated`)
 - Agenci bazowi: losowy, uciekinier (nigdy nie rzuca), heurystyka
 
@@ -30,7 +31,7 @@ Sama symulacja (`basketball_dodger/game.py`) nie potrzebuje żadnych bibliotek, 
 | klawisz | działanie |
 |---|---|
 | strzałki / WASD | ruch (8 kierunków) |
-| spacja | rzut natychmiast (działa tylko w zasięgu 80 px) |
+| spacja | rzut (puszcza piłkę, gdy obręcz jest w zasięgu 80 px; poza zasięgiem piłka spada na jego granicy) |
 | R | restart (następne ziarno, jeśli podano `--seed`) |
 | 1, 2, 3 | trudność D1–D3 |
 | TAB | przełącz autopilota: człowiek → `random`, `evader`, `heuristic` |
@@ -54,7 +55,8 @@ while not done:
     obs, reward, terminated, truncated, info = game.step(action)
     done = terminated or truncated
 # info["reward_parts"]: suma każdego składnika nagrody w epizodzie (do analizy reward hackingu)
-# info["stats"]: trafienia, trójki, blokady, korony, serie...
+# info["stats"]: rzuty, trafienia, airballe, wygaśnięcia, utracone serca; klucze `threes`, `blocked`,
+#   `bonks`, `crowns`, `outs`, `max_streak` są w v0.1 zawsze 0 (wspólny układ kolumn CSV we wszystkich wydaniach)
 ```
 
 Akcja jest trzymana przez 4 ticki po 1/60 s (15 decyzji na sekundę). Niepoprawna akcja rzuca `ValueError`, krok po końcu epizodu rzuca `RuntimeError`.
@@ -90,36 +92,37 @@ Każde wydanie dopisuje swoje cechy na końcu, więc obserwację tego wydania da
 | składnik | wartość | kiedy |
 |---|---|---|
 | `make_2` | +1 | trafienie za 2 pkt (z ≤ 80 px) |
-| `bonk` | +0.2 | każdy mook odepchnięty trafionym rzutem |
 | `heart_lost` | -1 | utrata serca |
-| `hoop_expired` | -0.5 | wygaśnięcie obręczy |
+| `hoop_expired` | -0.1 | wygaśnięcie obręczy |
 | `airball` | -0.05 | niecelny rzut (poza zasięgiem) |
-| `per_tick` | -0.001 | presja czasu, za każdy tick |
+| `per_tick` | 0 | bez kary za czas (składnik zostaje w tabeli, żeby nagroda miała ten sam układ we wszystkich wydaniach) |
 | `shaping` | +0.5 | shaping: współczynnik × (zbliżenie do obręczy) / przekątna, za tick |
 
 Shaping jest różnicą potencjału (−odległość do obręczy), pomijaną w ticku, w którym obręcz się zmienia.
 
 ## Poziomy trudności (`config.DIFFICULTIES`)
 
-| poziom | chasers | spawn_every | fast_share | hoop_time |
-|---|---|---|---|---|
-| D1 | 2 | 3.6 | 0 | 7 |
-| D2 | 3 | 3 | 0.2 | 6 |
-| D3 | 5 | 2.4 | 0.35 | 5 |
+| poziom | chasers | spawn_every | fast_share | hoop_time | grow | ramp_min | ramp_t |
+|---|---|---|---|---|---|---|---|
+| D1 | 4 | 8 | 0 | 7 | 15 | 0,6 | 90 |
+| D2 | 6 | 5,5 | 0 | 6 | 15 | 0,5 | 90 |
+| D3 | 7 | 4,5 | 0,1 | 5 | 8 | 0,3 | 60 |
+
+Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 do 15 s, 7 od 15 s, a 25 po 285 s. Odstęp spawnu w czasie t: `spawn_every × (1 − (1 − ramp_min) × min(1, t / ramp_t))`, np. na D2 maleje z 5,5 s do 2,75 s po 90 s. Timer spawnu odnawia się po każdym okresie, także gdy sufit blokuje pojawienie się mooka. Tabela jest taka sama we wszystkich wydaniach, `hoop_time` zostaje stały.
 
 ## Agenci bazowi (30 epizodów, ziarna 5000–5029)
 
-| agent | trudność | zwrot | punkty | przeżycie [s] | utracone serca |
-|---|---|---|---|---|---|
-| random | D1 | -5.2 ± 0.3 | 0 ± 0 | 10 ± 1 | 3.0 |
-| random | D2 | -5.2 ± 0.2 | 0 ± 0 | 9 ± 1 | 3.0 |
-| random | D3 | -5.3 ± 0.4 | 0 ± 0 | 9 ± 1 | 3.0 |
-| evader | D1 | -6.5 ± 1.7 | 0 ± 0 | 28 ± 14 | 3.0 |
-| evader | D2 | -7.6 ± 3.9 | 0 ± 0 | 39 ± 37 | 2.7 |
-| evader | D3 | -8.7 ± 5.5 | 0 ± 0 | 42 ± 43 | 2.6 |
-| heuristic | D1 | 29.3 ± 14.2 | 58 ± 24 | 99 ± 36 | 1.3 |
-| heuristic | D2 | 19.6 ± 10.3 | 45 ± 17 | 95 ± 31 | 2.3 |
-| heuristic | D3 | 9.4 ± 8.2 | 27 ± 15 | 68 ± 36 | 2.6 |
+| agent | trudność | zwrot | punkty | przeżycie [s] | trafienia | utracone serca |
+|---|---|---|---|---|---|---|
+| random | D1 | -4.3 ± 0.2 | 0 ± 0 | 10 ± 1 | 0.0 | 3.0 |
+| random | D2 | -4.3 ± 0.1 | 0 ± 0 | 10 ± 1 | 0.0 | 3.0 |
+| random | D3 | -4.3 ± 0.2 | 0 ± 0 | 10 ± 1 | 0.0 | 3.0 |
+| evader | D1 | -3.4 ± 0.2 | 0 ± 0 | 31 ± 13 | 0.0 | 3.0 |
+| evader | D2 | -3.4 ± 0.2 | 0 ± 0 | 29 ± 11 | 0.0 | 3.0 |
+| evader | D3 | -3.5 ± 0.2 | 0 ± 0 | 25 ± 7 | 0.0 | 3.0 |
+| heuristic | D1 | 17.5 ± 8.9 | 35 ± 14 | 78 ± 29 | 17.4 | 2.7 |
+| heuristic | D2 | 11.2 ± 5.5 | 24 ± 9 | 61 ± 22 | 12.2 | 3.0 |
+| heuristic | D3 | 7.8 ± 5.9 | 18 ± 10 | 59 ± 35 | 9.1 | 2.8 |
 
 `random` losuje akcję, `evader` tylko ucieka i nigdy nie rzuca (kontrola), `heuristic` to ręcznie napisana strategia. Agent RL powinien pobić heurystykę; jeśli nie pobija nawet uciekiniera, coś jest nie tak z nagrodą.
 

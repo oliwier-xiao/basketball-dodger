@@ -1,9 +1,10 @@
 """Forki kontrfaktyczne: z jednego stanu gry (deepcopy) dwie polityki kontynuacji, różnica zwrotów.
 
-    python -m analysis.forks crown v0_5 --difficulty 2 --states 400 --seed0 7000
+    python -m analysis.forks crown v0_5 --difficulty 2 --states 400 --seed0 11000
     python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 7000
 
-Akceptacja rewizji liczy się na ziarnach 7000+; 9000+ to walidacja PPO, na której spike sprawdzał te forki.
+Ziarna: spike stroił koronę na 7000+ i swisha na 9000+ (9000+ to też walidacja PPO). Akceptacja rewizji
+liczy forki korony na 11000+ (analysis.acceptance --crown-seed0), a swisha na 7000+.
 Protokół z spike'a (docs/superpowers/ppo-tests-2026-12-17/crowd/crowd_forks.py i
 crowd/porting/swfork.py), metoda bez zmian, stałe wbudowane w wydania zamiast nadpisań.
 
@@ -92,7 +93,7 @@ def crown_job(args):
     return out
 
 
-def crown_forks(release, difficulty=2, n_states=400, seed0=7000, workers=4):
+def crown_forks(release, difficulty=2, n_states=400, seed0=11000, workers=4):
     """Forki korony z n_states epizodów o ziarnach seed0, seed0 + 1, ... Lista wierszy (patrz crown_job)."""
     release = release_name(release)
     jobs = [(release, difficulty, seed0 + s, _plan(release)) for s in range(n_states)]
@@ -101,6 +102,8 @@ def crown_forks(release, difficulty=2, n_states=400, seed0=7000, workers=4):
 
 
 def _curve(rows, bins, min_n, key, value):
+    """Kubełek (etykieta, lo, hi) bierze wiersze z lo <= key <= hi (oba końce włącznie). Wspólny koniec
+    sąsiednich kubełków liczy się dwa razy tylko przy wartości równej dokładnie granicy."""
     out = {}
     for label, lo, hi in bins:
         xs = [value(r) for r in rows if lo <= key(r) <= hi]
@@ -202,8 +205,7 @@ def swish_job(args):
                     if te or tr:
                         break
                 res[mode] = dict(ret=ret_of(gg) - r0, sw=gg.stats["swishes"] - s0,
-                                 hl=gg.stats["hearts_lost"] - h0, mk=gg.stats["makes"] - m0,
-                                 rim=gg.stats.get("rim_outs", 0))
+                                 hl=gg.stats["hearts_lost"] - h0, mk=gg.stats["makes"] - m0)
             out.append(dict(n110=n110, nearest=nd, d_ret=res["swish"]["ret"] - res["safe"]["ret"], res=res))
     return out
 
@@ -222,7 +224,7 @@ def swish_curve(rows):
 
 
 def swish_curve_nearest(rows):
-    """Swish minus tap wg odległości do najbliższego mooka [px]: kubełek [lo, hi) -> (średnia, SEM, liczność)."""
+    """Swish minus tap wg odległości do najbliższego mooka [px]: kubełek lo <= x <= hi -> (średnia, SEM, liczność)."""
     return _curve(rows, NEAREST_BINS, SWISH_MIN_N, lambda r: r["nearest"], lambda r: r["d_ret"])
 
 
@@ -242,7 +244,7 @@ def main(argv=None):
     c.add_argument("release", choices=("v0_4", "v0_5"))
     c.add_argument("--difficulty", type=int, default=2)
     c.add_argument("--states", type=int, default=400, help="liczba epizodów (ziaren)")
-    c.add_argument("--seed0", type=int, default=7000)
+    c.add_argument("--seed0", type=int, default=11000)
     c.add_argument("--workers", type=int, default=4)
     s = sub.add_parser("swish", help="forki swisha (v0_2 do v0_5)")
     s.add_argument("release", choices=RELEASES[1:])

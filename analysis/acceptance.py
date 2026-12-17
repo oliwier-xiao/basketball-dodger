@@ -3,8 +3,10 @@
     OMP_NUM_THREADS=1 python -m analysis.acceptance --workers 12
 
 Liczy medianę przeżycia (100 epizodów na wydanie, poziom i agenta), porządek zwrotów
-heurystyka > evader > random, forki korony D2 (v0_4, v0_5, 400 stanów), forki swisha D2
-(v0_2 do v0_5, 300 ziaren) i polityki zdegenerowane kontra crown3. Surowe wyniki trafiają do
+heurystyka > evader > random, forki korony D2 (v0_4, v0_5, 400 stanów, ziarna od --crown-seed0,
+domyślnie 11000, bo spike stroił koronę na 7000+), forki swisha D2 (v0_2 do v0_5, 300 ziaren)
+i polityki zdegenerowane kontra crown3. Zapisany json obok ma plik .params.json z parametrami
+przebiegu; przy innych parametrach liczy się od nowa. Surowe wyniki trafiają do
 results/rewizja_2026-12-17/ jako json, a tabela PASS/FAIL do akceptacja.md. Żaden parametr
 gry nie jest tu stroiony: rozbieżność zostaje w tabeli jako FAIL.
 """
@@ -120,9 +122,9 @@ def fmt(c):
 
 
 def crown_section(rel, rows):
-    """Korona: n <= 2 nieistotnie dodatnia (średnia <= 1 SEM), n >= 8 wyżej niż n = 3-4."""
+    """Korona: n = 1-2 nieistotnie dodatnia (średnia <= 1 SEM, bez n = 0 jak w crown_curve), n >= 8 wyżej niż n = 3-4."""
     curve = crown_curve(rows)
-    low = [rows_n for rows_n in rows if rows_n["n"] <= 2]
+    low = [r for r in rows if 1 <= r["n"] <= 2]
     mid = [r["d_ret"] for r in rows if 3 <= r["n"] <= 4]
     high = [r["d_ret"] for r in rows if r["n"] >= 8]
     lm, ls = mean_sem(r["d_ret"] for r in low)
@@ -133,7 +135,7 @@ def crown_section(rel, rows):
     ok_high = hm > mm and gap > 2
     cells = " / ".join(f"{k}: {fmt(v)}" for k, v in curve.items())
     lines = [f"- {rel} D2, {len(rows)} forków: {cells}",
-             f"  - n <= 2: {lm:+.2f}±{ls:.2f} (N={len(low)}), kryterium średnia <= 1 SEM: {verdict(ok_low)}",
+             f"  - n = 1-2: {lm:+.2f}±{ls:.2f} (N={len(low)}), kryterium średnia <= 1 SEM: {verdict(ok_low)}",
              f"  - n = 3-4: {mm:+.2f}±{ms:.2f} (N={len(mid)}), n >= 8: {hm:+.2f}±{hs:.2f} (N={len(high)}), "
              f"różnica {gap:.1f} SEM, kryterium wyżej o > 2 SEM: {verdict(ok_high)}"]
     return ok_low, ok_high, lines
@@ -167,10 +169,10 @@ def degen_section(res):
     return ok_all, ["| wydanie | polityka | zwrot D2 | nie bije crown3 |", "|---|---|---|---|"] + out
 
 
-def supplement_section(sup, n):
+def supplement_section(sup, n, seed0):
     """Pomiar uzupełniający swisha na większej próbie: dwa rozbicia, bez nowych kryteriów."""
     lines = [f"## Pomiar uzupełniający swisha ({n} ziaren)", "",
-             f"Te same forki swisha D2 na {n} ziarnach od {SUP_SEED0}, wyłącznie jako dodatek. Wiersze FAIL z 300 ziaren "
+             f"Te same forki swisha D2 na {n} ziarnach od {seed0}, wyłącznie jako dodatek. Wiersze FAIL z 300 ziaren "
              "wyżej zostają bez zmian, kryteria też.", "",
              "Swish minus tap wg liczby mooków w 110 px:", "", "| wydanie | 0 | 1 | 2 | 3+ |", "|---|---|---|---|---|"]
     for rel, rows in sup.items():
@@ -188,10 +190,8 @@ def supplement_section(sup, n):
     return lines
 
 
-SUP_SEED0 = 7000
-
-
-def build_report(data, seed0):
+def build_report(data, seed0, crown_seed0=None):
+    crown_seed0 = seed0 if crown_seed0 is None else crown_seed0
     eps, forks_c, forks_s, deg = data["eps"], data["crown"], data["swish"], data["degen"]
     summary, body = [], []
 
@@ -205,10 +205,12 @@ def build_report(data, seed0):
     body += ["## Porządek agentów", "", "Średni zwrot epizodu ze SEM. Warunek: heurystyka nad evaderem o więcej niż 2 SEM "
              "różnicy i evader nad random.", ""] + tab + [""]
 
-    body += ["## Forki korony D2", ""]
+    body += ["## Forki korony D2", "",
+             f"Forki na ziarnach {crown_seed0}+, niezależnych od 7000+ (reszta akceptacji) i od 9000+, na których spike "
+             "stroił koronę (7000+) i swisha (9000+).", ""]
     for rel in ("v0_4", "v0_5"):
         ok_low, ok_high, lines = crown_section(rel, forks_c[rel])
-        summary.append((f"korona {rel}: ujemna lub ~0 przy n <= 2", ok_low))
+        summary.append((f"korona {rel}: ujemna lub ~0 przy n = 1-2", ok_low))
         summary.append((f"korona {rel}: n >= 8 wyraźnie wyżej niż n = 3-4", ok_high))
         body += lines
     body += [""]
@@ -228,10 +230,10 @@ def build_report(data, seed0):
     body += ["## Degeneraty kontra crown3", "", "100 epizodów na D2, zwrot średni ze SEM.", ""] + tab + [""]
 
     if data.get("sup"):
-        body += supplement_section(data["sup"], data["sup_n"])
+        body += supplement_section(data["sup"], data["sup_n"], data.get("sup_seed0", seed0))
 
     head = ["# Akceptacja rewizji środowiska (ziarna 7000+)", "",
-            f"Ziarna {seed0}+, niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, "
+            f"Ziarna {seed0}+ (forki korony {crown_seed0}+), niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, "
             "wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.", "",
             "## Podsumowanie", "", "| kryterium | wynik |", "|---|---|"]
     head += [f"| {name} | {verdict(ok)} |" for name, ok in summary]
@@ -245,6 +247,7 @@ def main(argv=None):
     ap.add_argument("--seed0", type=int, default=7000)
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--crown-states", type=int, default=400)
+    ap.add_argument("--crown-seed0", type=int, default=11000, help="pierwsze ziarno forków korony (spike stroił na 7000+)")
     ap.add_argument("--swish-seeds", type=int, default=300)
     ap.add_argument("--supplement", type=int, default=0, help="dodatkowy pomiar swisha na tylu ziarnach (np. 1000)")
     ap.add_argument("--out", default=str(OUT))
@@ -253,22 +256,35 @@ def main(argv=None):
     out = Path(a.out)
     out.mkdir(parents=True, exist_ok=True)
 
-    def cached(name, compute):
+    def cached(name, compute, params):
+        """Wynik z pliku, gdy jego .params.json zgadza się z params; inaczej liczy od nowa.
+
+        Z --report-only niezgodne parametry kończą program błędem, bo raport miałby opisywać
+        inne ziarna niż podane."""
         path = out / name
-        if a.report_only or path.exists():
+        sidecar = path.with_suffix(".params.json")
+        same = path.exists() and sidecar.exists() and json.loads(sidecar.read_text()) == params
+        if same:
             return json.loads(path.read_text())
+        if a.report_only:
+            raise SystemExit(f"{path}: brak pliku albo parametry inne niż {params}, nie składam raportu")
         data = compute()
         path.write_text(json.dumps(data))
+        sidecar.write_text(json.dumps(params))
         print("zapisano", path, flush=True)
         return data
 
-    eps = cached("eps.json", lambda: run_episodes(a.episodes, a.seed0, a.workers))
+    eps = cached("eps.json", lambda: run_episodes(a.episodes, a.seed0, a.workers),
+                 dict(episodes=a.episodes, seed0=a.seed0))
     crown = {rel: cached(f"forks_crown_{rel}.json",
-                         lambda rel=rel: strip(crown_forks(rel, 2, a.crown_states, a.seed0, a.workers)))
+                         lambda rel=rel: strip(crown_forks(rel, 2, a.crown_states, a.crown_seed0, a.workers)),
+                         dict(states=a.crown_states, seed0=a.crown_seed0, difficulty=2))
              for rel in ("v0_4", "v0_5")}
     swish = cached("forks_swish.json", lambda: {rel: strip(swish_forks(rel, 2, a.swish_seeds, a.seed0, a.workers))
-                                                for rel in ("v0_2", "v0_3", "v0_4", "v0_5")})
-    deg = cached("degen.json", lambda: {rel: degen(rel, 2, a.episodes, a.seed0, a.workers) for rel in ("v0_4", "v0_5")})
+                                                for rel in ("v0_2", "v0_3", "v0_4", "v0_5")},
+                  dict(seeds=a.swish_seeds, seed0=a.seed0, difficulty=2))
+    deg = cached("degen.json", lambda: {rel: degen(rel, 2, a.episodes, a.seed0, a.workers) for rel in ("v0_4", "v0_5")},
+                 dict(episodes=a.episodes, seed0=a.seed0, difficulty=2))
     lines = []
     for rel, r in deg.items():
         for name, (m, s) in r.items():
@@ -277,8 +293,10 @@ def main(argv=None):
     sup = None
     if a.supplement or (out / "forks_swish_1000.json").exists():
         sup = cached("forks_swish_1000.json", lambda: {rel: strip(swish_forks(rel, 2, a.supplement or 1000, a.seed0, a.workers))
-                                                       for rel in ("v0_2", "v0_3", "v0_4", "v0_5")})
-    report = build_report(dict(eps=eps, crown=crown, swish=swish, degen=deg, sup=sup, sup_n=a.supplement or 1000), a.seed0)
+                                                       for rel in ("v0_2", "v0_3", "v0_4", "v0_5")},
+                     dict(seeds=a.supplement or 1000, seed0=a.seed0, difficulty=2))
+    report = build_report(dict(eps=eps, crown=crown, swish=swish, degen=deg, sup=sup, sup_n=a.supplement or 1000,
+                               sup_seed0=a.seed0), a.seed0, a.crown_seed0)
     (out / "akceptacja.md").write_text(report + "\n", encoding="utf-8")
     print(report)
 

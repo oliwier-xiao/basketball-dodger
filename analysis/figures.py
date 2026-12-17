@@ -112,7 +112,7 @@ def _curve_points(curve):
 
 
 def crown_decision():
-    fig = Figure(figsize=(6.3, 3.3), layout="constrained")
+    fig = Figure(figsize=(6.3, 3.5), layout="constrained")
     left, right = fig.subplots(1, 2)
 
     labels = [b[0].replace("-", "–") for b in CROWN_BINS]
@@ -125,7 +125,7 @@ def crown_decision():
     left.set_xticks(range(len(labels)), labels)
     left.set_xlabel("liczba mooków na planszy $n$")
     left.set_ylabel("zwab minus ignoruj [zwrot, 15 s]")
-    left.set_title("Wartość korony (D2)", fontsize=FONT)
+    left.set_title("Wartość korony (D2)\n ", fontsize=FONT)
     left.yaxis.set_major_formatter(comma)
     style(left)
 
@@ -151,7 +151,7 @@ def crown_decision():
     right.set_xlabel("liczba mooków na planszy $n$")
     right.set_ylabel("P(agent idzie po koronę)")
     right.yaxis.set_major_formatter(comma)
-    right.set_title("Zachowanie agentów", fontsize=FONT)
+    right.set_title("Zachowanie agentów\noceny z tłumu i od startu, połączone", fontsize=FONT)
     style(right)
     handles = [*left.get_legend_handles_labels()[0], *right.get_legend_handles_labels()[0]]
     names = [*left.get_legend_handles_labels()[1], *right.get_legend_handles_labels()[1]]
@@ -289,31 +289,44 @@ EVOLUTION = [
 EVO_STYLE = {"ppo": (RELEASE_COLORS["v0_5"], "o"), "ref": (HEURISTIC_COLOR, "X")}
 
 
+def label_ha(k, n):
+    """Podpisy nad (k parzyste) i pod (k nieparzyste) punktem; gdy po jednej stronie są dwa, rozsuwam je na boki."""
+    side = k % 2
+    count = (n + 1 - side) // 2
+    if count < 2:
+        return "center"
+    return "right" if k // 2 == 0 else "left"
+
+
 def ppo_evolution():
-    fig = Figure(figsize=(6.3, 3.6), layout="constrained")
+    fig = Figure(figsize=(6.3, 4.6), layout="constrained")
     ax_r, ax_s = fig.subplots(1, 2, sharey=True)
     ys = np.arange(len(EVOLUTION))[::-1]
     for ax, idx in ((ax_r, 1), (ax_s, 2)):
         for y, (_, points) in zip(ys, EVOLUTION):
             # podpisy na przemian nad i pod punktem, po kolei od lewej, żeby sąsiednie się nie zasłaniały
-            for k, (name, *vals, kind) in enumerate(sorted(points, key=lambda p: p[idx])):
+            ordered = sorted(points, key=lambda p: p[idx])
+            for k, (name, *vals, kind) in enumerate(ordered):
                 val = vals[idx - 1]
                 color, marker = EVO_STYLE[kind]
                 ax.plot(val, y, marker=marker, color=color, markersize=6.5, linestyle="none")
-                ax.annotate(name, (val, y), textcoords="offset points", xytext=(0, 6 if k % 2 == 0 else -11),
-                            ha="center", fontsize=7)
+                ax.annotate(name, (val, y), textcoords="offset points", xytext=(0, 6 if k % 2 == 0 else -13),
+                            ha=label_ha(k, len(ordered)), fontsize=8)
     ax_r.set_yticks(ys, [r for r, _ in EVOLUTION], fontsize=FONT)
     ax_r.set_xlabel("zwrot z epizodu [suma nagród]")
     ax_s.set_xlabel("przeżycie [s]")
-    ax_r.set_xlim(-3, 92)
+    ax_r.set_xlim(-14, 92)
     ax_s.set_xlim(0, 95)
     ax_r.set_ylim(-0.6, len(EVOLUTION) - 0.4)
     for ax, title in ((ax_r, "Zwrot"), (ax_s, "Przeżycie")):
         style(ax, grid="x")
         ax.grid(axis="y", alpha=0.15)
         ax.set_title(title, fontsize=FONT)
+        # cienka kreska oddziela dwa warunki oceny w rundzie 5 (od początku gry i start z tłumu)
+        ax.axhline(0.5, color="black", linewidth=0.6, alpha=0.5)
     handles = [Line2D([], [], marker="o", color=EVO_STYLE["ppo"][0], linestyle="none", label="agent PPO"),
-               Line2D([], [], marker="X", color=HEURISTIC_COLOR, linestyle="none", label="heurystyka odniesienia")]
+               Line2D([], [], marker="X", color=HEURISTIC_COLOR, linestyle="none", label="heurystyka odniesienia"),
+               Line2D([], [], linestyle="none", label="runda 3: brak pełnej oceny PPO (przerwane runy)")]
     fig.legend(handles=handles, loc="outside lower center", ncol=2, fontsize=8, frameon=False)
     return fig
 

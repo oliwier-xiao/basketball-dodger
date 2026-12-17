@@ -8,7 +8,7 @@ w którym zdarzenie jest widoczne. Stałe w SCREENS znalazłem szukaniem pierwsz
 (napis SWISH! w v0.2, dwóch obrońców w v0.3, narośnięty tłum w v0.5, najwięcej rozstawionych mooków
 w 70. sekundzie dla agenta plan na ziarnach 7000 do 7059, pierścień fali po złapaniu
 korony w v0.5); zapisuję je, żeby zrzuty dawało się odtworzyć bez szukania. Rozmiar PNG to natywna
-rozdzielczość rendereru (scale 1,5: 960 x 600 pola gry i pasek HUD).
+rozdzielczość rendereru (scale 1,5: 960 x 600 pola gry i wiersz liczb HUD, bez linii podpowiedzi klawiszy).
 """
 import argparse
 import importlib
@@ -23,6 +23,7 @@ import pygame  # noqa: E402
 from analysis.common import Bait, modules  # noqa: E402
 from rl.env import ROOT  # noqa: E402
 
+HINT_STRIP = 32            # px na dole renderera: linia małych podpowiedzi klawiszy, obcinana ze zrzutu
 REPLAY_STEPS = 20          # tyle kroków przed zrzutem rysuję, żeby napisy i pierścienie zdążyły się narysować
 
 # plik, wydanie, poziom, ziarno, agent, krok zrzutu, opis
@@ -31,7 +32,7 @@ SCREENS = [
     ("scr_v0_1_start.png", "v0_1", 2, 5000, "heuristic", 45, "v0.1 na początku epizodu (3 s)"),
     ("scr_v0_2_swish.png", "v0_2", 2, 5000, ("bait", dict(crown_mode="ignore", aim=True, charge_safe=0.0)), 295,
      "v0.2, napis SWISH! po trafieniu swishem (3 mooki na planszy)"),
-    ("scr_v0_3_obroncy.png", "v0_3", 3, 5000, "heuristic", 218, "v0.3 D3, dwaj obrońcy krążący wokół obręczy"),
+    ("scr_v0_3_obroncy.png", "v0_3", 3, 5014, "heuristic", 300, "v0.3 D3, dwaj obrońcy po przeciwnych stronach obręczy (116 px od siebie)"),
     ("scr_v0_5_tlum.png", "v0_5", 2, 7048, "plan", 1071, "v0.5, tłum w 71. sekundzie (9 mooków, 1 serce)"),
     ("scr_v0_5_fala.png", "v0_5", 2, 7023, ("bait", dict(crown_mode="bait", k=3, aim=True, plan=True)), 1132,
      "v0.5, pierścień fali tuż po złapaniu korony (8 mooków wyrzuconych)"),
@@ -61,7 +62,8 @@ def render_screen(release, difficulty, seed, agent_spec, step, path):
             raise RuntimeError(f"{release} ziarno {seed}: epizod kończy się w kroku {i}, przed zrzutem w {step}")
         if i > step - REPLAY_STEPS:
             renderer.draw(g, dt, overlay=False, label="")
-    pygame.image.save(renderer.screen, str(path))
+    w, h = renderer.screen.get_size()
+    pygame.image.save(renderer.screen.subsurface((0, 0, w, h - HINT_STRIP)), str(path))
     pygame.quit()
 
 

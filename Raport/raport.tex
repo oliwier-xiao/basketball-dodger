@@ -417,8 +417,7 @@ podanego seeda jest niedeterministyczna, więc wrapper zawsze musi jej jakiś
 przekazać. Przy ewaluacji chcę móc podać konkretny seed. Dorzuć do tego testy
 aby sprawdzic ze seed daje ten sam epizod i test ze obserwacje nie wychodza
 poza zakres''. Zakres: \kod{rl/\allowbreak env.py}, \kod{rl/\allowbreak tests/\allowbreak test\_env.py}, pomiar
-zakresów obserwacji, opis w rozdziałach 3 i 4.2. Pełny transkrypt do
-wyeksportowania do \kod{Raport/transkrypty/}. \\
+zakresów obserwacji, opis w rozdziałach 3 i 4.2. Transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-15\_\allowbreak wrapper-\allowbreak gymnasium-\allowbreak i-\allowbreak evaluate.md}. \\
 \mbox{2026-12-16} & Claude Code, model Claude Opus 5.5 &
 skrypt oceny przez wrapper (\kod{rl/\allowbreak evaluate.py}), sprawdzenie zgodności
 z \kod{evaluate.py} wydań, podział zmian na commity &
@@ -431,8 +430,7 @@ oryginalny skrypt. Jeśli coś się nie zgadza, najpierw znajdź przyczynę. Po 
 za commituj wszystko ladnie atomowo po inzyniersku''. Zakres:
 \kod{rl/\allowbreak evaluate.py}, \kod{rl/\allowbreak tests/\allowbreak test\_evaluate.py}, porównanie CSV
 z oryginałem dla v0.1--v0.5, opis w rozdziale 4.2. Ta sama sesja co wpis
-z 2026-12-15, pełny transkrypt do wyeksportowania do
-\kod{Raport/transkrypty/}. \\
+z 2026-12-15, transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-15\_\allowbreak wrapper-\allowbreak gymnasium-\allowbreak i-\allowbreak evaluate.md}. \\
 \mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
 trening PPO (\kod{rl/\allowbreak train.py}), strojenie hiperparametrów (\kod{rl/\allowbreak tune.py}),
 przegląd komentarzy i \kod{/simplify} &
@@ -447,8 +445,7 @@ znalezc najbardziej optymalny metoda prob i bledow , skonczysz to zacommituj
 wyniki, Przelec tez komentarze w kodzie /humanizer:humanizer na osobnym agencie
 i /simplify''. Zakres: \kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tune.py},
 \kod{rl/\allowbreak tests/\allowbreak test\_train.py}, \kod{results/\allowbreak tuning/} (23 ustawień
-po 2 ziarna), trzy treningi po 2 mln kroków. Pełny transkrypt do
-wyeksportowania do \kod{Raport/transkrypty/}. \\
+po 2 ziarna), trzy treningi po 2 mln kroków. Transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}, podagenci w \kod{2026-12-16\_\allowbreak podagenci.md}. \\
 \mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
 krzywe uczenia w CSV (\kod{rl/\allowbreak curves.py}) i ocena walidacyjna w trakcie
 treningu &
@@ -462,8 +459,7 @@ TensorBoarda dla trzech treningów v0.5, zrób też do tego mały skrypt, żebym
 musiał trenować od nowa.'' Zakres: \kod{rl/\allowbreak curves.py},
 \kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tests/\allowbreak test\_train.py},
 \kod{curve.csv} i \kod{validation.csv} dla trzech treningów (walidacja
-z powtórzonego treningu). Pełny transkrypt do wyeksportowania do
-\kod{Raport/transkrypty/}. \\
+z powtórzonego treningu). Transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
 \mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
 wykresy do raportu (\kod{rl/\allowbreak plots.py}), zapis wyników agentów bazowych
 i poprawka \kod{results/\allowbreak README.md} &
@@ -475,8 +471,7 @@ okazji zapisz wyniki agentów bazowych v0.5 do results/, żeby tabela była
 odtwarzalna, i popraw results/README.md, bo wspomina nieistniejące
 rl/configs/.'' Zakres: \kod{rl/\allowbreak plots.py},
 \kod{rl/\allowbreak tests/\allowbreak test\_plots.py}, \kod{Raport/\allowbreak fig/},
-\kod{results/\allowbreak baseline\_v0\_5*.csv}. Pełny transkrypt do wyeksportowania
-do \kod{Raport/transkrypty/}. \\
+\kod{results/\allowbreak baseline\_v0\_5*.csv}. Transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
 \mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
 analiza, czy agent PPO oddaje serca za punkty; commity i push na GitHuba &
 Prompt: ,,Mój agent PPO ma podobny wynik co heurystyka, ale żyje ponad dwa razy
@@ -485,8 +480,13 @@ nagrody na składniki, czy agentowi opłaca się oddawać serca za punkty. Napis
 mi wnioski, zanim cokolwiek zmienisz. Ogarnij to potem zrob commity wszystkie
 ze zmianami i dopchaj to na main bo potrzebuje z innego pc projekt odpalic''.
 Zakres: rozbicie nagrody i utraty serc na ziarnach 5000 do 5029, zwrot
-zdyskontowany, wycena serc przez krytyka PPO. Kod i nagroda bez zmian. Pełny
-transkrypt do wyeksportowania do \kod{Raport/transkrypty/}. \\
+zdyskontowany, wycena serc przez krytyka PPO. Kod i nagroda bez zmian. Transkrypt w \kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
+\mbox{2026-12-17} & Claude Code, model Claude Sonnet 5.5 &
+eksport transkryptów sesji do \kod{Raport/\allowbreak transkrypty/} i wypchnięcie ich na GitHuba &
+Prompt: ,,Przenies mi wszystkie transkrypty narazie i wrzuc na repo''.
+Zakres: konwersja dwóch sesji i pięciu podagentów z plików JSONL do markdownu
+(prompty i odpowiedzi bez wyników narzędzi), usunięcie danych osobistych,
+spis w \kod{Raport/\allowbreak transkrypty/\allowbreak README.md}. \\
 Do uzupełnienia & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
 \bottomrule
 \end{longtable}}

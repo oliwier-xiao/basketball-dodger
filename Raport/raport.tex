@@ -985,30 +985,77 @@ wchodzą do wyników jako część odpowiedzi na pytanie badawcze, a nie jako
 usterka do usunięcia. Mechanika działa i zachowanie agenta zależy od stanu gry, więc
 mogę przejść do eksperymentów z rozdziału~5.
 
+%% ------------------------------------------------------------------ 5
 \section{Plan eksperymentów}
 
-Należy opisać eksperymenty zaplanowane w celu oceny działania agenta.
+Ten rozdział jest wstępnym planem. Wyniki PPO z gry sprzed rewizji środowiska
+przestały obowiązywać (inna nagroda, inny tłum, inne obserwacje), więc
+wszystkie treningi policzę od nowa na wydaniach z repozytorium. Poniższe liczby
+kroków i ziaren mogę skorygować po pierwszych przebiegach.
 
-\begin{center}
-\begin{tabular}{L{0.24\textwidth}L{0.30\textwidth}L{0.30\textwidth}}
+Plan służy odpowiedzi na pytanie badawcze: ile strojenia potrzebuje agent
+uczący się, gdy do gry dochodzą kolejne mechaniki. Wynik ma postać wyniku
+agenta na każdym wydaniu oraz listy tego, co trzeba było dodać (zmiana
+hiperparametrów, demonstracje, trening na stanach tłumu), żeby ten wynik
+osiągnąć.
+
+\begin{table}[htb]
+\centering
+\tabfont
+\begin{tabular}{@{}lL{0.28\textwidth}L{0.40\textwidth}@{}}
 \toprule
 Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
 \midrule
-E1 & Do uzupełnienia & Do uzupełnienia \\
-E2 & Do uzupełnienia & Do uzupełnienia \\
-E3 & Do uzupełnienia & Do uzupełnienia \\
+E1 & PPO od zera z hiperparametrami z tabeli~\ref{tab:ppo} na wydaniach
+     v0.1--v0.5 (poziom D2, potem D1 i D3) &
+     zwrot, przeżycie, punkty, składniki nagrody; koszt strojenia (liczba kroków
+     do zadanego odsetka wyniku najlepszej heurystyki) \\
+E2 & start PPO z demonstracji (BC z \kod{crown3}), potem uczenie ze wzmocnieniem
+     (BC+RL), na v0.4--v0.5 &
+     te same metryki co E1, P(korona $\mid n$), swishe, wpływ demonstracji na
+     wynik \\
+E3 & start z tłumu w treningu (połowa epizodów od 50--90 s) na v0.4--v0.5, od zera
+     i po dotrenowaniu modelu z E2 &
+     jak w E2, osobno na ocenie od startu gry i na ocenie z tłumu (od 70. s) \\
 \bottomrule
 \end{tabular}
-\end{center}
+\caption{Wstępny plan eksperymentów.}
+\label{tab:eksperymenty}
+\end{table}
 
-W tej sekcji należy wskazać:
+W tej sekcji planuję następujące ustalenia.
+
 \begin{itemize}
-    \item liczbę epizodów uczenia,
-    \item liczbę powtórzeń eksperymentu albo uzasadnienie braku powtórzeń,
-    \item parametry uczenia,
-    \item metryki oceny,
-    \item warianty środowiska, map lub funkcji nagrody,
-    \item sposób porównania z agentem bazowym.
+    \item Liczba epizodów uczenia. Epizod trwa do 1800 kroków, więc budżet
+          podaję w krokach. W E1 przewiduję 2 mln kroków na wydanie (co najmniej około 1100
+          epizodów), a na wydaniach v0.4 i v0.5 powtórzę trening z 10 mln kroków,
+          bo tyle kroków miały pomiary rozpoznawcze na tych wydaniach.
+          W E2 i E3 przewiduję 10 mln kroków (dotrenowanie modelu z E2: 5 mln).
+    \item Liczba powtórzeń. Każdy wariant trenuję na trzech ziarnach treningu
+          (0, 1, 2). To mało, więc różnice mniejsze niż dwa błędy standardowe
+          uznam za niepewne. W pomiarach rozpoznawczych miałem dwa ziarna na wariant,
+          a trzecie ziarno zwiększa próbę.
+    \item Parametry uczenia. Hiperparametry PPO z tabeli~\ref{tab:ppo}, wybrane
+          na starej grze. Dodatkowo sprawdzę $\gamma = \dec{0}{999}$, bo w
+          rozpoznaniu wynik zależał od niej w różnych kierunkach.
+    \item Metryki oceny. Zwrot epizodu, czas przeżycia (średnia i mediana),
+          punkty, trafienia, swishe, utracone serca, składniki nagrody
+          (\kod{reward\_parts}), najdłuższa seria, prawdopodobieństwo pójścia
+          po koronę zależnie od liczby mooków $n$ (P(korona $\mid n$)) oraz liczba
+          mooków wyrzuconych falą.
+    \item Warianty środowiska. Pięć wydań (v0.1--v0.5) i trzy poziomy trudności.
+          Poziom D2 traktuję jako główny, D1 i D3 sprawdzam dodatkowo. Dla wybranych
+          wydań zeruję cechy odpowiadające nowej mechanice (na przykład
+          \kod{next\_dx}, \kod{next\_dy} w v0.5) i sprawdzam, czy agent z nich
+          korzysta.
+    \item Porównanie z agentem bazowym. Ocena
+          końcowa używa ziaren 5000 i dalszych, tych samych co agenci bazowi
+          (\kod{heuristic}, \kod{plan}, \kod{crown3}), z testem sparowanym (średnia
+          różnic na tych samych ziarnach, z błędem standardowym). Ocena
+          w trakcie treningu używa ziaren 9000 i dalszych. Ziarna 7000 i dalsze
+          zostają dla akceptacji środowiska. Ziarna 5000+ posłużyły do
+          strojenia środowiska, ale nie do strojenia agenta, więc wynik agentów bazowych
+          na nich może być odrobinę korzystniejszy niż na świeżych ziarnach.
 \end{itemize}
 
 \section{Wyniki}

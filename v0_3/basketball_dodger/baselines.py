@@ -36,13 +36,6 @@ class RandomAgent:
 
 
 def _threats(g):
-    """Wszystko, co może zabrać serce."""
-    out = list(g.chasers)
-    out += [o for o in g.orbiters if o.chasing and o.stun <= 0]
-    return out
-
-
-def _threats(g):
     """Wszystko, co może zabrać serce: mooki i obrońcy w przerwie bez obręczy."""
     return list(g.chasers) + [o for o in g.orbiters if o.chasing and o.stun <= 0]
 

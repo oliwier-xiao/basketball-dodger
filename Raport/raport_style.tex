@@ -5,6 +5,7 @@
 \usepackage{microtype}
 \usepackage{titlesec}
 \usepackage{caption}
+\usepackage{placeins}
 \tcbuselibrary{breakable}
 
 % Miara: ok. 70-75 znaków w wierszu przy 12 pt.
@@ -16,6 +17,12 @@
 \emergencystretch=1.5em
 \widowpenalty=10000
 \clubpenalty=10000
+\displaywidowpenalty=10000
+\predisplaypenalty=10000
+\brokenpenalty=10000
+% Rysunki nie uciekają poza podrozdział, w którym są omawiane.
+\usepackage{etoolbox}
+\pretocmd{\subsection}{\FloatBarrier}{}{}
 
 % Nagłówki: jedna rodzina bezszeryfowa, kolor z szablonu, trzy wyraźne stopnie.
 \titleformat{\section}

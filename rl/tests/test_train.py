@@ -41,3 +41,37 @@ def test_ocena_walidacyjna_nie_zmienia_treningu(tmp_path):
     assert not (tmp_path / "bez" / "validation.csv").exists()
     a, b = (PPO.load(tmp_path / n / "model.zip", device="cpu").policy.state_dict() for n in ("z", "bez"))
     assert all(torch.equal(a[k], b[k]) for k in a)
+
+
+def test_flaga_crowd_p_wlacza_start_z_tlumu(tmp_path):
+    main([*SHORT, "--eval-every", "0", "--crowd-p", "1.0", "--out", str(tmp_path)])
+    cfg = json.loads((tmp_path / "ppo_v0_5_d2_s3" / "config.json").read_text(encoding="utf-8"))
+    assert cfg["crowd_p"] == 1.0 and cfg["steps_done"] >= 512
+
+
+def test_init_model_startuje_z_wag_po_bc(tmp_path):
+    from rl.bc import main as bc
+
+    bc(["--episodes", "1", "--epochs", "1", "--out", str(tmp_path / "bc")])
+    start = PPO.load(tmp_path / "bc" / "bc_model.zip", device="cpu").policy.state_dict()
+    # learning_rate 0: po treningu wagi muszą zostać takie jak po BC
+    main([*SHORT, "--eval-every", "0", "--learning-rate", "0",
+          "--init-model", str(tmp_path / "bc" / "bc_model.zip"), "--out", str(tmp_path)])
+    end = PPO.load(tmp_path / "ppo_v0_5_d2_s3" / "model.zip", device="cpu").policy.state_dict()
+    assert all(torch.equal(start[k], end[k]) for k in start)
+
+
+def test_frame_stack_trenuje_i_ocenia(tmp_path):
+    import subprocess
+    import sys
+
+    from rl.env import ROOT
+
+    main([*SHORT, "--eval-every", "256", "--eval-episodes", "1", "--frame-stack", "2", "--out", str(tmp_path)])
+    run = tmp_path / "ppo_v0_5_d2_s3"
+    assert PPO.load(run / "model.zip", device="cpu").observation_space.shape == (84,)
+    assert [int(r["steps"]) for r in read_csv(run / "validation.csv")] == [256, 512]
+    cmd = [sys.executable, "-m", "rl.evaluate", "--model", str(run / "model.zip"), "--frame-stack", "2",
+           "--episodes", "1", "--difficulties", "2", "--csv", str(tmp_path / "e.csv")]
+    subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
+    assert len(read_csv(tmp_path / "e.csv")) == 1

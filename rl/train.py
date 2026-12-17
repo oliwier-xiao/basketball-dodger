@@ -2,6 +2,9 @@
 
     python -m rl.train --release v0_5 --difficulty 2 --steps 1000000 --seed 0
 
+Opcjonalnie: --crowd-p p (część epizodów treningowych startuje z tłumu), --init-model model.zip
+(wagi po rl.bc) i --frame-stack n (polityka widzi n ostatnich obserwacji).
+
 Wyniki trafiają do results/<name>/ (domyślnie ppo_<wydanie>_d<trudność>_s<ziarno>):
 model.zip, config.json z wszystkimi ustawieniami i polecenie, tensorboard/ z krzywymi,
 curve.csv z przebiegiem nauki (opis kolumn w rl/curves.py) i validation.csv z oceną co
@@ -24,7 +27,7 @@ import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 from stable_baselines3.common.env_util import make_vec_env
-from stable_baselines3.common.vec_env import SubprocVecEnv
+from stable_baselines3.common.vec_env import SubprocVecEnv, VecFrameStack
 
 from rl.curves import export_curve
 from rl.env import ROOT, BasketballDodgerEnv, release_name
@@ -69,8 +72,9 @@ class ValidationCallback(BaseCallback):
 
     FIELDS = ["steps", "ep_return", "ep_return_sd", "score", "seconds"]
 
-    def __init__(self, release, difficulty, every, episodes, path):
+    def __init__(self, release, difficulty, every, episodes, path, stack=1):
         super().__init__()
+        self.stack = stack
         self.env = BasketballDodgerEnv(release, difficulty)
         self.every, self.path = every, path
         self.seeds = range(VALIDATION_SEED0, VALIDATION_SEED0 + episodes)
@@ -94,7 +98,7 @@ class ValidationCallback(BaseCallback):
     def _evaluate(self):
         t0 = time.time()
         steps = self.model.num_timesteps
-        policy = ModelPolicy(self.model, "val", deterministic=True)
+        policy = ModelPolicy(self.model, "val", deterministic=True, stack=self.stack)
         episodes = [run_episode(self.env, policy, seed) for seed in self.seeds]
         ret, ret_sd = mean_sd([e["ret"] for e in episodes])
         score, seconds = (mean_sd([e[k] for e in episodes])[0] for k in ("score", "seconds"))
@@ -117,6 +121,10 @@ def parse_args(argv=None):
     ap.add_argument("--out", default="results", help="katalog wyników, względem katalogu głównego repozytorium")
     ap.add_argument("--subproc", action="store_true", help="każde środowisko w osobnym procesie")
     ap.add_argument("--threads", type=int, default=1, help="wątki torcha")
+    ap.add_argument("--frame-stack", type=int, default=1, help="ile ostatnich obserwacji widzi polityka (VecFrameStack)")
+    ap.add_argument("--init-model", default=None, help="model .zip (np. z rl.bc), z którego startują wagi polityki")
+    ap.add_argument("--crowd-p", type=float, default=0.0,
+                    help="szansa, że epizod treningowy startuje z tłumu (t0 losowe z 50 do 90 s), ocena walidacyjna zawsze od zera")
     ap.add_argument("--eval-every", type=int, default=100_000, help="co ile kroków ocena walidacyjna, 0 ją wyłącza")
     ap.add_argument("--eval-episodes", type=int, default=20, help="epizody w jednej ocenie, ziarna 9000, 9001, ...")
     for key, default in DEFAULTS.items():
@@ -139,7 +147,9 @@ def main(argv=None):
 
     vec_cls = SubprocVecEnv if args.subproc else None  # None: DummyVecEnv
     env = make_vec_env(BasketballDodgerEnv, n_envs=args.n_envs, seed=args.seed, vec_env_cls=vec_cls,
-                       env_kwargs=dict(release=args.release, difficulty=args.difficulty))
+                       env_kwargs=dict(release=args.release, difficulty=args.difficulty, crowd_p=args.crowd_p))
+    if args.frame_stack > 1:
+        env = VecFrameStack(env, args.frame_stack)
     model = PPO(
         "MlpPolicy", env, seed=args.seed, device="cpu", verbose=0,
         tensorboard_log=str(out / "tensorboard"),
@@ -147,11 +157,14 @@ def main(argv=None):
         **{k: getattr(args, k) for k in DEFAULTS if k not in ("n_envs", "net_arch")},
     )
 
+    if args.init_model:
+        model.policy.load_state_dict(PPO.load(args.init_model, device="cpu").policy.state_dict())
+
     callbacks = [GameStatsCallback()]
     validation = None
     if args.eval_every > 0:
         validation = ValidationCallback(args.release, args.difficulty, args.eval_every, args.eval_episodes,
-                                        out / "validation.csv")
+                                        out / "validation.csv", stack=args.frame_stack)
         callbacks.append(validation)
 
     t0 = time.time()

@@ -35,12 +35,6 @@ class RandomAgent:
         return self.rng.randrange(9), self.rng.randrange(2)
 
 
-def _threats(g):
-    """Wszystko, co może zabrać serce."""
-    out = list(g.chasers)
-    return out
-
-
 def _flee(g, threats, radius=115.0, weight=3.2):
     vx = vy = 0.0
     for e in threats:
@@ -69,7 +63,7 @@ class EvaderAgent:
     name = "evader"
 
     def act(self, g):
-        vx, vy = _flee(g, _threats(g), radius=160.0)
+        vx, vy = _flee(g, g.chasers, radius=160.0)
         # lekkie przyciąganie do środka, żeby nie dać się zapędzić w róg
         vx += (C.W / 2 - g.px) / C.W * 1.2
         vy += (C.H / 2 - g.py) / C.H * 1.2
@@ -78,48 +72,39 @@ class EvaderAgent:
 
 
 class HeuristicAgent:
-    """Ręcznie napisana strategia: podejdź na dobry dystans, rzucaj, uciekaj przed zagrożeniem."""
+    """Ręcznie napisana strategia: podejdź na dobry dystans, ładuj rzut, uciekaj przed mookami.
+
+    Puszcza rzut, gdy zapas zasięgu (reach - d) wynosi co najmniej 10 px. Jeśli w poprzednim kroku
+    szedł, a rzut jest blisko gotowy, staje w miejscu i dalej ładuje: swish ma wtedy pełne okno 25 px.
+    """
     name = "heuristic"
 
-    def __init__(self, plan=False):
-        self.plan = plan
+    WANT = 165.0   # px: dystans, na który podchodzi do obręczy przed rzutem
 
     def act(self, g):
         h = g.hoop
-        threats = _threats(g)
-        near = min(threats, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
+        near = min(g.chasers, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
         dn = dist(near.x, near.y, g.px, g.py) if near else math.inf
         d = g.hoop_dist()
-        max_range, want = C.SHOT_RANGE, 58.0
-        max_range, want = C.CHARGE_RANGE_MAX, 165.0
-        blocked = king = go_crown = hunt = False
-        in_combo = False
-        spot = None
-        sd = dist(g.px, g.py, spot[0], spot[1]) if spot else 0.0
         vx = vy = 0.0
-        if not hunt:
-            if not go_crown:
-                if spot is not None and sd > 16:
-                    vx, vy = (spot[0] - g.px) / sd, (spot[1] - g.py) / sd
-                elif spot is None and h is not None:
-                    tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
-                    if d > want:
-                        vx, vy = tx, ty
-                    elif d < want - 60:
-                        vx, vy = -tx * 0.6, -ty * 0.6
-            if not king:
-                fx, fy = _flee(g, threats)
-                vx, vy = vx + fx, vy + fy
-        vx, vy = _walls(g, vx, vy)
+        if h is not None:
+            tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
+            if d > self.WANT:
+                vx, vy = tx, ty
+            elif d < self.WANT - 60:
+                vx, vy = -tx * 0.6, -ty * 0.6
+        fx, fy = _flee(g, g.chasers)
+        vx, vy = _walls(g, vx + fx, vy + fy)
 
         button = 0
-        here = spot is None or sd < 55 or dn < 90 or (h is not None and h.time < 2.2)
-        if h is not None and g.cooldown <= 0 and g.ball is None and d <= max_range - 6:
-            rn = g.reach()
-            ok = rn >= d + 10 and not blocked and dn > 46 and here
+        if h is not None and g.cooldown <= 0 and g.ball is None and d <= C.CHARGE_RANGE_MAX - 6:
+            reach = g.reach()
             if g.charging:
-                button = 0 if (ok or (h.time < 1.1 and rn >= d and not blocked)) else 1
-            elif not go_crown and not (hunt and h.time > 2.5) and (spot is None or sd < 110 or h.time < 2.4 or in_combo):
+                urgent = h.time < 1.1 and reach >= d
+                if g.last_move != 0 and not urgent and dn > 46 and reach >= d - 5:
+                    return 0, 1      # stań przed swishem: okno swisha po ruchu jest węższe
+                button = 0 if ((reach >= d + 10 and dn > 46) or urgent) else 1
+            else:
                 button = 1
         return dir_index(vx, vy), button
 

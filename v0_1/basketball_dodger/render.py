@@ -282,15 +282,11 @@ class Renderer:
         for (kind, x, y, data), a in self.fx:
             fade = 255 * (1 - a / 0.9)
             if kind == "make":
-                pts, mult = data
-                txt = f"+{pts}" + (f" ×{mult:.2f}" if mult > 1 else "")
-                self._text(s, txt, x, y - 40 - a * 30, self.f_big, GOLD if pts == 3 else WHITE, fade, True)
+                self._text(s, f"+{data}", x, y - 40 - a * 30, self.f_big, WHITE, fade, True)
             elif kind == "miss":
                 self._text(s, "AIRBALL", x, y - 16, self.f_mid, (255, 180, 180), fade, True)
             elif kind == "block":
                 self._text(s, "BLOCKED!", x, y - a * 30, self.f_big, TEAL, fade, True)
-            elif kind == "bonk":
-                self._text(s, "BONK", x, y - a * 40, self.f_mid, WHITE, fade, True)
             elif kind == "out":
                 self._text(s, "OUT!", x, y - a * 40, self.f_mid, GOLD, fade, True)
             elif kind == "king":

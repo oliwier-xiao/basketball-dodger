@@ -173,7 +173,7 @@ def test_brak_bonka():
     land(g)
     assert g.stats["makes"] == 1
     assert mook in g.chasers and g.stats["bonks"] == 0
-    assert g.reward_parts["bonk"] == 0
+    assert "bonk" not in g.reward_parts
 
 
 if __name__ == "__main__":

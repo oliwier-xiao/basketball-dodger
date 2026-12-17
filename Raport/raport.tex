@@ -216,6 +216,19 @@ cech jest w~README wydania v0.5.}
 \label{tab:obs}
 \end{table}
 
+Obręcz pojawia się po krótkiej przerwie w~losowym miejscu areny. W~v0.1--v0.4
+wylosowany punkt leży co najmniej 220\,px od gracza w~chwili pojawienia się
+obręczy. W~v0.5 agent widzi z~wyprzedzeniem, gdzie powstanie następna obręcz
+(podgląd, wektor do niej jest w~grupie „Plan trasy”). Podgląd losuję przy
+pojawieniu się obręczy, co najmniej 240\,px od niej. Gdy obręcz zostaje trafiona
+albo wygasa, a~podgląd leży bliżej niż 330\,px od gracza, losuję go od nowa:
+co najmniej 330\,px od gracza i~co najmniej 240\,px od znikającej obręczy,
+w~80 próbach. Jeśli żaden punkt nie spełnia obu warunków (gdy gracz stoi
+w~środku areny, najdalszy dozwolony punkt leży około 295\,px od niego), biorę
+kandydata z~największym $\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/240)$.
+Po trafieniu podgląd jest już ostateczny. Reguła obowiązuje tylko w~v0.5.
+Powód i~pomiary opisuję w~podrozdziale~\ref{sec:swish05}.
+
 \subsection{Akcje}
 
 Przestrzeń akcji to \kod{MultiDiscrete([9, 2])}, czyli 18 kombinacji.
@@ -838,6 +851,79 @@ stronach obręczy i~mogą zablokować piłkę.}
 \subsubsection{Teza o~koronie}
 
 Korona (v0.4, v0.5) po złapaniu rzuca falę o~promieniu
+\subsubsection{Badanie swisha w~v0.5}
+\label{sec:swish05}
+
+W~v0.5 swish przestał być dylematem. Przy 3 i~więcej mookach w~promieniu 110\,px różnica
+swish minus tap wynosiła $+\dec{0}{09}\pm\dec{0}{06}$ (1000 ziaren, D2), a~w~v0.2 i~v0.3
+była istotnie ujemna. Szukałem przyczyny, zmieniając po jednej rzeczy na tych samych forkach.
+Wyzerowanie serii w~forku nic nie zmieniło, \kod{plan} i~\kod{heuristic} dały tę samą różnicę,
+a~mnożnik serii przesuwał ją o~około $+\dec{0}{1}$. Różnicę robiła pozycja obrońcy: przy
+3 i~więcej mookach swish wychodził $-\dec{0}{31}\pm\dec{0}{12}$, gdy obrońca stał bliżej niż
+80\,px od obręczy, a~$+\dec{0}{33}\pm\dec{0}{08}$, gdy dalej niż 150\,px. Gdy przywróciłem
+regułę obręczy z~v0.4 (co najmniej 220\,px od gracza, więc podgląd nie zawsze był prawdziwy),
+ujemna wartość wróciła ($-\dec{0}{16}\pm\dec{0}{05}$).
+
+Podgląd pozwala agentowi stanąć pod obręczą, zanim wróci obrońca.
+Obrońca potrzebuje na to mediany 1,3--1,7\,s. W~chwili pojawienia się obręczy \kod{plan}
+stał już w~strefie rzutu (80--215\,px) w~68\% przypadków, a~\kod{heuristic} w~v0.4
+w~0\%. Napisałem politykę, która w~przerwie idzie pod podgląd, ładuje rzut i~puszcza
+swisha zaraz po pojawieniu się obręczy. Na D2 bije ona \kod{plan} o~$+\dec{33}{6}\pm\dec{3}{5}$
+zwrotu na epizod (D1 $+\dec{53}{3}\pm\dec{4}{5}$, D3 $+\dec{17}{1}\pm\dec{2}{1}$), także w~tłumie.
+Polityka jest pisana pod swisha, a~jej odpowiednik bez ładowania wypada słabo, więc
+pokazuje ona tylko, że dominująca strategia istnieje.
+
+Źródło z~projektowania gier idzie w~tym samym kierunku. Burgun \cite{burgun} opisuje, że
+rozbudowany podgląd usuwa niepewność i~sprowadza decyzje do wykonania. Wyciągnąłem z~tego
+dwa pomysły: pokazywać strefę zamiast punktu albo rozstrzygać pozycję w~chwili trafienia.
+Wdrożyłem drugi. To moja interpretacja, bo źródło nie dotyczy tej gry.
+
+Zmierzyłem warianty, każdy z~jedną zmianą w~v0.5 (tabela~\ref{tab:warianty}). Celem było
+swish istotnie ujemny przy 3+ mookach (ponad 2 błędy standardowe, czyli około $-\dec{0}{10}$),
+dodatni przy 0--1 mooku i~korona z~dotychczasowym kształtem. Korona zachowała kształt we
+wszystkich wariantach, więc o~wyborze decydują dwa pierwsze warunki. Warianty B1 i~B2 psują
+wynik przy 0--1 mooku, D też, i~dodatkowo zmienia obrońców z~v0.3. C06 leczy swisha, ale polityka pod podgląd
+dalej bije \kod{plan} o~$+\dec{21}{0}\pm\dec{2}{8}$, więc mechanizm zostaje. Wariant A2
+spełnia warunki i~likwiduje dominację polityki ($-\dec{2}{1}\pm\dec{1}{8}$). Jego koszt to
+korona przy $n = 3$--5 słabsza ($+\dec{2}{35}$ do $+\dec{0}{63}$) i~zwrot \kod{plan} niższy
+o~2,5 ($\dec{24}{8}$ do $\dec{22}{3}$). Przeżycie zostaje w~granicach błędu.
+
+\begin{table}[htb]
+\centering
+\tabfont
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.29\textwidth}rrrr@{}}
+\toprule
+Wariant & swish, 3+ & swish, 0--1 & korona $n \le 2$ & korona $n \ge 8$ \\
+\midrule
+bez zmian & $+\dec{0}{09}\pm\dec{0}{06}$ & $+\dec{0}{23}\pm\dec{0}{04}$ & $-\dec{0}{66}$ & $+\dec{4}{00}$ \\
+A2: podgląd $\ge 330$\,px od gracza & $-\dec{0}{18}\pm\dec{0}{05}$ & $+\dec{0}{21}\pm\dec{0}{04}$ & $-\dec{1}{65}$ & $+\dec{4}{12}$ \\
+A2 i~okno serii 1,2\,s (E1) & $-\dec{0}{22}\pm\dec{0}{05}$ & $+\dec{0}{18}\pm\dec{0}{04}$ & $-\dec{1}{58}$ & $+\dec{4}{18}$ \\
+okno serii 0,6\,s (C06) & $-\dec{0}{16}\pm\dec{0}{05}$ & $+\dec{0}{14}\pm\dec{0}{03}$ & $-\dec{0}{31}$ & $+\dec{3}{67}$ \\
+B1: swish bez mnożnika & $-\dec{0}{18}\pm\dec{0}{05}$ & $-\dec{0}{02}\pm\dec{0}{04}$ & $-\dec{0}{41}$ & $+\dec{3}{61}$ \\
+B2: swish nie przedłuża serii & $-\dec{0}{31}\pm\dec{0}{05}$ & $+\dec{0}{01}\pm\dec{0}{04}$ & $-\dec{1}{10}$ & $+\dec{3}{56}$ \\
+D: obrońca od razu w~pierścieniu & $-\dec{0}{43}\pm\dec{0}{07}$ & $-\dec{0}{22}\pm\dec{0}{05}$ & $-\dec{1}{87}$ & $+\dec{4}{69}$ \\
+\bottomrule
+\end{tabular}
+\caption{Warianty poprawki swisha w~v0.5, D2 (swish minus tap, 1000 ziaren od 7000;
+korona zwab minus ignoruj, 200 stanów od 11000). A2 losuje podgląd od nowa, jeśli leży
+bliżej niż 330\,px od gracza; okno serii było 1,8\,s.}
+\label{tab:warianty}
+\end{table}
+
+Zdecydowałem, że w~v0.5 zostaje A2 i~tylko tam. To reguła własnej mechaniki tego wydania:
+podgląd ma pokazywać miejsce, do którego gracz zdąży dojść przed obrońcą. Wariant dla
+wszystkich wydań zmierzyłem i~odrzuciłem. W~v0.1--v0.4 (bez podglądu) mediany przeżycia
+spadły o~14--27\% (v0.4 D1 \kod{heuristic} $-\dec{26}{7}$\%), a~korona w~v0.4 straciła
+wczesny koszt: przy $n \le 2$ wartość zmieniła się z~$-\dec{0}{93}$ na $+\dec{0}{04}$.
+Te wydania zostają przy regule z~220\,px.
+
+Po zmianie polityka pod podgląd przestała bić \kod{plan}: różnica wynosi
+$-\dec{0}{8}$, $-\dec{2}{1}$ i~$-\dec{1}{4}$ na D1, D2 i~D3. Swish przy 3+ mookach to
+$-\dec{0}{18}\pm\dec{0}{05}$ na 1000 ziarnach. Na 300 ziarnach kubełek jest
+ujemny, ale nieistotny ($-\dec{0}{05}\pm\dec{0}{10}$), bo przy tej liczbie ziaren błąd
+standardowy wynosi 0,10.
+
 $R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba mooków
 na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem przez 2\,s
 trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
@@ -1218,6 +1304,9 @@ W~tej sekcji należy wskazać wykorzystane źródła: książki, artykuły nauko
 \begin{thebibliography}{9}
 \bibitem{sutton_barto}
 R. S. Sutton, A. G. Barto, \textit{Reinforcement Learning: An Introduction}, 2nd ed., MIT Press, 2018.
+
+\bibitem{burgun}
+K. Burgun, \textit{Game Design Theory: A New Philosophy for Understanding Games}, CRC Press, 2012, \url{https://api.pageplace.de/preview/DT0400.9781466554214_A24456030/preview-9781466554214_A24456030.pdf}.
 \end{thebibliography}
 
 \end{document}

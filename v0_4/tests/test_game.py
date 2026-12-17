@@ -381,6 +381,14 @@ def test_fala_wyautowuje_mooki_w_promieniu():
     assert ("wave", g.px, g.py, 70.0) in g.events
 
 
+def test_promien_fali_w_zdarzeniu_liczony_przed_usunieciem_mookow():
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    zlap_korone(g, [Chaser(g.px + dx, g.py, False) for dx in (40, 80, 110, 220, 300)])
+    assert g.stats["outs_wave"] == 3 and len(g.chasers) == 2
+    assert ("wave", g.px, g.py, 130.0) in g.events     # R dla n = 5, nie dla 2 pozostałych
+
+
 def test_fala_nie_rusza_obroncow():
     g = Game(2, seed=0)
     g.px, g.py = 320.0, 200.0

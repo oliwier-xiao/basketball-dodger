@@ -50,7 +50,7 @@ tensorboard --logdir results
 
 Wyniki trafiają do `results/ppo_<wydanie>_d<trudność>_s<ziarno>/` (zmienia to `--name`): `model.zip`, `config.json` (wszystkie ustawienia, polecenie, wersje bibliotek, kroki na sekundę), `tensorboard/`, `curve.csv` i `validation.csv`. Na końcu skrypt wypisuje liczbę kroków na sekundę. Poza zwykłymi krzywymi SB3 loguje punkty, trafienia, utracone serca i czas życia z epizodów (`game/*`). Na jednym rdzeniu (8 środowisk w jednym procesie) wychodzi około 3000 kroków/s, więc milion kroków to około 6 minut.
 
-Agent decyduje 15 razy na sekundę, a epizod trwa do 1800 kroków, więc `gamma` ma duży wpływ. Wartości domyślne (gamma 0,995, lr 3e-4, ent_coef 0,01, sieć 64×64, 8 środowisk po 128 kroków) pochodzą ze strojenia opisanego w `results/tuning/README.md`.
+Agent decyduje 15 razy na sekundę, a epizod trwa do 1800 kroków, więc `gamma` ma duży wpływ. Wartości domyślne (gamma 0,995, lr 3e-4, ent_coef 0,01, sieć 64×64, 8 środowisk po 128 kroków) pochodzą ze strojenia opisanego w `results/stara_gra/tuning/README.md`.
 
 Trzy opcje zmieniają start treningu, a bez nich `train.py` działa jak dawniej:
 
@@ -92,7 +92,7 @@ python -m rl.curves results/ppo_v0_5_d2_s0
 python -m rl.plots
 ```
 
-`plots.py` czyta pliki z `results/` i zapisuje dwa wektorowe PDF-y w `Raport/fig/`. `krzywa_uczenia.pdf` to zwrot PPO na D2 uśredniony po trzech ziarnach, z pasmem od najgorszego do najlepszego ziarna i poziomami heurystyki oraz planu policzonymi na tych samych ziarnach co walidacja. `porownanie_agentow.pdf` zestawia PPO z agentami bazowymi na D1, D2 i D3 na ziarnach 5000 do 5029. Ponowne uruchomienie na tych samych danych daje ten sam plik.
+`plots.py` czyta pliki starej gry z `results/stara_gra/` i zapisuje dwa wektorowe PDF-y w `Raport/fig/`. `stara_gra_krzywa_uczenia.pdf` to zwrot PPO na D2 uśredniony po trzech ziarnach, z pasmem od najgorszego do najlepszego ziarna i poziomami heurystyki oraz planu policzonymi na tych samych ziarnach co walidacja. `stara_gra_porownanie_agentow.pdf` zestawia PPO z agentami bazowymi na D1, D2 i D3 na ziarnach 5000 do 5029. Ponowne uruchomienie na tych samych danych daje ten sam plik.
 
 `tune.py` uruchamia siatkę ustawień równolegle, każdą próbę na kilku ziarnach, i ocenia modele na ziarnach walidacyjnych 9000 do 9019:
 

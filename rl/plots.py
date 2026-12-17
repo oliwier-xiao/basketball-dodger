@@ -2,11 +2,11 @@
 
     python -m rl.plots
 
-krzywa_uczenia.pdf: zwrot PPO na v0_5 D2 w funkcji liczby kroków, średnia z trzech ziaren,
+stara_gra_krzywa_uczenia.pdf: zwrot PPO na v0_5 D2 w funkcji liczby kroków, średnia z trzech ziaren,
 pasmo od najgorszego do najlepszego ziarna. Linie odniesienia to heurystyka i plan na tych
-samych ziarnach co walidacja (9000..9019, results/baseline_v0_5_val.csv).
+samych ziarnach co walidacja (9000..9019, results/stara_gra/baseline_v0_5_val.csv).
 
-porownanie_agentow.pdf: PPO i agenci bazowi na D1, D2 i D3, ziarna 5000..5029. Słupek to średni
+stara_gra_porownanie_agentow.pdf: PPO i agenci bazowi na D1, D2 i D3, ziarna 5000..5029. Słupek to średni
 zwrot, wąsy to odchylenie standardowe po epizodach, kropki to średnie trzech modeli PPO.
 """
 import argparse
@@ -19,9 +19,11 @@ from matplotlib.figure import Figure
 
 from rl.env import ROOT
 
-RUNS = [ROOT / "results" / f"ppo_v0_5_d2_s{s}" for s in range(3)]
-BASELINES = ROOT / "results" / "baseline_v0_5.csv"
-BASELINES_VAL = ROOT / "results" / "baseline_v0_5_val.csv"
+# wyniki starej gry (przed rewizją 2026-12-17): treningi PPO powstały na niej
+OLD = ROOT / "results" / "stara_gra"
+RUNS = [OLD / f"ppo_v0_5_d2_s{s}" for s in range(3)]
+BASELINES = OLD / "baseline_v0_5.csv"
+BASELINES_VAL = OLD / "baseline_v0_5_val.csv"
 DIFFICULTIES = (1, 2, 3)
 TRAIN_DIFFICULTY = 2
 
@@ -114,7 +116,7 @@ def comparison():
     return fig
 
 
-FIGURES = {"krzywa_uczenia.pdf": learning_curve, "porownanie_agentow.pdf": comparison}
+FIGURES = {"stara_gra_krzywa_uczenia.pdf": learning_curve, "stara_gra_porownanie_agentow.pdf": comparison}
 
 
 def main(argv=None):

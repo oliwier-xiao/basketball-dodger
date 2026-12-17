@@ -1,0 +1,255 @@
+"""Akceptacja rewizji środowiska na niezależnych ziarnach 7000+ (spec §11 i §12).
+
+    OMP_NUM_THREADS=1 python -m analysis.acceptance --workers 12
+
+Liczy medianę przeżycia (100 epizodów na wydanie, poziom i agenta), porządek zwrotów
+heurystyka > evader > random, forki korony D2 (v0_4, v0_5, 400 stanów), forki swisha D2
+(v0_2 do v0_5, 300 ziaren) i polityki zdegenerowane kontra crown3. Surowe wyniki trafiają do
+results/rewizja_2026-12-17/ jako json, a tabela PASS/FAIL do akceptacja.md. Żaden parametr
+gry nie jest tu stroiony: rozbieżność zostaje w tabeli jako FAIL.
+"""
+import argparse
+import json
+import math
+import statistics
+from multiprocessing import Pool
+from pathlib import Path
+
+from rl.env import ROOT, release_name
+
+from analysis.common import base_agent, mean_sem, modules, run_episode
+from analysis.degen import degen
+from analysis.forks import crown_curve, crown_forks, swish_curve, swish_forks
+
+OUT = ROOT / "results" / "rewizja_2026-12-17"
+RELEASES = ("v0_1", "v0_2", "v0_3", "v0_4", "v0_5")
+LIMIT = 120.0          # limit czasu epizodu [s]
+LIMIT_PASS = 108.0     # "120, limit": przejście przy medianie co najmniej 108 s
+TOL = 0.10
+
+# spec §12: mediana przeżycia najlepszej heurystyki [s] (D1, D2, D3) i crown3
+HEUR = {"v0_1": (71, 62, 44), "v0_2": (98, 71, 48), "v0_3": (71, 54, 35),
+        "v0_4": (75, 57, 37), "v0_5": (103, 63, 38)}
+CROWN3 = {"v0_4": (107, 82, 48), "v0_5": (LIMIT, 83, 53)}
+
+
+def best_name(release):
+    return "plan" if release == "v0_5" else "heuristic"
+
+
+def agents_of(release):
+    names = ["random", "evader", "heuristic"]
+    if release == "v0_5":
+        names.append("plan")
+    if release in CROWN3:
+        names.append("crown3")
+    return names
+
+
+def episode_job(args):
+    release, difficulty, seed, name = args
+    mod = modules(release)
+    r = run_episode(mod, difficulty, seed, base_agent(mod, name, seed))
+    return dict(ret=r["ret"], sec=r["sec"], died=r["died"], score=r["score"])
+
+
+def run_episodes(episodes, seed0, workers):
+    """Słownik 'wydanie/D/agent' -> lista epizodów (ret, sec, died, score)."""
+    jobs, keys = [], []
+    for rel in RELEASES:
+        for d in (1, 2, 3):
+            for name in agents_of(rel):
+                for i in range(episodes):
+                    jobs.append((rel, d, seed0 + i, name))
+                keys.append(f"{rel}/D{d}/{name}")
+    with Pool(workers) as p:
+        res = p.map(episode_job, jobs, chunksize=4)
+    return {k: res[i * episodes:(i + 1) * episodes] for i, k in enumerate(keys)}
+
+
+def strip(rows):
+    return [{k: v for k, v in r.items() if k != "res"} for r in rows]
+
+
+# ------------------------------------------------------------------ kryteria
+
+def verdict(ok):
+    return "PASS" if ok else "FAIL"
+
+
+def median_ok(measured, expected):
+    if expected >= LIMIT:
+        return measured >= LIMIT_PASS
+    return abs(measured - expected) <= TOL * expected
+
+
+def medians_section(eps):
+    rows, ok_all = [], True
+    for rel in RELEASES:
+        for d in (1, 2, 3):
+            cases = [(best_name(rel), HEUR[rel][d - 1])]
+            if rel in CROWN3:
+                cases.append(("crown3", CROWN3[rel][d - 1]))
+            for name, exp in cases:
+                med = statistics.median(e["sec"] for e in eps[f"{rel}/D{d}/{name}"])
+                ok = median_ok(med, exp)
+                ok_all &= ok
+                lim = ", limit" if exp >= LIMIT else ""
+                rows.append(f"| {rel} | D{d} | {name} | {exp:.0f}{lim} | {med:.1f} | {100 * (med - exp) / exp:+.1f}% | {verdict(ok)} |")
+    head = ["| wydanie | poziom | agent | spec [s] | zmierzone [s] | różnica | wynik |", "|---|---|---|---|---|---|---|"]
+    return ok_all, head + rows
+
+
+def order_section(eps):
+    rows, ok_all = [], True
+    for rel in RELEASES:
+        for d in (1, 2, 3):
+            m = {n: mean_sem(e["ret"] for e in eps[f"{rel}/D{d}/{n}"]) for n in ("random", "evader", best_name(rel))}
+            h, ev, ra = m[best_name(rel)], m["evader"], m["random"]
+            gap = (h[0] - ev[0]) / math.hypot(h[1], ev[1]) if h[1] or ev[1] else math.inf
+            ok = gap > 2 and ev[0] > ra[0]
+            ok_all &= ok
+            rows.append(f"| {rel} | D{d} | {h[0]:.1f}±{h[1]:.1f} | {ev[0]:.1f}±{ev[1]:.1f} | {ra[0]:.1f}±{ra[1]:.1f} | {gap:.1f} | {verdict(ok)} |")
+    head = ["| wydanie | poziom | heurystyka | evader | random | (heur-evader)/SEM | wynik |", "|---|---|---|---|---|---|---|"]
+    return ok_all, head + rows
+
+
+def fmt(c):
+    m, s, n = c
+    return "brak" if math.isnan(m) else f"{m:+.2f}±{s:.2f} (N={n})"
+
+
+def crown_section(rel, rows):
+    """Korona: n <= 2 nieistotnie dodatnia (średnia <= 1 SEM), n >= 8 wyżej niż n = 3-4."""
+    curve = crown_curve(rows)
+    low = [rows_n for rows_n in rows if rows_n["n"] <= 2]
+    mid = [r["d_ret"] for r in rows if 3 <= r["n"] <= 4]
+    high = [r["d_ret"] for r in rows if r["n"] >= 8]
+    lm, ls = mean_sem(r["d_ret"] for r in low)
+    mm, ms = mean_sem(mid)
+    hm, hs = mean_sem(high)
+    ok_low = lm <= ls
+    gap = (hm - mm) / math.hypot(hs, ms) if hs or ms else math.inf
+    ok_high = hm > mm and gap > 2
+    cells = " / ".join(f"{k}: {fmt(v)}" for k, v in curve.items())
+    lines = [f"- {rel} D2, {len(rows)} forków: {cells}",
+             f"  - n <= 2: {lm:+.2f}±{ls:.2f} (N={len(low)}), kryterium średnia <= 1 SEM: {verdict(ok_low)}",
+             f"  - n = 3-4: {mm:+.2f}±{ms:.2f} (N={len(mid)}), n >= 8: {hm:+.2f}±{hs:.2f} (N={len(high)}), "
+             f"różnica {gap:.1f} SEM, kryterium wyżej o > 2 SEM: {verdict(ok_high)}"]
+    return ok_low, ok_high, lines
+
+
+def swish_section(rel, rows):
+    """Swish: dodatni przy 0 i 1 mooku w 110 px, ujemny przy 3+, |d| > 2 SEM po obu stronach progu;
+    kubełek 2 nieistotnie ujemny i wyżej niż 3+."""
+    c = swish_curve(rows)
+    sig = lambda k: abs(c[k][0]) > 2 * c[k][1]
+    ok_pos = all(c[k][0] > 0 and sig(k) for k in ("0", "1"))
+    ok_neg = c["3+"][0] < 0 and sig("3+")
+    ok_two = c["2"][0] > -2 * c["2"][1] and c["2"][0] > c["3+"][0]
+    cells = " / ".join(f"{k}: {fmt(v)}" for k, v in c.items())
+    return ok_pos, ok_neg, ok_two, [f"- {rel} D2, {len(rows)} forków: {cells}",
+                                    f"  - 0 i 1 dodatnie i istotne: {verdict(ok_pos)}; 3+ ujemne i istotne: {verdict(ok_neg)}; "
+                                    f"2 nieistotnie ujemne i wyżej niż 3+: {verdict(ok_two)}"]
+
+
+def degen_section(res):
+    out, ok_all = [], True
+    for rel, r in res.items():
+        ref = r["crown3"][0]
+        for name, (m, s) in r.items():
+            if name == "crown3":
+                out.append(f"| {rel} | crown3 (odniesienie) | {m:.2f}±{s:.2f} | - |")
+                continue
+            ok = m <= ref
+            ok_all &= ok
+            out.append(f"| {rel} | {name} | {m:.2f}±{s:.2f} | {verdict(ok)} |")
+    return ok_all, ["| wydanie | polityka | zwrot D2 | nie bije crown3 |", "|---|---|---|---|"] + out
+
+
+def build_report(data, seed0):
+    eps, forks_c, forks_s, deg = data["eps"], data["crown"], data["swish"], data["degen"]
+    summary, body = [], []
+
+    ok, tab = medians_section(eps)
+    summary.append(("mediany przeżycia w granicach 10% (spec §12)", ok))
+    body += ["## Mediany przeżycia", "", f"100 epizodów na (wydanie, poziom, agent), ziarna {seed0}+. Najlepsza heurystyka to "
+             "`heuristic` (v0_5: `plan`). Wartość 120 s z limitem uznaję za przejście od 108 s.", ""] + tab + [""]
+
+    ok, tab = order_section(eps)
+    summary.append(("heurystyka ≫ evader > random (średni zwrot)", ok))
+    body += ["## Porządek agentów", "", "Średni zwrot epizodu ze SEM. Warunek: heurystyka nad evaderem o więcej niż 2 SEM "
+             "różnicy i evader nad random.", ""] + tab + [""]
+
+    body += ["## Forki korony D2", ""]
+    for rel in ("v0_4", "v0_5"):
+        ok_low, ok_high, lines = crown_section(rel, forks_c[rel])
+        summary.append((f"korona {rel}: ujemna lub ~0 przy n <= 2", ok_low))
+        summary.append((f"korona {rel}: n >= 8 wyraźnie wyżej niż n = 3-4", ok_high))
+        body += lines
+    body += [""]
+
+    body += ["## Forki swisha D2", "",
+             "Odczytanie kryterium: bez ścisłej definicji strony progu przyjąłem wariant ostrzejszy, czyli kubełki 0 i 1 "
+             "dodatnie o więcej niż 2 SEM, 3+ ujemny o więcej niż 2 SEM, a kubełek 2 nieistotnie ujemny i wyżej niż 3+. "
+             "Liczby na kubełek są niżej, więc łagodniejsze odczytanie da się sprawdzić bez ponownego liczenia.", ""]
+    for rel in ("v0_2", "v0_3", "v0_4", "v0_5"):
+        a, b, c, lines = swish_section(rel, forks_s[rel])
+        summary.append((f"swish {rel}: znaki i |d| > 2 SEM po obu stronach progu", a and b and c))
+        body += lines
+    body += [""]
+
+    ok, tab = degen_section(deg)
+    summary.append(("żaden degenerat nie bije crown3", ok))
+    body += ["## Degeneraty kontra crown3", "", "100 epizodów na D2, zwrot średni ze SEM.", ""] + tab + [""]
+
+    head = ["# Akceptacja rewizji środowiska (ziarna 7000+)", "",
+            f"Ziarna {seed0}+, niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, "
+            "wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.", "",
+            "## Podsumowanie", "", "| kryterium | wynik |", "|---|---|"]
+    head += [f"| {name} | {verdict(ok)} |" for name, ok in summary]
+    head += ["", f"Razem: {sum(ok for _, ok in summary)} z {len(summary)} kryteriów PASS.", ""]
+    return "\n".join(head + body)
+
+
+def main(argv=None):
+    ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
+    ap.add_argument("--workers", type=int, default=4)
+    ap.add_argument("--seed0", type=int, default=7000)
+    ap.add_argument("--episodes", type=int, default=100)
+    ap.add_argument("--crown-states", type=int, default=400)
+    ap.add_argument("--swish-seeds", type=int, default=300)
+    ap.add_argument("--out", default=str(OUT))
+    ap.add_argument("--report-only", action="store_true", help="złóż akceptacja.md z zapisanych json")
+    a = ap.parse_args(argv)
+    out = Path(a.out)
+    out.mkdir(parents=True, exist_ok=True)
+
+    def cached(name, compute):
+        path = out / name
+        if a.report_only or path.exists():
+            return json.loads(path.read_text())
+        data = compute()
+        path.write_text(json.dumps(data))
+        print("zapisano", path, flush=True)
+        return data
+
+    eps = cached("eps.json", lambda: run_episodes(a.episodes, a.seed0, a.workers))
+    crown = {rel: cached(f"forks_crown_{rel}.json",
+                         lambda rel=rel: strip(crown_forks(rel, 2, a.crown_states, a.seed0, a.workers)))
+             for rel in ("v0_4", "v0_5")}
+    swish = cached("forks_swish.json", lambda: {rel: strip(swish_forks(rel, 2, a.swish_seeds, a.seed0, a.workers))
+                                                for rel in ("v0_2", "v0_3", "v0_4", "v0_5")})
+    deg = cached("degen.json", lambda: {rel: degen(rel, 2, a.episodes, a.seed0, a.workers) for rel in ("v0_4", "v0_5")})
+    lines = []
+    for rel, r in deg.items():
+        for name, (m, s) in r.items():
+            lines.append(f"{rel} D2 {name:20s} zwrot {m:8.2f}±{s:.2f}")
+    (out / "degen.txt").write_text("\n".join(lines) + "\n")
+    report = build_report(dict(eps=eps, crown=crown, swish=swish, degen=deg), a.seed0)
+    (out / "akceptacja.md").write_text(report + "\n", encoding="utf-8")
+    print(report)
+
+
+if __name__ == "__main__":
+    main()

@@ -7,7 +7,7 @@ import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from rl.env import BasketballDodgerEnv  # noqa: E402
+from rl.env import BasketballDodgerEnv, episode_reward_parts  # noqa: E402
 
 
 def test_crowd_t0_przewija():
@@ -70,7 +70,7 @@ def test_wyniki_epizodu_licza_sie_od_startu_agenta():
     assert seconds == pytest.approx(5 * env.config.FRAME_SKIP * env.config.DT)
     assert info["crowd_base"]["stats"]["makes"] <= info["stats"]["makes"]
     _, info = env.reset(seed=7000)
-    assert info["crowd_base"] == dict(score=0, ticks=0, stats={})
+    assert info["crowd_base"] == dict(score=0, ticks=0, stats={}, reward_parts={})
 
 
 def test_crowd_p_zero_bez_przewijania():
@@ -86,3 +86,20 @@ def test_crowd_p_jeden_losuje_start_z_zakresu():
     _, info = env.reset(seed=7000)
     assert 50.0 <= info["crowd_t0"] <= 60.0
     assert env.game.ticks * env.config.DT >= info["crowd_t0"]
+
+
+def test_czesci_nagrody_licza_sie_od_startu_agenta():
+    env = BasketballDodgerEnv("v0_5", 2)
+    _, info = env.reset(seed=7000, options={"crowd_t0": 70})
+    assert info["crowd_base"]["reward_parts"] == env.game.reward_parts
+    total = 0.0
+    for _ in range(40):
+        _, r, terminated, truncated, info = env.step((0, 0))
+        total += r
+        if terminated or truncated:
+            break
+    parts = episode_reward_parts(info)
+    assert sum(parts.values()) == pytest.approx(total)
+    assert set(parts) == set(info["reward_parts"])
+    _, info = env.reset(seed=7000)
+    assert episode_reward_parts(info) == info["reward_parts"]

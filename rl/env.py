@@ -65,6 +65,12 @@ def load_release(release):
     return game
 
 
+def episode_reward_parts(info):
+    """Części nagrody epizodu od startu agenta: info["reward_parts"] bez składników z przewijania tłumu."""
+    base = info["crowd_base"]["reward_parts"]
+    return {k: v - base.get(k, 0.0) for k, v in info["reward_parts"].items()}
+
+
 class BasketballDodgerEnv(gym.Env):
     """Agent widzi wyłącznie Game.observation(), akcja to (ruch 0..8, przycisk 0/1)."""
 
@@ -73,7 +79,7 @@ class BasketballDodgerEnv(gym.Env):
     def __init__(self, release="v0_5", difficulty=2, crowd_p=0.0, crowd_range=(50.0, 90.0)):
         self.crowd_p, self.crowd_range = crowd_p, crowd_range
         self.crowd_t0 = 0.0
-        self.crowd_base = dict(score=0, ticks=0, stats={})
+        self.crowd_base = dict(score=0, ticks=0, stats={}, reward_parts={})
         self.release = release_name(release)
         self.game_module = load_release(self.release)
         self.config = sys.modules[f"basketball_dodger_{self.release}.config"]
@@ -103,7 +109,7 @@ class BasketballDodgerEnv(gym.Env):
         elif self.crowd_p > 0 and self.np_random.random() < self.crowd_p:
             t0 = float(self.np_random.uniform(*self.crowd_range))  # trening: losowy start z tłumu
         self.crowd_t0 = t0
-        self.crowd_base = dict(score=0, ticks=0, stats={})
+        self.crowd_base = dict(score=0, ticks=0, stats={}, reward_parts={})
         if t0 > 0:
             obs = self._rewind(t0)
         return self._obs(obs), self._info(self.game.info())
@@ -134,7 +140,8 @@ class BasketballDodgerEnv(gym.Env):
         g.invuln = cfg.INVULN_TIME
         g.ball, g.charging, g.charge = None, False, 0.0
         # stan gry po przewinięciu: info["crowd_base"] pozwala liczyć wyniki epizodu od startu agenta
-        self.crowd_base = dict(score=g.score, ticks=g.ticks, stats=dict(g.stats))
+        self.crowd_base = dict(score=g.score, ticks=g.ticks, stats=dict(g.stats),
+                               reward_parts=dict(g.reward_parts))
         return g.observation()
 
     def step(self, action):
@@ -149,5 +156,6 @@ class BasketballDodgerEnv(gym.Env):
     def _info(self, info):
         info["game_seed"] = self.game_seed
         info["crowd_t0"] = self.crowd_t0
-        info["crowd_base"] = dict(self.crowd_base, stats=dict(self.crowd_base["stats"]))
+        info["crowd_base"] = dict(self.crowd_base, stats=dict(self.crowd_base["stats"]),
+                                  reward_parts=dict(self.crowd_base["reward_parts"]))
         return info

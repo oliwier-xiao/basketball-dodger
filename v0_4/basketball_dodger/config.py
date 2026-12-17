@@ -52,16 +52,24 @@ ORB_BLOCK_WIDTH = 19.0   # odległość od linii rzutu, przy której rzut jest b
 ORB_SLOW_TIME = 0.7      # spowolnienie gracza po kontakcie w obronie
 ORB_STUN_TIME = 0.8      # ogłuszenie po trafionym rzucie w pobliżu
 
-# Korona
-CROWN_FIRST = 12.0       # s do pierwszej korony
-CROWN_EVERY = 16.0       # s do kolejnej po złapaniu
-CROWN_RETRY = 14.0       # s do kolejnej, gdy poprzednia zniknęła
-CROWN_LIFE = 7.0
-CROWN_MIN_DIST = 120.0
-KING_TIME = 6.0
+# Korona: narzędzie późnej gry. Złapana rzuca falę, potem na KING_TIME robi z gracza króla
+CROWN_FIRST = 8.0        # s do pierwszej korony
+CROWN_EVERY = 9.5        # s do kolejnej po złapaniu
+CROWN_RETRY = 9.0        # s do kolejnej, gdy poprzednia zniknęła
+CROWN_LIFE = 9.0         # s życia korony na planszy
+CROWN_MIN_DIST = 330.0   # korona co najmniej tak daleko od gracza
+CROWN_HOOP_DIST = 300.0  # i co najmniej tak daleko od obręczy (objazd po koronę kosztuje rzut)
+KING_TIME = 2.0          # s KING po fali
 KING_SPEEDUP = 1.15
 FLEE_SPEED = 70.0
 FLEE_FAST_SPEED = 110.0
+
+# Fala przy złapaniu korony: promień R = R_WAVE + WAVE_PER * max(0, n - WAVE_N0), najwyżej WAVE_CAP,
+# gdzie n to liczba mooków na planszy. Fala wyautowuje mooki w promieniu R, obrońców nie rusza.
+R_WAVE = 70.0
+WAVE_PER = 20.0          # px na każdego mooka ponad WAVE_N0
+WAVE_N0 = 2
+WAVE_CAP = 350.0
 
 # Poziomy trudności (te same we wszystkich wydaniach).
 # chasers: sufit mooków na starcie, rośnie o 1 co grow sekund do CEIL_MAX.
@@ -93,8 +101,8 @@ REWARDS = dict(
     hoop_expired=-0.1,
     airball=-0.05,
     blocked=-0.1,
-    crown=0.3,
-    out=0.3,              # mook wyrzucony w trybie KING
+    crown=0.0,            # za sam pickup korony nic
+    out=0.2,              # mook wyautowany falą albo w KING
     per_tick=0.0,         # bez kary za czas: presję daje rosnący tłum
     shaping=0.5,          # współczynnik shapingu: zbliżanie do obręczy
 )

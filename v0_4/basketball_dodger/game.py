@@ -107,6 +107,7 @@ class Game:
         self.orbiters = []
         self.crown = None
         self.crown_timer = C.CROWN_FIRST
+        self.last_catch_tick = -1   # tick ostatniego złapania korony, -1 gdy jeszcze nie było
         self.king = 0.0
         self.score = 0
         self.ticks = 0
@@ -372,25 +373,62 @@ class Game:
             return True
         return False
 
+    def wave_r(self):
+        """Promień fali: R_WAVE + WAVE_PER na każdego mooka ponad WAVE_N0, najwyżej WAVE_CAP."""
+        extra = C.WAVE_PER * max(0, len(self.chasers) - C.WAVE_N0)
+        return min(C.WAVE_CAP, C.R_WAVE + extra)
+
+    def wave_hit(self):
+        """Mooki, które fala wyautowałaby teraz (w promieniu wave_r od gracza)."""
+        r = self.wave_r()
+        return [e for e in self.chasers if dist(e.x, e.y, self.px, self.py) < r]
+
+    def _crown_point(self):
+        """Pozycja korony: co najmniej CROWN_MIN_DIST od gracza i CROWN_HOOP_DIST od obręczy.
+
+        Do 60 losowań. Gdy żadne nie spełnia warunku odległości od obręczy, bierzemy ostatnie
+        losowanie. Zostawiamy to zachowanie celowo: na nim policzono wyniki, a inny fallback
+        zmieniłby strumień losowań i wszystkie epizody.
+        """
+        for _ in range(60):
+            x, y = self._random_point(self.px, self.py, C.CROWN_MIN_DIST, margin=50)
+            if self.hoop is None or dist(x, y, self.hoop.x, self.hoop.y) >= C.CROWN_HOOP_DIST:
+                break
+        return x, y
+
     def _update_crown(self):
         if self.crown is None:
             self.crown_timer -= C.DT
             if self.crown_timer <= 0:
-                x, y = self._random_point(self.px, self.py, C.CROWN_MIN_DIST, margin=50)
+                x, y = self._crown_point()
                 self.crown = Crown(x, y)
                 self.events.append(("crown", x, y, None))
             return
         self.crown.time -= C.DT
         if dist(self.crown.x, self.crown.y, self.px, self.py) < C.R_PLAYER + 14:
-            self.king = C.KING_TIME
-            self._add("crown", C.REWARDS["crown"])
-            self.stats["crowns"] += 1
-            self.events.append(("king", self.px, self.py, None))
-            self.crown = None
-            self.crown_timer = C.CROWN_EVERY
+            self._catch_crown()
         elif self.crown.time <= 0:
             self.crown = None
             self.crown_timer = C.CROWN_RETRY
+
+    def _catch_crown(self):
+        """Złapana korona: fala wyautowuje mooki w promieniu (obrońców nie rusza), potem KING."""
+        self.king = C.KING_TIME
+        self._add("crown", C.REWARDS["crown"])
+        self.stats["crowns"] += 1
+        self.last_catch_tick = self.ticks
+        radius = self.wave_r()
+        hit = self.wave_hit()
+        for e in hit:
+            self._add("out", C.REWARDS["out"])
+            self.stats["outs"] += 1
+            self.stats["outs_wave"] += 1
+            self.events.append(("out", e.x, e.y, None))
+        self.chasers = [e for e in self.chasers if e not in hit]
+        self.events.append(("wave", self.px, self.py, radius))
+        self.events.append(("king", self.px, self.py, None))
+        self.crown = None
+        self.crown_timer = C.CROWN_EVERY
 
     def _hit_player(self, enemy, dx, dy, d):
         """Kontakt, który zabiera serce; wroga odrzuca od gracza."""
@@ -414,6 +452,9 @@ class Game:
                 if d < C.R_PLAYER + C.R_ENEMY + 4:
                     self._add("out", C.REWARDS["out"])
                     self.stats["outs"] += 1
+                    self.stats["outs_king"] += 1
+                    if e.born > self.last_catch_tick >= 0:
+                        self.stats["outs_new"] += 1   # mook zespawnowany po złapaniu korony
                     self.events.append(("out", e.x, e.y, None))
                     continue
                 alive.append(e)

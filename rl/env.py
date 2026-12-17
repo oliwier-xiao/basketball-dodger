@@ -11,6 +11,10 @@ Gra bez ziarna losuje stan z entropii systemu, więc wrapper zawsze przekazuje j
 reset(seed=s) przekazuje grze dokładnie s, więc epizod jest taki sam jak
 Game(difficulty).reset(s) w evaluate.py wydania. reset() bez ziarna losuje ziarno gry
 z self.np_random, które Gymnasium ustawia przy pierwszym reset(seed=...).
+
+Start z tłumu: reset(options={"crowd_t0": 70}) przewija grę botem plan do 70 s, żeby agent
+zaczął w środku narośniętego tłumu. Z crowd_p > 0 każdy epizod bez opcji startuje tak z tym
+prawdopodobieństwem, a t0 jest losowe z crowd_range. Przy crowd_p = 0 wrapper działa jak dawniej.
 """
 import importlib
 import importlib.util
@@ -66,7 +70,9 @@ class BasketballDodgerEnv(gym.Env):
 
     metadata = {"render_modes": []}
 
-    def __init__(self, release="v0_5", difficulty=2):
+    def __init__(self, release="v0_5", difficulty=2, crowd_p=0.0, crowd_range=(50.0, 90.0)):
+        self.crowd_p, self.crowd_range = crowd_p, crowd_range
+        self.crowd_t0 = 0.0
         self.release = release_name(release)
         self.game_module = load_release(self.release)
         self.config = sys.modules[f"basketball_dodger_{self.release}.config"]
@@ -90,7 +96,40 @@ class BasketballDodgerEnv(gym.Env):
         else:
             self.game_seed = int(self.np_random.integers(0, GAME_SEED_MAX))
         obs = self.game.reset(self.game_seed)
+        t0 = 0.0
+        if options and options.get("crowd_t0"):
+            t0 = float(options["crowd_t0"])  # ewaluacja: stałe t0
+        elif self.crowd_p > 0 and self.np_random.random() < self.crowd_p:
+            t0 = float(self.np_random.uniform(*self.crowd_range))  # trening: losowy start z tłumu
+        self.crowd_t0 = t0
+        if t0 > 0:
+            obs = self._rewind(t0)
         return self._obs(obs), self._info(self.game.info())
+
+    def _rewind(self, t0):
+        """Przewija grę botem plan bez korony do t0 s. Nagrody z przewijania nie trafiają do agenta.
+
+        Serca wracają do pełnych po każdym kroku, więc bot nie ginie, a agent startuje z 3 sercami
+        i pełną nietykalnością (INVULN_TIME). Piłka w locie i ładowany rzut są kasowane. Gdy epizod
+        bota kończy się przed t0 (limit 120 s), zgłasza ValueError.
+        """
+        g, cfg = self.game, self.config
+        agents = importlib.import_module(f"basketball_dodger_{self.release}.baselines").AGENTS
+        if "plan" not in agents:
+            raise ValueError(f"wydanie {self.release} nie ma agenta plan, start z tłumu jest niedostępny")
+        bot = agents["plan"](self.game_seed)
+        if hasattr(bot, "use_crown"):
+            bot.use_crown = False  # tłum ma narastać, więc bot nie łapie korony
+        while g.ticks * cfg.DT < t0:
+            _, _, terminated, truncated, _ = g.step(bot.act(g))
+            if terminated or truncated:
+                raise ValueError(f"crowd_t0={t0:g} s jest za duże: bot kończy epizod w {g.ticks * cfg.DT:g} s "
+                                 f"(limit {cfg.MAX_STEPS * cfg.FRAME_SKIP * cfg.DT:g} s)")
+            g.hearts = cfg.HEARTS
+        g.hearts = cfg.HEARTS
+        g.invuln = cfg.INVULN_TIME
+        g.ball, g.charging, g.charge = None, False, 0.0
+        return g.observation()
 
     def step(self, action):
         if self.game_seed is None:
@@ -103,4 +142,5 @@ class BasketballDodgerEnv(gym.Env):
 
     def _info(self, info):
         info["game_seed"] = self.game_seed
+        info["crowd_t0"] = self.crowd_t0
         return info

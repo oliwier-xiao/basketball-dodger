@@ -8,7 +8,7 @@ Wyniki eksperymentów jako pliki CSV z pojedynczymi epizodami i krzywymi uczenia
 |---|---|
 | `baseline_v0_5.csv`, `.md` | agenci bazowi v0.5 (random, evader, heuristic, plan, crown3) na D1, D2, D3, 30 epizodów, ziarna 5000 do 5029 |
 | `baseline_v0_5_val.csv`, `.md` | ci sami agenci na ziarnach walidacyjnych 9000 do 9019, 20 epizodów |
-| `rewizja_2026-12-17/` | akceptacja rewizji na ziarnach 7000+: `akceptacja.md` (tabela PASS/FAIL), `eps.json`, `forks_crown_v0_4.json`, `forks_crown_v0_5.json`, `forks_swish.json`, `forks_swish_1000.json` (pomiar uzupełniający swisha na 1000 ziarnach), `degen.json`, `degen.txt` |
+| `rewizja_2026-12-17/` | akceptacja rewizji na ziarnach 7000+: `akceptacja.md` (tabela PASS/FAIL), `eps.json`, `forks_crown_v0_4.json`, `forks_crown_v0_5.json`, `forks_swish.json`, `forks_swish_1000.json` (pomiar uzupełniający swisha na 1000 ziarnach), `degen.json`, `degen.txt`, `polityka_podglad.md` (polityka pod podgląd przed i po regule obręczy v0.5) |
 
 Odtwarzanie, z katalogu głównego repozytorium:
 

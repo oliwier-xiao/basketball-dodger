@@ -17,4 +17,4 @@ Mediana przeżycia [s] (plan / swish / tap): D1 przed 91.5 / 83.7 / 67.1, po 102
 
 Wynik po regule: polityka obozowania pod podglądem przestała bić `plan` (różnica w granicach 1,2 SEM na każdym poziomie), a jej mediany przeżycia spadły poniżej `plan`. Wartości „przed” liczone na kodzie v0.5 sprzed reguły (archiwalny pol_epi_base.json), „po” na kodzie z reguły; liczby „po” powtórzone dwukrotnie na tym samym kodzie dały identyczny plik.
 
-Forki w przerwie po regule (stan po trafieniu `plan`, D2, ziarna 7000 do 7399, horyzont 8 s, N = 4965): swish − tap +0.31±0.03, swish − plan -0.42±0.03. Wszystkie forki mają 0 do 1 mooków w 110 px od następnej obręczy (4950 z 4965), bo reguła odsuwa podgląd od gracza, a tym samym od gromady.
+Forki w przerwie po regule (stan po trafieniu `plan`, D2, ziarna 7000 do 7399, horyzont 8 s, N = 4965): swish − tap +0.31±0.03, swish − plan -0.42±0.03. Wszystkie forki mają 0 do 1 mooków w 110 px od następnej obręczy (4950 z 4965).

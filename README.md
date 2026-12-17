@@ -67,7 +67,7 @@ basketball-dodger/
 └── README.md
 ```
 
-Opis narzędzi pomiaru jest w [analysis/README.md](analysis/README.md), opis wyników w [results/README.md](results/README.md). Rewizję środowiska sprawdza `python -m analysis.acceptance`, jej wynik to [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md) (7 z 11 kryteriów PASS na ziarnach 7000+, forki korony na 11000+; po zmianie fallbacku korony, który wybiera najlepszego z 60 kandydatów, gdy żaden nie spełnia obu warunków odległości).
+Opis narzędzi pomiaru jest w [analysis/README.md](analysis/README.md), opis wyników w [results/README.md](results/README.md). Rewizję środowiska sprawdza `python -m analysis.acceptance`, jej wynik to [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md) (7 z 11 kryteriów PASS na ziarnach 7000+, forki korony na 11000+; po zmianie fallbacku korony, który wybiera najlepszego z 60 kandydatów, gdy żaden nie spełnia obu warunków odległości, i po regule obręczy w v0.5, która odsuwa podgląd od gracza; v0.1 do v0.4 bez zmian). Wynik polityki pod podgląd przed i po regule: [polityka_podglad.md](results/rewizja_2026-12-17/polityka_podglad.md).
 
 Raport kompiluje się poleceniem `make` w katalogu `Raport/` (wymaga `latexmk` i polskich pakietów TeX Live).
 

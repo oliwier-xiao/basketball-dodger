@@ -137,7 +137,8 @@ treningu) potrzeba, żeby osiągnął dobry wynik.
 
 Opis dotyczy wydania v0.5, które zawiera wszystkie mechaniki. Wydania
 wcześniejsze są jego podzbiorami, a tabele pokazują, od którego wydania
-występuje dana składowa.
+występuje dana składowa. Wartości liczbowe pochodzą z pliku \kod{config.py}
+wydania, w którym leżą wszystkie liczby balansu i nagrody.
 
 \subsection{Agent i środowisko}
 
@@ -166,38 +167,54 @@ zawsze przekazuje jej ziarno.
 \subsection{Stan lub obserwacja}
 
 Agent nie widzi pełnego stanu, więc środowisko jest częściowo obserwowalne.
-Dostaje wektor 39 liczb o stałej długości z przedziału $[-1, 1]$. Wrapper
-deklaruje go jako \kod{Box(-1, 1, (39,), float32)}, a test w
+Dostaje wektor 42 liczb o stałej długości z przedziału $[-1, 1]$. Wrapper
+deklaruje go jako \kod{Box(-1, 1, (42,), float32)}, a test w
 \kod{rl/tests/test\_env.py} sprawdza, że obserwacje agenta losowego
 i heurystycznego mieszczą się w tych granicach we wszystkich wydaniach i na
 wszystkich poziomach trudności.
 Pozycje innych obiektów są względne wobec gracza i podzielone przez wymiary
-areny, a brakujący obiekt zastępują wartości $(0, 0, 1)$. Pominięte są między
-innymi czwarty i dalsi przeciwnicy oraz informacja, czy przeciwnik jest szybki.
-W pierwszej wersji traktuję obserwację jak stan.
+areny, a brakujący obiekt zastępują wartości $(0, 0, 1)$. Agent widzi trzech
+najbliższych przeciwników i obrońców kosza, a o reszcie tłumu informuje go
+jedna liczba, czyli odsetek zapełnienia (\kod{chasers\_frac}). Nie widzi też,
+czy przeciwnik jest szybki. Obserwację traktuję jak stan, bo obserwacja
+zawiera czasy, serię i ładunek, czyli to, co z historii jest potrzebne do
+decyzji.
+
+Każde wydanie dopisuje swoje cechy na końcu poprzedniego układu, a
+obserwacja v0.4 jest prefiksem obserwacji v0.5. Dzięki temu obserwację
+starszego wydania da się dopełnić zerami do układu nowszego, co jest potrzebne
+przy uczeniu z curriculum.
 
 \begin{table}[htb]
 \centering
 \tabfont
-\begin{tabular}{@{}L{0.20\textwidth}L{0.55\textwidth}rr@{}}
+\begin{tabular}{@{}L{0.17\textwidth}L{0.46\textwidth}rrr@{}}
 \toprule
-Grupa & Składowe & Liczba & Od \\
+Grupa & Składowe & Liczba & Indeksy & Od \\
 \midrule
-Gracz & pozycja $x, y$ w $[-1, 1]$, serca$/3$, znacznik nietykalności & 4 & v0.1 \\
-Obręcz & wektor do obręczy, pozostały czas obręczy & 3 & v0.1 \\
-Rzut & odnowienie rzutu, zapas zasięgu, zaawansowanie lotu piłki & 3 & v0.1 \\
-Przeciwnicy & trzej najbliżsi goniący: $dx, dy$ i odległość & 9 & v0.1 \\
-Ładunek & poziom naładowania rzutu & 1 & v0.2 \\
+Gracz & pozycja $x, y$ w $[-1, 1]$, serca$/3$, znacznik nietykalności
+        & 4 & 0--2, 17 & v0.1 \\
+Obręcz & wektor do obręczy, pozostały czas obręczy & 3 & 3--5 & v0.1 \\
+Rzut & odnowienie rzutu, zapas zasięgu, zaawansowanie lotu piłki
+       & 3 & 6, 7, 18 & v0.1 \\
+Przeciwnicy & trzej najbliżsi goniący: $dx, dy$ i odległość & 9 & 8--16 & v0.1 \\
+Ładunek & poziom naładowania rzutu & 1 & 19 & v0.2 \\
 Obrońcy kosza & obecność obręczy, czas przerwy, blokada linii rzutu,
                 spowolnienie gracza, dwaj obrońcy: $dx, dy$, odległość
-                & 10 & v0.3 \\
-Korona & obecność, wektor do korony, pozostały czas, czas trybu KING & 5 & v0.4 \\
-Plan trasy & wektor do następnej obręczy, seria, okno serii & 4 & v0.5 \\
+                & 10 & 20--29 & v0.3 \\
+Korona & obecność, wektor do korony, pozostały czas korony, czas trybu KING
+         & 5 & 30--34 & v0.4 \\
+Presja i fala & liczba mooków$/15$, liczba mooków w zasięgu fali$/10$, czas do
+                następnej korony & 3 & 35--37 & v0.4 \\
+Plan trasy & wektor do następnej obręczy, seria, okno serii & 4 & 38--41 & v0.5 \\
 \midrule
-Razem & & 39 & \\
+Razem & & 42 & & \\
 \bottomrule
 \end{tabular}
-\caption{Obserwacja agenta. Lista wszystkich cech jest w README wydania v0.5.}
+\caption{Obserwacja agenta w wydaniu v0.5. Liczby w grupach sumują się do 19
+(v0.1), 20 (v0.2), 30 (v0.3), 38 (v0.4) i 42 cech (v0.5). Lista wszystkich
+cech jest w README wydania v0.5.}
+\label{tab:obs}
 \end{table}
 
 \subsection{Akcje}
@@ -213,24 +230,35 @@ Składowa & Opis \\
 \midrule
 Ruch (0--8) & 0: stój, 1--8: osiem kierunków. Prędkość 110 px/s, ściana
               zatrzymuje gracza. \\
-Przycisk (0/1) & v0.1: 1 oznacza natychmiastowy rzut. Od v0.2: trzymanie 1
-                 ładuje rzut (zasięg rośnie od 80 do 230 px w 1 s), przejście
-                 z 1 na 0 rzuca. \\
+Przycisk (0/1) & v0.1: 1 oznacza natychmiastowy rzut z zasięgiem 80 px.
+                 Od v0.2: trzymanie 1 ładuje rzut (zasięg rośnie od 80 do
+                 230 px w 1 s), a przejście z 1 na 0 rzuca. W czasie ładowania
+                 gracz idzie z prędkością 75\% normalnej. \\
+Swish (od v0.2) & Ładowany rzut za 3 pkt, puszczony z zapasem zasięgu
+                  $\text{zasięg} - d$ od 0 do 25 px ($d$ to odległość do
+                  obręczy). Jeśli w poprzednim kroku agenta gracz szedł, okno ma
+                  15 px, więc przed rzutem opłaca się stanąć. \\
+Rim out (od v0.2) & Zapas zasięgu powyżej 60 px (przeładowanie) obija obręcz
+                    i kończy się pudłem. \\
 \bottomrule
 \end{tabular}
-\caption{Akcje agenta.}
+\caption{Akcje agenta i ich skutki.}
+\label{tab:akcje}
 \end{table}
 
 Akcja spoza tego zbioru kończy się wyjątkiem \kod{ValueError}. Rzut poza
-zasięgiem jest dozwolony i kończy się niecelną piłką.
+zasięgiem jest dozwolony i kończy się niecelną piłką. Spowolnienie podczas
+ładowania sprawia, że swish ma koszt: każda sekunda ładowania to sekunda
+wolniejszej ucieczki.
 
 \subsection{Funkcja nagrody}
 
 Nagroda z kroku agenta to suma nagród z czterech ticków. W każdym ticku
-dochodzą: nagrody ze zdarzeń z tabeli poniżej, kara za czas $-\dec{0}{001}$
-oraz mały składnik kształtujący $\dec{0}{5}\,(d_{\tau-1} - d_\tau)/D$, gdzie $d$
-to odległość gracza od obręczy, a $D \approx 755$ px to przekątna areny. Dzięki
-niemu zbliżanie się do obręczy jest lekko nagradzane.
+dochodzą nagrody ze zdarzeń z tabeli~\ref{tab:nagroda} oraz mały składnik
+kształtujący $\dec{0}{5}\,(d_{\tau-1} - d_\tau)/D$, gdzie $d$ to odległość
+gracza od obręczy, a $D \approx 755$ px to przekątna areny. Dzięki niemu
+zbliżanie się do obręczy jest lekko nagradzane. Kary za sam upływ czasu nie ma
+(\kod{per\_tick} wynosi 0).
 
 \begin{table}[htb]
 \centering
@@ -241,27 +269,39 @@ Składnik & Wartość & Kiedy & Od \\
 \midrule
 \kod{make\_2} & $+1 \cdot m$ & trafienie z odległości $\le 80$ px & v0.1 \\
 \kod{make\_3} & $+\dec{1}{5} \cdot m$ & trafienie z odległości $> 80$ px & v0.2 \\
-\kod{bonk} & $+\dec{0}{2}$ & każdy przeciwnik odepchnięty trafionym rzutem & v0.1 \\
+\kod{swish} & $+\dec{0}{3}$ & swish, czyli ładowany rzut z zapasem zasięgu 0--25 px (po ruchu 0--15 px) & v0.2 \\
+\kod{bonk} & $+\dec{0}{2}$ & najbliższy mook w promieniu 110 px zbity swishem (zwykły kosz nikogo nie zbija) & v0.2 \\
+\kod{rim\_out} & $-\dec{0}{05}$ & przeładowany rzut obija obręcz & v0.2 \\
 \kod{heart\_lost} & $-1$ & utrata serca & v0.1 \\
-\kod{hoop\_expired} & $-\dec{0}{5}$ & obręcz wygasła bez trafienia & v0.1 \\
+\kod{hoop\_expired} & $-\dec{0}{1}$ & obręcz wygasła bez trafienia & v0.1 \\
 \kod{airball} & $-\dec{0}{05}$ & rzut poza zasięgiem & v0.1 \\
 \kod{blocked} & $-\dec{0}{1}$ & obrońca zablokował piłkę & v0.3 \\
-\kod{crown} & $+\dec{0}{3}$ & złapana korona & v0.4 \\
-\kod{out} & $+\dec{0}{3}$ & przeciwnik wyrzucony w trybie KING & v0.4 \\
+\kod{crown} & $0$ & złapana korona (sam pickup nic nie daje) & v0.4 \\
+\kod{out} & $+\dec{0}{2}$ & mook wyrzucony falą korony albo w trybie KING & v0.4 \\
+\kod{per\_tick} & $0$ & upływ czasu & v0.1 \\
 \bottomrule
 \end{tabular}
 \caption{Składniki nagrody. Mnożnik serii $m = \min(2,\ 1 + \dec{0}{25}(k-1))$,
 gdzie $k$ to długość serii (od v0.5, wcześniej $m = 1$).}
+\label{tab:nagroda}
 \end{table}
 
 Trafienie za 2 punkty ma wartość 1 i jest punktem odniesienia. Utrata serca
 kosztuje tyle samo, a przy tym skraca epizod, więc faktyczna kara jest większa.
-Niecelny rzut i upływ czasu mają małe kary, żeby agent nie rzucał bez sensu
-i nie zwlekał. Składnik kształtujący jest mały: zbliżenie się do obręczy
-o 400 px daje około \dec{0}{26}, czyli dużo mniej niż trafienie. Zachowania,
-które będę sprawdzał pod kątem nadużywania nagrody, to zbieranie samych koron
-i bierne przeżywanie bez rzucania. Środowisko zapisuje sumę każdego składnika
-osobno (\kod{info["reward\_parts"]}), więc da się to wykryć w logach.
+Niecelny rzut i rim out mają małe kary, żeby agent nie rzucał bez sensu.
+Wygaśnięcie obręczy kosztuje $-\dec{0}{1}$. Przed rewizją środowiska kara
+wynosiła $-\dec{0}{5}$ (podrozdział~\ref{sec:strojenie}).
+Składnik kształtujący jest mały: zbliżenie się do obręczy o 400 px daje około
+\dec{0}{26}, czyli dużo mniej niż trafienie. Za samo złapanie korony nagroda
+wynosi 0. Agent dostaje punkty dopiero za mooki, które korona wyrzuci, więc
+koronę opłaca się brać wtedy, gdy jest co wymiatać.
+
+Zachowania, które będę sprawdzał pod kątem nadużywania nagrody, to zbieranie
+samych koron, rzucanie samych swishy z pominięciem ucieczki i bierne
+przeżywanie bez rzucania. Środowisko zapisuje sumę każdego składnika osobno
+(\kod{info["reward\_parts"]}), więc da się to wykryć w logach. Polityki
+skrajne (tylko korony, tylko kosze, zawsze łap koronę od razu) policzyłem
+dla wydań v0.4 i v0.5 i żadna nie bije agenta \kod{crown3} (podrozdział~\ref{sec:akceptacja}).
 
 \subsection{Warunki zakończenia epizodu}
 
@@ -273,23 +313,63 @@ osobno (\kod{info["reward\_parts"]}), więc da się to wykryć w logach.
           \kod{terminated}.
 \end{itemize}
 
+\subsection{Poziomy trudności}
+
+Trzy poziomy trudności D1--D3 są wspólne dla wszystkich wydań. Poziom
+trudności to punkt startowy (ile przeciwników i jak często się pojawiają)
+oraz tempo narastania presji. Sufit liczby mooków rośnie z czasem według wzoru
+$\min\bigl(25,\ c + \lfloor t / g \rfloor\bigr)$, gdzie $c$ to wartość
+startowa (\kod{chasers}), a $g$ to okres wzrostu (\kod{grow}). Odstęp między
+pojawieniami się mooków maleje liniowo od $s$ (\kod{spawn\_every}) do
+$\mathit{ramp}_{\min} \cdot s$ w czasie $\mathit{ramp}_t$ i dalej się nie
+zmienia. Tabela~\ref{tab:trudnosc} podaje wszystkie parametry.
+
+\begin{table}[htb]
+\centering
+\tabfont
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}lrrrrrrrr@{}}
+\toprule
+Poziom & chasers & spawn\_every & fast\_share & grow & ramp\_min & ramp\_t
+ & hoop\_time & obrońcy \\
+\midrule
+D1 & 4 & \dec{8}{0} & 0 & 15 & \dec{0}{6} & 90 & 7 & 1 \\
+D2 & 6 & \dec{5}{5} & 0 & 15 & \dec{0}{5} & 90 & 6 & 1 \\
+D3 & 7 & \dec{4}{5} & \dec{0}{10} & 8 & \dec{0}{3} & 60 & 5 & 2 \\
+\bottomrule
+\end{tabular}
+\caption{Poziomy trudności (\kod{config.DIFFICULTIES}). Czasy w sekundach. Obrońcy
+kosza występują od v0.3, pozostałe parametry we wszystkich wydaniach.}
+\label{tab:trudnosc}
+\end{table}
+
+Przykład dla D2: sufit wynosi 6 do 15. sekundy, 7 od 15. sekundy i 14 po 120 s,
+a odstęp spawnu spada z \dec{5}{5} s do \dec{2}{75} s po 90 s (poziom D3 po 120 s
+dopuszcza już 22 mooki). Żaden parametr na D3 nie jest łagodniejszy niż na D2
+ani na D2 niż na D1. Zasada addytywności wyklucza też osobne, łagodniejsze poziomy dla wybranych
+wydań. Próbę z łagodniejszym D2 odrzuciłem (podrozdział~\ref{sec:strojenie}).
+
 \subsection{Założenia i ograniczenia środowiska}
 
 \begin{itemize}
     \item Arena ma stały rozmiar i nie ma przeszkód. Czas jest dyskretny
           (tick $1/60$ s, krok agenta 4 ticki).
-    \item Jednocześnie istnieje najwyżej jedna obręcz i jedna piłka w locie.
+    \item Jednocześnie istnieje najwyżej jedna obręcz, jedna piłka w locie
+          i jedna korona.
     \item Przeciwnicy gonią gracza po linii prostej, bez omijania przeszkód.
-    \item Trzy poziomy trudności D1--D3 różnią się liczbą przeciwników, tempem
-          ich pojawiania się i czasem obręczy. Wyniki będę podawał osobno dla
-          każdego poziomu.
+    \item Wyniki podaję osobno dla każdego poziomu trudności.
     \item Z oryginalnej gry nie ma kart, bossów, wydarzeń areny ani postępu
           między biegami.
+    \item Wszystkie wydania są addytywne: wydanie N+1 to wydanie N plus jego
+          mechanika. Część wspólna (nagroda, presja, trudność) ma identyczny
+          kod i wartości w każdym z nich.
 \end{itemize}
 
-Po pierwszych testach mogę zmienić współczynnik kształtowania, kary za czas,
-wartość korony, normalizację obserwacji i długość pominięcia klatek. Każdą
-zmianę opiszę w raporcie razem z powodem.
+Wartości nagrody, wymiary obserwacji i parametry tłumu zmieniałem jeszcze
+przed treningami końcowymi. Przebieg i powody zmian opisuje
+podrozdział~\ref{sec:strojenie}, a tabele w tym rozdziale pokazują stan po
+tych zmianach.
 
 \section{Implementacja}
 

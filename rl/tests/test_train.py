@@ -75,3 +75,10 @@ def test_frame_stack_trenuje_i_ocenia(tmp_path):
            "--episodes", "1", "--difficulties", "2", "--csv", str(tmp_path / "e.csv")]
     subprocess.run(cmd, cwd=ROOT, check=True, capture_output=True, text=True)
     assert len(read_csv(tmp_path / "e.csv")) == 1
+
+
+def test_statystyki_gry_przy_tlumie_licza_sie_od_startu_agenta(tmp_path):
+    main([*SHORT, "--eval-every", "0", "--crowd-p", "1.0", "--out", str(tmp_path)])
+    curve = read_csv(tmp_path / "ppo_v0_5_d2_s3" / "curve.csv")
+    seconds = [float(r["seconds"]) for r in curve if r["seconds"]]
+    assert all(0 < s < 50 for s in seconds)  # t0 to 50 do 90 s, więc nie wchodzi do czasu epizodu

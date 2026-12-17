@@ -51,15 +51,20 @@ DEFAULTS = dict(
 
 
 class GameStatsCallback(BaseCallback):
-    """Przy końcu epizodu loguje punkty, trafienia i utracone serca gry."""
+    """Przy końcu epizodu loguje punkty, trafienia i utracone serca gry.
+
+    Liczy od startu agenta: stan po przewinięciu tłumu (info["crowd_base"]) jest odjęty,
+    więc przy --crowd-p wartości są porównywalne z treningiem od zera.
+    """
 
     def _on_step(self):
         for done, info in zip(self.locals["dones"], self.locals["infos"]):
             if done:
-                self.logger.record_mean("game/score", info["score"])
-                self.logger.record_mean("game/makes", info["stats"]["makes"])
-                self.logger.record_mean("game/hearts_lost", info["stats"]["hearts_lost"])
-                self.logger.record_mean("game/seconds", info["ticks"] / 60)
+                base = info["crowd_base"]
+                self.logger.record_mean("game/score", info["score"] - base["score"])
+                for key in ("makes", "hearts_lost"):
+                    self.logger.record_mean(f"game/{key}", info["stats"][key] - base["stats"].get(key, 0))
+                self.logger.record_mean("game/seconds", (info["ticks"] - base["ticks"]) / 60)
         return True
 
 

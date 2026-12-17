@@ -38,9 +38,39 @@ def test_crowd_t0_za_dlugi():
         env.reset(seed=7000, options={"crowd_t0": 200})
 
 
-def test_crowd_bez_agenta_plan():
-    with pytest.raises(ValueError, match="plan"):
-        BasketballDodgerEnv("v0_3", 2).reset(seed=7000, options={"crowd_t0": 60})
+@pytest.mark.parametrize("release", ["v0_1", "v0_2", "v0_3"])
+def test_crowd_bez_bota_bez_korony(release):
+    with pytest.raises(ValueError, match="bez korony"):
+        BasketballDodgerEnv(release, 2).reset(seed=7000, options={"crowd_t0": 60})
+
+
+def test_crowd_v0_4_przewija_heurystyka_bez_korony():
+    env = BasketballDodgerEnv("v0_4", 2)
+    _, info = env.reset(seed=7000, options={"crowd_t0": 60})
+    g = env.game
+    assert g.ticks * env.config.DT >= 60 and g.hearts == 3 and not (g.terminated or g.truncated)
+    assert info["crowd_t0"] == 60 and info["crowd_base"]["ticks"] == g.ticks
+
+
+def test_crowd_t0_zero_wymusza_start_od_zera():
+    env = BasketballDodgerEnv("v0_5", 2, crowd_p=1.0)
+    _, info = env.reset(seed=7000, options={"crowd_t0": 0})
+    assert env.game.ticks == 0 and info["crowd_t0"] == 0.0
+
+
+def test_wyniki_epizodu_licza_sie_od_startu_agenta():
+    """Callback treningu odejmuje info["crowd_base"], więc czas i wyniki nie zawierają przewijania."""
+    env = BasketballDodgerEnv("v0_5", 2)
+    _, info = env.reset(seed=7000, options={"crowd_t0": 70})
+    base = info["crowd_base"]
+    assert base["ticks"] >= 70 * 60 and set(base["stats"]) == set(env.game.stats)
+    for _ in range(5):
+        _, _, _, _, info = env.step((0, 0))
+    seconds = (info["ticks"] - info["crowd_base"]["ticks"]) * env.config.DT
+    assert seconds == pytest.approx(5 * env.config.FRAME_SKIP * env.config.DT)
+    assert info["crowd_base"]["stats"]["makes"] <= info["stats"]["makes"]
+    _, info = env.reset(seed=7000)
+    assert info["crowd_base"] == dict(score=0, ticks=0, stats={})
 
 
 def test_crowd_p_zero_bez_przewijania():

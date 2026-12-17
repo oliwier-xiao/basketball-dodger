@@ -18,7 +18,7 @@ Wydania mają pakiet o tej samej nazwie `basketball_dodger`, więc wrapper ładu
 
 ### Start z tłumu
 
-Tłum mooków narasta z czasem, więc agent uczony od zera rzadko widzi późną grę. `reset(options={"crowd_t0": 70})` przewija grę botem `plan` (bez łapania korony) do 70 s, uzupełnia serca do 3, nadaje 1,2 s nietykalności i kasuje piłkę oraz ładowany rzut. Nagrody z przewijania nie trafiają do agenta, a `info["crowd_t0"]` mówi, od kiedy liczy się zwrot. Z `crowd_p > 0` każdy epizod bez opcji startuje tak z tym prawdopodobieństwem, a t0 jest losowe z `crowd_range`. Przy `crowd_p = 0` wrapper nic nie przewija i epizod jest taki sam jak dawniej. Opcja działa na wydaniach z agentem `plan` (v0.5). Gdy bot kończy epizod przed t0 (limit 120 s), `reset` zgłasza `ValueError`.
+Tłum mooków narasta z czasem, więc agent uczony od zera rzadko widzi późną grę. `reset(options={"crowd_t0": 70})` przewija grę botem bez łapania korony (`plan` w v0.5, `heuristic` z `use_crown=False` w v0.4) do 70 s, uzupełnia serca do 3, nadaje 1,2 s nietykalności i kasuje piłkę oraz ładowany rzut. Nagrody z przewijania nie trafiają do agenta, a `info["crowd_t0"]` mówi, od kiedy liczy się zwrot. Z `crowd_p > 0` każdy epizod bez opcji startuje tak z tym prawdopodobieństwem, a t0 jest losowe z `crowd_range`. Przy `crowd_p = 0` wrapper nic nie przewija i epizod jest taki sam jak dawniej. `info["crowd_base"]` to wynik, czas i statystyki gry zaraz po przewinięciu (zera bez startu z tłumu), a `GameStatsCallback` je odejmuje, więc `curve.csv` liczy epizod od startu agenta jak przy treningu od zera. Wydania v0.1 do v0.3 nie mają takiego bota i `reset` zgłasza `ValueError`. Serca są uzupełniane po każdym kroku, więc osiągalne jest tylko ucięcie epizodu: gdy kończy się przed t0 (limit 120 s), `reset` też zgłasza `ValueError`. `crowd_t0: 0` wymusza start od zera nawet przy `crowd_p > 0`.
 
 ```python
 env = BasketballDodgerEnv("v0_5", 2)
@@ -106,7 +106,7 @@ python -m rl.tune --grid gamma=0.99,0.995 ent_coef=0,0.01 --tag przyklad --steps
 python -m pytest rl/tests
 ```
 
-60 przypadków, około 20 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem, że start z tłumu przewija grę albo zgłasza czytelny błąd, że `bc.py` zapisuje ładowalny model, że `train.py` zapisuje model, konfigurację i krzywe, przyjmuje flagi tłumu, BC i stosu klatek, a ocena w trakcie nie zmienia treningu, że `plots.py` rysuje powtarzalne PDF-y i że `evaluate.py` zgadza się z oryginałem.
+66 przypadków, około 20 s. Sprawdzają, że to samo ziarno daje ten sam epizod, że wrapper odtwarza epizody samej gry, że obserwacje agenta losowego i heurystycznego mieszczą się w `Box` na każdym wydaniu i poziomie trudności, że przechodzi `check_env` z Gymnasium i stable-baselines3, że PPO rusza z treningiem, że start z tłumu przewija grę albo zgłasza czytelny błąd, że `bc.py` zapisuje ładowalny model, że `train.py` zapisuje model, konfigurację i krzywe, przyjmuje flagi tłumu, BC i stosu klatek, a ocena w trakcie nie zmienia treningu, że `plots.py` rysuje powtarzalne PDF-y i że `evaluate.py` zgadza się z oryginałem.
 
 ## Do zrobienia
 

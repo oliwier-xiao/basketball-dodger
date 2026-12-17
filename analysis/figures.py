@@ -124,7 +124,7 @@ def crown_decision():
     left.axhline(0, color="black", linewidth=0.8)
     left.set_xticks(range(len(labels)), labels)
     left.set_xlabel("liczba mooków na planszy $n$")
-    left.set_ylabel("zwab minus ignoruj [zwrot, 15 s]")
+    left.set_ylabel("zwab minus ignoruj [zwrot, 25 s]")
     left.set_title("Wartość korony (D2)\n ", fontsize=FONT)
     left.yaxis.set_major_formatter(comma)
     style(left)
@@ -189,7 +189,7 @@ def swish_decision():
         ax.set_title(title, fontsize=FONT)
         ax.yaxis.set_major_formatter(comma)
         style(ax)
-    left.set_ylabel("swish minus tap [zwrot, 75 kroków]")
+    left.set_ylabel("swish minus tap [zwrot, 5 s]")
     handles, names = left.get_legend_handles_labels()
     fig.legend(handles, names, loc="outside lower center", ncol=4, fontsize=8, frameon=False)
     return fig

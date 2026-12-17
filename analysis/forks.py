@@ -9,13 +9,13 @@ crowd/porting/swfork.py), metoda bez zmian, stałe wbudowane w wydania zamiast n
 
 Korona: bot z celowaniem wyłączonym i regułą korony wyłączoną gra epizod; przy pojawieniu się
 korony i ponownie 4 s później (jeśli nadal leży), gdy nie trwa KING i t < 100 s, kopiuję stan
-i puszczam trzy kontynuacje po 15 s (ignoruj, łap od razu, zwab). Wiersz ma n (mooki na
+i puszczam trzy kontynuacje po 25 s (375 kroków) (ignoruj, łap od razu, zwab). Wiersz ma n (mooki na
 planszy), d_ret (zwab minus ignoruj, zwrot do końca horyzontu) i streak, czyli serię aktywną
 w chwili forka (0 bez combo), a d_streak to różnica serii na końcu horyzontu (v0.5).
 n_states to liczba epizodów (ziaren), z każdego wychodzi zwykle kilka forków.
 
 Swish: gracz przeniesiony na 50 do 78 px od obręczy, ładunek 0, 0 do 6 mooków w losowych
-odległościach. Dwie kontynuacje po 75 kroków: tap (rzut od razu, 2 pkt) i swish (odejdź
+odległościach. Dwie kontynuacje po 75 kroków (5 s): tap (rzut od razu, 2 pkt) i swish (odejdź
 i ładuj). Wiersz ma n110 (mooki w 110 px), nearest (najbliższy mook) i d_ret (swish minus tap).
 """
 import argparse
@@ -28,8 +28,8 @@ from rl.env import RELEASES, release_name
 
 from analysis.common import Bait, dist, mean_sem, modules, ret_of
 
-HORIZON = 25 * 15          # kroki kontynuacji korony (15 s)
-SWISH_HORIZON = 75         # kroki kontynuacji swisha
+HORIZON = 25 * 15          # kroki kontynuacji korony (25 s: 375 kroków po 1/15 s)
+SWISH_HORIZON = 75         # kroki kontynuacji swisha (5 s)
 CROWN_BINS = (("1", 1, 1), ("2", 2, 2), ("3", 3, 3), ("4", 4, 4), ("5", 5, 5), ("6", 6, 6),
               ("7", 7, 7), ("8-9", 8, 9), ("10+", 10, 999))
 SWISH_BINS = (("0", 0, 0), ("1", 1, 1), ("2", 2, 2), ("3+", 3, 999))

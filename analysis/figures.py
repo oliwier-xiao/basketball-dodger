@@ -11,7 +11,7 @@ swish_decyzja.pdf: swish minus tap wg liczby mooków w 110 px i wg odległości 
 v0.2 do v0.5, średnia i SEM z forków uzupełniających (results/rewizja_2026-12-17/forks_swish_1000.json).
 
 presja.pdf: średnia liczba mooków na planszy w czasie, heurystyka na D2, ziarna 7000+, stara gra
-(v0_5 z gałęzi main, wyeksportowany do katalogu tymczasowego) i nowa gra (v0_5 z repo).
+(v0_5 z commita 9e69882, wyeksportowany do katalogu tymczasowego) i nowa gra (v0_5 z repo).
 
 ewolucja_ppo.pdf: zwrot i przeżycie PPO w kolejnych rundach, liczby z
 docs/superpowers/ewolucja-srodowiska-2026-12-17.md i raportów, które cytuje.
@@ -197,11 +197,11 @@ def swish_decision():
 
 # ------------------------------------------------------------------ presja
 
-OLD_RELEASE_REF = "main"
+OLD_RELEASE_REF = "9e69882"      # stan przed rewizją; main może się przesunąć
 
 
 def load_old_release(directory):
-    """Stara gra: pakiet basketball_dodger z katalogu v0_5 wyeksportowanego z gałęzi main (po ścieżce,
+    """Stara gra: pakiet basketball_dodger z katalogu v0_5 wyeksportowanego z commita 9e69882, czyli stanu przed rewizją (po ścieżce,
     pod nazwą basketball_dodger_stara, jak rl.env.load_release). Zwraca (game, config, baselines)."""
     pkg_dir = Path(directory) / "v0_5" / "basketball_dodger"
     name = "basketball_dodger_stara"
@@ -214,7 +214,7 @@ def load_old_release(directory):
 
 
 def export_old_release(directory):
-    """git archive main v0_5 | tar -x -C directory"""
+    """git archive 9e69882 v0_5 | tar -x -C directory (OLD_RELEASE_REF)"""
     archive = subprocess.run(["git", "archive", OLD_RELEASE_REF, "v0_5"], cwd=ROOT, check=True,
                              capture_output=True).stdout
     subprocess.run(["tar", "-x", "-C", str(directory)], input=archive, check=True)

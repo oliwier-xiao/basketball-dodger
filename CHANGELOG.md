@@ -39,7 +39,7 @@ Narzędzia i wyniki
 - `analysis/`: porównanie z kodem wzorca, forki kontrfaktyczne korony i swisha, polityki zdegenerowane, skrypt akceptacji, rysunki i zrzuty ekranu do raportu
 - `rl/`: wrapper z obserwacją 38 i 42 cech, start z tłumu (`crowd_t0`, `crowd_p`) i start PPO z demonstracji (`rl/bc.py`)
 - Wyniki starej gry są w `results/stara_gra/` i nie dają się porównać z wynikami obecnej
-- Akceptacja na ziarnach 7000+ (300 ziaren w forkach swisha, 100 epizodów w pozostałych pomiarach): 7 z 11 kryteriów PASS. FAIL dostały mediany przeżycia (4 z 21 komórek poza 10%) i znaki forków swisha w v0.2, v0.4 i v0.5. Pomiar uzupełniający na 1000 ziarnach pokazuje istotny dylemat swisha (dodatni przy 0 do 1 mooków w 110 px, ujemny przy 3 i więcej) w v0.2 do v0.4, a w v0.5 różnica swish minus tap przy 3 i więcej mookach to −0,01 ± 0,06, czyli swish nigdy nie wychodzi ujemny. Tabele i odczytanie kryteriów: [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md)
+- Akceptacja na ziarnach 7000+ (300 ziaren w forkach swisha, 100 epizodów w pozostałych pomiarach): 7 z 11 kryteriów PASS. FAIL dostały mediany przeżycia (4 z 21 komórek poza 10%) i znaki forków swisha w v0.2, v0.4 i v0.5. Pomiar uzupełniający na 1000 ziarnach pokazuje istotny dylemat swisha (dodatni przy 0 do 1 mooków w 110 px, ujemny przy 3 i więcej) w v0.2 do v0.4, a w v0.5 różnica swish minus tap przy 3 i więcej mookach to −0,01 ± 0,06, czyli swish nie jest istotnie ujemny. Tabele i odczytanie kryteriów: [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md)
 
 ## v0.5: Planowanie trasy
 

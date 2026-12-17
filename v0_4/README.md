@@ -37,7 +37,7 @@ Sama symulacja (`basketball_dodger/game.py`) nie potrzebuje żadnych bibliotek, 
 | spacja | trzymaj, żeby ładować; puszczenie rzuca (swish: zapas zasięgu 0–25 px, po ruchu 0–15 px) |
 | R | restart (następne ziarno, jeśli podano `--seed`) |
 | 1, 2, 3 | trudność D1–D3 |
-| TAB | przełącz autopilota: człowiek → `random`, `evader`, `heuristic` |
+| TAB | przełącz autopilota: człowiek → `random`, `evader`, `heuristic`, `crown3` |
 | O | podgląd „co widzi agent” (linie do obręczy i wrogów) |
 | F | tempo ×1 / ×4 / ×16 |
 | P | pauza |

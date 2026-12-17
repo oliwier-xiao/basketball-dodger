@@ -59,7 +59,7 @@ while not done:
 # info["reward_parts"]: suma każdego składnika nagrody w epizodzie (do analizy reward hackingu)
 # info["stats"]: rzuty, trafienia, trójki, airballe, blokady, wygaśnięcia, utracone serca, bonki, swishe,
 #   rim outy, `charged` (rzuty z ładunkiem co najmniej 0,1), korony, OUT-y (`outs`, `outs_wave`,
-#   `outs_king`, `outs_new`: mooki zespawnowane w ticku po złapaniu korony), `max_streak`
+#   `outs_king`, `outs_new`: mooki zespawnowane po złapaniu korony), `max_streak`
 ```
 
 Akcja jest trzymana przez 4 ticki po 1/60 s (15 decyzji na sekundę). Niepoprawna akcja rzuca `ValueError`, krok po końcu epizodu rzuca `RuntimeError`.
@@ -153,7 +153,7 @@ Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 
 ## Mechanika wspólna z v0.4
 - Korona jest narzędziem późnej gry: pierwsza po 8 s, kolejna 9,5 s po złapaniu (9 s po zniknięciu), żyje 9 s, leży co najmniej 330 px od gracza i 300 px od obręczy. Pozycję losuje do 60 punktów na arenie z marginesem 50 px i bierze pierwszy spełniający oba warunki. Gdy żaden nie spełnia (z centralnego pasa areny 330 px od gracza jest nieosiągalne, max 309 px), bierze kandydata z największym min(odległość od gracza / 330, odległość od obręczy / 300)
 - Złapana korona rzuca falę: wyautowuje mooki w promieniu `R = 70 + 20 · max(0, n − 2)` px, najwyżej 350 px, gdzie n to liczba mooków na planszy w chwili złapania. Obrońców fala nie rusza. Potem tryb KING trwa 2 s
-- Statystyki `outs_wave`, `outs_king` i `outs_new` (OUT-y mooków zespawnowanych w ticku po złapaniu korony) rozdzielają źródła OUT-ów
+- Statystyki `outs_wave`, `outs_king` i `outs_new` (OUT-y mooków zespawnowanych po złapaniu korony) rozdzielają źródła OUT-ów
 
 ## Agenci bazowi (30 epizodów, ziarna 5000–5029)
 

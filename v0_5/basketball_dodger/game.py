@@ -486,7 +486,7 @@ class Game:
                     self.stats["outs"] += 1
                     self.stats["outs_king"] += 1
                     if e.born > self.last_catch_tick >= 0:
-                        self.stats["outs_new"] += 1   # mook zespawnowany w ticku po złapaniu korony
+                        self.stats["outs_new"] += 1   # mook zespawnowany po złapaniu korony
                     self.events.append(("out", e.x, e.y, None))
                     continue
                 alive.append(e)

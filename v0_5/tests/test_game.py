@@ -350,6 +350,38 @@ def test_kosz_bez_swisha_nie_bonkuje():
     assert mook in g.chasers and g.stats["bonks"] == 0 and g.reward_parts["bonk"] == 0
 
 
+def test_heurystyka_staje_przed_swishem():
+    from basketball_dodger.baselines import HeuristicAgent
+    g = Game(2, seed=0)
+    g.chasers = []
+    g.orbiters.clear()
+    g.hoop.time = 5.0
+    g.px, g.py = 100.0, 200.0
+    g.hoop.x, g.hoop.y = g.px + 150, g.py
+    g.charging = True
+    g.charge = (150 + 12 - C.SHOT_RANGE) / (C.CHARGE_RANGE_MAX - C.SHOT_RANGE)   # zapas 12 px, można puścić
+    g.last_move = 3
+    assert HeuristicAgent().act(g) == (0, 1)       # po ruchu: stoi i jeszcze trzyma
+    g.last_move = 0
+    assert HeuristicAgent().act(g)[1] == 0         # bez ruchu: puszcza
+
+
+def test_heurystyka_nie_staje_przy_bloku():
+    from basketball_dodger.baselines import HeuristicAgent
+    g = Game(2, seed=0)
+    g.chasers = []
+    g.hoop.time = 5.0
+    g.px, g.py = 100.0, 200.0
+    g.hoop.x, g.hoop.y = g.px + 150, g.py
+    g.orbiters[0].x, g.orbiters[0].y = g.hoop.x - C.ORB_RING, g.hoop.y   # obrońca na linii rzutu
+    g.charging = True
+    g.charge = (150 + 12 - C.SHOT_RANGE) / (C.CHARGE_RANGE_MAX - C.SHOT_RANGE)
+    g.last_move = 3
+    assert g.line_blocked()
+    move, button = HeuristicAgent().act(g)
+    assert move != 0 and button == 1               # blok: nie staje i nie puszcza, obchodzi obrońcę
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for n, f in tests:

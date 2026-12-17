@@ -1,4 +1,6 @@
 """Testy brzegowe środowiska. Uruchom: python -m pytest tests  albo  python tests/test_game.py"""
+import importlib
+import importlib.util
 import math
 import os
 import sys
@@ -491,8 +493,27 @@ def test_czasy_korony():
     assert g.crown is None and g.crown_timer == C.CROWN_RETRY
 
 
+def _obs_names_v04():
+    """OBS_NAMES z v0.4, załadowane po ścieżce ../v0_4 pod osobną nazwą pakietu."""
+    pkg_dir = os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))),
+                           "v0_4", "basketball_dodger")
+    name = "basketball_dodger_v0_4_test"
+    spec = importlib.util.spec_from_file_location(
+        name, os.path.join(pkg_dir, "__init__.py"), submodule_search_locations=[pkg_dir])
+    pkg = importlib.util.module_from_spec(spec)
+    sys.modules[name] = pkg
+    spec.loader.exec_module(pkg)
+    return list(importlib.import_module(f"{name}.game").OBS_NAMES)
+
+
+def test_obserwacja_v04_prefiksem_v05():
+    assert len(OBS_NAMES) == 42 and OBS_NAMES[:38] == _obs_names_v04()
+    assert OBS_NAMES[35:] == ["chasers_frac", "wave_chasers", "crown_eta",
+                              "next_dx", "next_dy", "streak", "combo_left"]
+
+
 def test_obserwacja_ma_42_cechy():
-    assert OBS_SIZE == 42 and OBS_NAMES[-3:] == ["chasers_frac", "wave_chasers", "crown_eta"]
+    assert OBS_SIZE == 42 and OBS_NAMES[35:38] == ["chasers_frac", "wave_chasers", "crown_eta"]
     g = Game(2, seed=0)
     g.px, g.py = 320.0, 200.0
     g.chasers = [Chaser(g.px + 30, g.py, False)] + [Chaser(5.0, 5.0, False) for _ in range(6)]

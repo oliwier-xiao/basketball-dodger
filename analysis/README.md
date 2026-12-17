@@ -1,0 +1,35 @@
+# analysis
+
+Narzędzia pomiaru środowiska. Wszystkie uruchamiaj z katalogu głównego repo przez `.venv/bin/python -m`.
+
+## reference.py
+
+Sprawdza, że wydanie z repo daje te same epizody co kod wzorca (spike) z nałożonymi nadpisaniami stałych.
+Porównuje ticks, score, serca, statystyki, zwrot i obserwacje co 30 kroków.
+
+    python -m analysis.reference v0_5 --seeds 5000:5030 --difficulties 1,2,3
+
+## forks.py
+
+Forki kontrfaktyczne: ze stanu gry (deepcopy) dwie polityki kontynuacji i różnica zwrotów.
+`crown` (v0_4, v0_5) mierzy zwab minus ignoruj wg liczby mooków n, `swish` (v0_2 do v0_5) mierzy swish minus tap
+wg liczby mooków w 110 px. `--states` to liczba epizodów, z każdego wychodzi zwykle kilka forków.
+
+    python -m analysis.forks crown v0_5 --difficulty 2 --states 400 --seed0 7000
+    python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 9000
+
+Oczekiwane znaki (spec §12): korona ujemna lub bliska zera przy n = 1 do 2 i dodatnia, rosnąca przy dużym n;
+swish dodatni przy 0 do 1 mooków w 110 px i ujemny przy 3 i więcej.
+
+## degen.py
+
+Polityki zdegenerowane (tylko korony, tylko kosze, zawsze łap od razu) i crown3 jako punkt odniesienia.
+Żadna z trzech nie powinna bić crown3.
+
+    python -m analysis.degen v0_5 --difficulty 2 --episodes 60 --seed0 7000
+
+## Wspólne
+
+`common.py` trzyma agentów `Bait` i `Farmer`, runner epizodu i SEM. Opcja `--workers` (domyślnie 4)
+ustawia liczbę procesów, a ziarna 5000+ to raport, 9000+ walidacja PPO, 7000+ akceptacja rewizji.
+Testy: `python -m pytest -q analysis/tests`.

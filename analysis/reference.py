@@ -12,10 +12,14 @@ obserwacje co 30 kroków równe co do 1e-9. Obserwacje porównuję po nazwach ce
 więc kolejność cech może się różnić (v0.5 przenosi chasers_frac, wave_chasers i crown_eta
 na indeksy 35 do 37).
 
-Dwa opisane wyjątki po stronie wzorca (v0_4 i v0_5): wave_chasers liczone jak w specu (reference_obs)
-oraz pozycja korony (reference_crown_point), bo 2026-12-17 autor zmienił jej fallback po pomiarze 16%
-spawnów łamiących warunek obręczy. Wzorzec ma stary fallback (ostatnie losowanie), więc bez
-wyjątku epizody z koroną rozjechałyby się od pierwszej korony.
+Trzy opisane wyjątki po stronie wzorca. Dwa dotyczą v0_4 i v0_5: wave_chasers liczone jak w specu
+(reference_obs) oraz pozycja korony (reference_crown_point), bo 2026-12-17 autor zmienił jej fallback po
+pomiarze 16% spawnów łamiących warunek obręczy. Wzorzec ma stary fallback (ostatnie losowanie), więc bez
+wyjątku epizody z koroną rozjechałyby się od pierwszej korony. Trzeci dotyczy wszystkich pięciu wydań:
+następna obręcz z dala od gracza (patch_reference_hoops, reguła z docs/superpowers/plans/2026-12-17-
+obrecz-z-dala-od-gracza.md). Wzorzec losuje następną obręcz bez tej reguły, więc bez wyjątku epizody
+rozjechałyby się od pierwszego trafienia. Wyjątek obejmuje tylko wybór pozycji następnej obręczy
+(_hoop_done, _spawn_hoop i reset w v0_1 do v0_4, _hoop_done w v0_5), cała reszta wzorca jest nietknięta.
 """
 import argparse
 import copy
@@ -48,6 +52,9 @@ AGENT_MAP = {"random": "random", "evader": "evader", "heuristic": "heuristic",
 
 CROWN_TRIES = 60        # parametry algorytmu korony wzorca (w repo: CROWN_TRIES, CROWN_MARGIN w configu)
 CROWN_MARGIN = 50.0
+HOOP_PLAYER_DIST = 330.0  # reguła następnej obręczy (w repo: HOOP_PLAYER_DIST, HOOP_TRIES w configu)
+HOOP_TRIES = 80
+NEXT_MIN_DIST = 240.0     # configi v0_1 do v0_4 wzorca go nie mają, v0_5 ma tę samą wartość
 TRACE_EVERY = 30        # co ile kroków agenta zapisuję obserwację
 RET_TOL = 1e-6
 OBS_TOL = 1e-9
@@ -75,6 +82,7 @@ def load_reference(release):
                           reference=True)
     if hasattr(ref.game.Game, "_crown_point"):
         ref.game.Game._crown_point = reference_crown_point
+    patch_reference_hoops(ref.game.Game, name)
     _defaults[name] = {k: copy.deepcopy(getattr(ref.config, k))
                        for k in dir(ref.config) if k.isupper()}
     _refs[name] = ref
@@ -157,6 +165,68 @@ def reference_crown_point(self):
         if score > best_score:
             best, best_score = (x, y), score
     return best
+
+
+def reference_far_hoop_point(self, hx, hy):
+    """Punkt następnej obręczy wg reguły z planu: do HOOP_TRIES losowań, pierwszy z d_gracz >= 330 i d_obręcz >= 240.
+
+    Bez rozwiązania wygrywa kandydat z największym min(d_gracz / 330, d_obręcz / 240). Algorytm jest kopią
+    Game._far_hoop_point z repo, stałe z configu wzorca (W, H, HOOP_MARGIN) i z tego modułu, test pilnuje zgodności.
+    """
+    cfg = sys.modules[type(self).__module__.rsplit(".", 1)[0] + ".config"]
+    next_min = getattr(cfg, "NEXT_MIN_DIST", NEXT_MIN_DIST)
+    best, best_score = (cfg.W / 2, cfg.H / 2), -1.0
+    for _ in range(HOOP_TRIES):
+        x = cfg.HOOP_MARGIN + self.rng.random() * (cfg.W - 2 * cfg.HOOP_MARGIN)
+        y = cfg.HOOP_MARGIN + self.rng.random() * (cfg.H - 2 * cfg.HOOP_MARGIN)
+        score = min(math.hypot(x - self.px, y - self.py) / HOOP_PLAYER_DIST,
+                    math.hypot(x - hx, y - hy) / next_min)
+        if score >= 1.0:
+            return x, y
+        if score > best_score:
+            best, best_score = (x, y), score
+    return best
+
+
+def patch_reference_hoops(game_cls, name):
+    """Nakłada na klasę Game wzorca regułę następnej obręczy z repo (trzeci wyjątek po stronie wzorca).
+
+    v0_5: _hoop_done przelosowuje podgląd (next_hoop), jeśli leży bliżej niż 330 px od gracza.
+    v0_1 do v0_4: _hoop_done zapisuje pozycję następnej obręczy w next_hoop, _spawn_hoop ją zużywa
+    (pierwsza obręcz epizodu jak dotąd, >= HOOP_MIN_DIST od gracza), reset czyści next_hoop.
+    Patch nakładam raz na klasę, a ponowne wywołanie nic nie zmienia.
+    """
+    if getattr(game_cls, "_hoops_patched", False):
+        return
+    game_cls._hoops_patched = True
+    game_cls._far_hoop_point = reference_far_hoop_point
+    done = game_cls._hoop_done
+    if name == "v0_5":
+        def _hoop_done(self):
+            if math.hypot(self.next_hoop[0] - self.px, self.next_hoop[1] - self.py) < HOOP_PLAYER_DIST:
+                self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
+            done(self)
+        game_cls._hoop_done = _hoop_done
+        return
+    reset = game_cls.reset
+
+    def _reset(self, seed=None):
+        self.next_hoop = None
+        return reset(self, seed)
+
+    def _hoop_done(self):
+        self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
+        done(self)
+
+    def _spawn_hoop(self):
+        cfg = sys.modules[type(self).__module__.rsplit(".", 1)[0] + ".config"]
+        if self.next_hoop is None:
+            self.next_hoop = self._random_point(self.px, self.py, cfg.HOOP_MIN_DIST)
+        x, y = self.next_hoop
+        self.next_hoop = None
+        self.hoop = sys.modules[type(self).__module__].Hoop(x, y, self.diff["hoop_time"])
+
+    game_cls.reset, game_cls._hoop_done, game_cls._spawn_hoop = _reset, _hoop_done, _spawn_hoop
 
 
 def episode(mod, release, difficulty, seed, agent):

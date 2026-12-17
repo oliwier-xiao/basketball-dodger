@@ -5,7 +5,8 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
-from analysis.reference import compare, compare_episodes, configure_reference, episode, load_reference  # noqa: E402
+from analysis.reference import (compare, compare_episodes, configure_reference, episode,  # noqa: E402
+                                reference_obs, load_reference)  # noqa: E402
 from rl.env import load_release  # noqa: E402
 
 
@@ -53,3 +54,20 @@ def test_zero_epizodow_to_rozbieznosc():
     assert compare("v0_1", [2], [], ["heuristic"])
     assert compare("v0_1", [], [5000], ["heuristic"])
     assert compare("v0_1", [2], [5000], [])
+
+
+def test_wave_chasers_wzorca_jak_w_rundach_ppo():
+    ref = load_reference("v0_4")
+    configure_reference(ref, "v0_4", 2)
+    g = ref.game.Game(2, 5000)
+    names = list(ref.game.OBS_NAMES)
+    agent = ref.baselines.AGENTS["evader"](5000)
+    raw_nonzero = False
+    for _ in range(600):
+        obs, _, terminated, truncated, _ = g.step(agent.act(g))
+        got = reference_obs(g, names, obs)[names.index("wave_chasers")]
+        assert got == min(1.0, len(g.wave_hit()) / 10)
+        raw_nonzero |= got > 0
+        if terminated or truncated:
+            break
+    assert raw_nonzero

@@ -63,7 +63,8 @@ def load_reference(release):
     spec.loader.exec_module(pkg)
     ref = SimpleNamespace(game=importlib.import_module(f"{pkg_name}.game"),
                           config=importlib.import_module(f"{pkg_name}.config"),
-                          baselines=importlib.import_module(f"{pkg_name}.baselines"))
+                          baselines=importlib.import_module(f"{pkg_name}.baselines"),
+                          reference=True)
     _defaults[name] = {k: copy.deepcopy(getattr(ref.config, k))
                        for k in dir(ref.config) if k.isupper()}
     _refs[name] = ref
@@ -111,16 +112,32 @@ def make_agent(mod, name, seed):
     return agents[key](seed)
 
 
+def reference_obs(game, names, obs):
+    """Obserwacja wzorca v0_4 i v0_5 z wave_chasers liczonym jak w kodzie rund PPO.
+
+    Drzewa porting/code liczą wave_chasers jako min(1, liczba mooków bliżej niż R_WAVE / 5).
+    Rundy PPO (round4/code/game.py:613) i spec §8 liczą min(1.0, len(wave_hit()) / 10), a repo
+    idzie za specem. Zmieniam tylko tę jedną cechę, reszta obserwacji zostaje bez zmian.
+    """
+    if "wave_chasers" not in names or not hasattr(game, "wave_hit"):
+        return list(obs)
+    out = list(obs)
+    out[names.index("wave_chasers")] = min(1.0, len(game.wave_hit()) / 10)
+    return out
+
+
 def episode(mod, release, difficulty, seed, agent):
     """Pełny epizod agenta na grze z mod. Obserwacje zapisuję na starcie, co 30 kroków i na końcu."""
     g = mod.game.Game(difficulty, seed)
     a = make_agent(mod, agent, seed)
-    trace = [(0, list(g.observation()))]
+    names = list(mod.game.OBS_NAMES)
+    fix = reference_obs if getattr(mod, "reference", False) else (lambda _g, _n, o: list(o))
+    trace = [(0, fix(g, names, g.observation()))]
     while True:
         obs, _, terminated, truncated, _ = g.step(a.act(g))
         done = terminated or truncated
         if g.steps % TRACE_EVERY == 0 or done:
-            trace.append((g.steps, list(obs)))
+            trace.append((g.steps, fix(g, names, obs)))
         if done:
             break
     return dict(ret=sum(g.reward_parts.values()), ticks=g.ticks, score=g.score,

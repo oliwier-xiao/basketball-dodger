@@ -15,11 +15,12 @@ na indeksy 35 do 37).
 Trzy opisane wyjątki po stronie wzorca. Dwa dotyczą v0_4 i v0_5: wave_chasers liczone jak w specu
 (reference_obs) oraz pozycja korony (reference_crown_point), bo 2026-12-17 autor zmienił jej fallback po
 pomiarze 16% spawnów łamiących warunek obręczy. Wzorzec ma stary fallback (ostatnie losowanie), więc bez
-wyjątku epizody z koroną rozjechałyby się od pierwszej korony. Trzeci dotyczy wszystkich pięciu wydań:
-następna obręcz z dala od gracza (patch_reference_hoops, reguła z docs/superpowers/plans/2026-12-17-
-obrecz-z-dala-od-gracza.md). Wzorzec losuje następną obręcz bez tej reguły, więc bez wyjątku epizody
-rozjechałyby się od pierwszego trafienia. Wyjątek obejmuje tylko wybór pozycji następnej obręczy
-(_hoop_done, _spawn_hoop i reset w v0_1 do v0_4, _hoop_done w v0_5), cała reszta wzorca jest nietknięta.
+wyjątku epizody z koroną rozjechałyby się od pierwszej korony. Trzeci dotyczy tylko v0_5: przelosowanie
+podglądu następnej obręczy, gdy leży bliżej niż 330 px od gracza (patch_reference_hoops, reguła z
+docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md). Wzorzec v0_5 nie ma tego przelosowania,
+więc bez wyjątku epizody rozjechałyby się od pierwszego trafienia lub wygaśnięcia obręczy. Wydania v0_1 do
+v0_4 nie mają tej reguły (autor ją tam wycofał po pomiarze) i biegną na wzorcu bez łatki. Wyjątek obejmuje
+tylko wybór pozycji podglądu (_hoop_done), cała reszta wzorca jest nietknięta.
 """
 import argparse
 import copy
@@ -54,7 +55,7 @@ CROWN_TRIES = 60        # parametry algorytmu korony wzorca (w repo: CROWN_TRIES
 CROWN_MARGIN = 50.0
 HOOP_PLAYER_DIST = 330.0  # reguła następnej obręczy (w repo: HOOP_PLAYER_DIST, HOOP_TRIES w configu)
 HOOP_TRIES = 80
-NEXT_MIN_DIST = 240.0     # configi v0_1 do v0_4 wzorca go nie mają, v0_5 ma tę samą wartość
+NEXT_MIN_DIST = 240.0     # configi v0_1 do v0_4 wzorca go nie mają (a reguły tam nie stosuję), v0_5 ma tę samą wartość
 TRACE_EVERY = 30        # co ile kroków agenta zapisuję obserwację
 RET_TOL = 1e-6
 OBS_TOL = 1e-9
@@ -189,44 +190,22 @@ def reference_far_hoop_point(self, hx, hy):
 
 
 def patch_reference_hoops(game_cls, name):
-    """Nakłada na klasę Game wzorca regułę następnej obręczy z repo (trzeci wyjątek po stronie wzorca).
+    """Nakłada na klasę Game wzorca v0_5 regułę podglądu obręczy z repo (trzeci wyjątek po stronie wzorca).
 
-    v0_5: _hoop_done przelosowuje podgląd (next_hoop), jeśli leży bliżej niż 330 px od gracza.
-    v0_1 do v0_4: _hoop_done zapisuje pozycję następnej obręczy w next_hoop, _spawn_hoop ją zużywa
-    (pierwsza obręcz epizodu jak dotąd, >= HOOP_MIN_DIST od gracza), reset czyści next_hoop.
-    Patch nakładam raz na klasę, a ponowne wywołanie nic nie zmienia.
+    _hoop_done przelosowuje podgląd (next_hoop), jeśli leży bliżej niż 330 px od gracza. Dla v0_1 do v0_4
+    nic nie robi: reguła obowiązuje tylko w v0_5. Patch nakładam raz na klasę, a ponowne wywołanie nic nie zmienia.
     """
-    if getattr(game_cls, "_hoops_patched", False):
+    if name != "v0_5" or getattr(game_cls, "_hoops_patched", False):
         return
     game_cls._hoops_patched = True
     game_cls._far_hoop_point = reference_far_hoop_point
     done = game_cls._hoop_done
-    if name == "v0_5":
-        def _hoop_done(self):
-            if math.hypot(self.next_hoop[0] - self.px, self.next_hoop[1] - self.py) < HOOP_PLAYER_DIST:
-                self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
-            done(self)
-        game_cls._hoop_done = _hoop_done
-        return
-    reset = game_cls.reset
-
-    def _reset(self, seed=None):
-        self.next_hoop = None
-        return reset(self, seed)
 
     def _hoop_done(self):
-        self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
+        if math.hypot(self.next_hoop[0] - self.px, self.next_hoop[1] - self.py) < HOOP_PLAYER_DIST:
+            self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
         done(self)
-
-    def _spawn_hoop(self):
-        cfg = sys.modules[type(self).__module__.rsplit(".", 1)[0] + ".config"]
-        if self.next_hoop is None:
-            self.next_hoop = self._random_point(self.px, self.py, cfg.HOOP_MIN_DIST)
-        x, y = self.next_hoop
-        self.next_hoop = None
-        self.hoop = sys.modules[type(self).__module__].Hoop(x, y, self.diff["hoop_time"])
-
-    game_cls.reset, game_cls._hoop_done, game_cls._spawn_hoop = _reset, _hoop_done, _spawn_hoop
+    game_cls._hoop_done = _hoop_done
 
 
 def episode(mod, release, difficulty, seed, agent):

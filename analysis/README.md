@@ -10,10 +10,10 @@ Porównuje ticks, score, serca, statystyki, zwrot i obserwacje co 30 kroków.
     python -m analysis.reference v0_5 --seeds 5000:5030 --difficulties 1,2,3
 
 Kod wzorca ma trzy opisane wyjątki, każdy węższy niż nadpisanie całej gry: `reference_obs` (v0_4, v0_5: `wave_chasers` jak w specu),
-`reference_crown_point` (v0_4, v0_5: nowy fallback pozycji korony) i `patch_reference_hoops` (wszystkie wydania: następna obręcz
-z dala od gracza, reguła z `docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md`). Trzeci podmienia we wzorcu tylko wybór
-pozycji następnej obręczy (`_hoop_done`, a w v0_1 do v0_4 też `_spawn_hoop` i `reset`), stałe 330, 240 i 80 trzyma w module,
-bo configi wzorca ich nie mają. Bez niego epizody rozjeżdżają się od pierwszego trafienia.
+`reference_crown_point` (v0_4, v0_5: nowy fallback pozycji korony) i `patch_reference_hoops` (tylko v0_5: przelosowanie podglądu
+następnej obręczy bliżej niż 330 px od gracza, reguła z `docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md`). Trzeci podmienia we wzorcu v0_5 tylko wybór
+pozycji podglądu (`_hoop_done`), stałe 330, 240 i 80 trzyma w module, bo config wzorca ich nie ma. Bez niego epizody v0_5
+rozjeżdżają się od pierwszego trafienia. Wydania v0_1 do v0_4 biegną na wzorcu bez łatki (autor wycofał tam regułę po pomiarze).
 
 ## forks.py
 

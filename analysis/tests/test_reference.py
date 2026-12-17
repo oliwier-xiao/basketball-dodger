@@ -103,42 +103,43 @@ def test_korona_wzorca_zgodna_z_repo():
             assert a._crown_point() == b._crown_point()
 
 
-def test_wzorzec_ma_regule_obreczy_z_dala_od_gracza():
-    for release in ("v0_1", "v0_2", "v0_3", "v0_4", "v0_5"):
+def test_wzorzec_v05_ma_regule_podgladu_a_v01_do_v04_nie():
+    for release in ("v0_1", "v0_2", "v0_3", "v0_4"):
         ref = load_reference(release)
-        configure_reference(ref, release, 2)
-        assert ref.game.Game._far_hoop_point is reference_far_hoop_point
-        cfg = ref.config
-        for seed in range(30):
-            g = ref.game.Game(2, seed)
-            g.spawn_timer = 1e9
-            g.chasers.clear()
-            g.invuln = 1e9
-            g.px, g.py = 60.0, 60.0
-            g.hoop.x, g.hoop.y = 200.0, 300.0
-            if getattr(g, "next_hoop", None) is not None:       # v0_5: podgląd 240 px od obręczy
-                g.next_hoop = g._random_point(200.0, 300.0, 240.0)
-            g._hoop_done()
-            for _ in range(300):
-                if g.hoop is not None:
-                    break
-                g.tick(0, 0)
-            assert math.hypot(g.hoop.x - 60.0, g.hoop.y - 60.0) >= 330.0
-            assert math.hypot(g.hoop.x - 200.0, g.hoop.y - 300.0) >= 240.0
-            assert cfg.HOOP_MARGIN <= g.hoop.x <= cfg.W - cfg.HOOP_MARGIN
+        assert not getattr(ref.game.Game, "_hoops_patched", False)
+        assert not hasattr(ref.game.Game, "_far_hoop_point")
+    ref = load_reference("v0_5")
+    configure_reference(ref, "v0_5", 2)
+    assert ref.game.Game._far_hoop_point is reference_far_hoop_point
+    cfg = ref.config
+    for seed in range(30):
+        g = ref.game.Game(2, seed)
+        g.spawn_timer = 1e9
+        g.chasers.clear()
+        g.invuln = 1e9
+        g.px, g.py = 60.0, 60.0
+        g.hoop.x, g.hoop.y = 200.0, 300.0
+        g.next_hoop = g._random_point(200.0, 300.0, 240.0)    # podgląd 240 px od obręczy
+        g._hoop_done()
+        for _ in range(300):
+            if g.hoop is not None:
+                break
+            g.tick(0, 0)
+        assert math.hypot(g.hoop.x - 60.0, g.hoop.y - 60.0) >= 330.0
+        assert math.hypot(g.hoop.x - 200.0, g.hoop.y - 300.0) >= 240.0
+        assert cfg.HOOP_MARGIN <= g.hoop.x <= cfg.W - cfg.HOOP_MARGIN
 
 
-def test_obrecz_wzorca_zgodna_z_repo():
-    for release in ("v0_1", "v0_2", "v0_3", "v0_4", "v0_5"):
-        ref = load_reference(release)
-        configure_reference(ref, release, 2)
-        repo = load_release(release)
-        for seed in range(60):
-            a, b = ref.game.Game(2, seed), repo.Game(2, seed)
-            for g in (a, b):
-                g.px, g.py = (320.0, 200.0) if seed % 2 else (60.0, 60.0)   # nieosiągalne i osiągalne 330 px
-            assert a._far_hoop_point(100.0, 100.0) == b._far_hoop_point(100.0, 100.0)
-            assert a.rng.random() == b.rng.random()                           # to samo zużycie losowań
+def test_obrecz_wzorca_v05_zgodna_z_repo():
+    ref = load_reference("v0_5")
+    configure_reference(ref, "v0_5", 2)
+    repo = load_release("v0_5")
+    for seed in range(60):
+        a, b = ref.game.Game(2, seed), repo.Game(2, seed)
+        for g in (a, b):
+            g.px, g.py = (320.0, 200.0) if seed % 2 else (60.0, 60.0)   # nieosiągalne i osiągalne 330 px
+        assert a._far_hoop_point(100.0, 100.0) == b._far_hoop_point(100.0, 100.0)
+        assert a.rng.random() == b.rng.random()                           # to samo zużycie losowań
 
 
 def test_podglad_wzorca_v05_przelosowany_jak_w_repo():

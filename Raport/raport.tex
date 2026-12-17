@@ -486,7 +486,7 @@ strategie ręczne.
 \end{itemize}
 
 Agent \kod{crown3} jest najsilniejszym punktem odniesienia dla
-agenta uczącego się, a~jego reguła służy za demonstrację przy starcie z~demonstracji (podrozdział~\ref{sec:agent-rl}). Tabela~\ref{tab:baseline} podaje wyniki agentów bazowych
+agenta uczącego się, a~jego reguła służy jako demonstracja przy starcie z~demonstracji (podrozdział~\ref{sec:agent-rl}). Tabela~\ref{tab:baseline} podaje wyniki agentów bazowych
 w~wydaniu v0.5 na ziarnach 5000--5029.
 
 \begin{table}[htb]
@@ -665,7 +665,7 @@ Przyjąłem trzy zasady.
           w~żadnym parametrze łagodniejszy od D2, a~D2 od D1.
 \end{enumerate}
 
-Zakładam, że korona to narzędzie późnej gry. Na początku
+Przyjmuję tezę, że korona to narzędzie późnej gry. Na początku
 epizodu, przy 1--3 mookach, nic nie zmienia albo kosztuje (objazd po koronę
 zabiera obręcz i~serię). Gdy presja rośnie i~agent nie może dobiec do kosza,
 korona czyści drogę i~znacząco pomaga.
@@ -836,7 +836,7 @@ $R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba mooków
 na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem przez 2\,s
 trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
 pokazuje, że wartość korony zależy od stanu. Na forkach z~ziaren 7000 i~dalszych,
-poziom D2, v0.5, korona kosztuje $-\dec{2}{75}\pm\dec{0}{33}$ przy jednym
+poziom D2, v0.5: korona kosztuje $-\dec{2}{75}\pm\dec{0}{33}$ przy jednym
 mooku i~$-\dec{0}{43}\pm\dec{0}{30}$ przy dwóch, daje $+\dec{1}{68}\pm\dec{0}{34}$ przy trzech,
 a~przy dziesięciu i~więcej $+\dec{5}{17}\pm\dec{0}{53}$. Średnio przy $n \le 2$ jest to
 $-\dec{1}{54}\pm\dec{0}{22}$, przy $n = 3$--4 jest $+\dec{1}{14}\pm\dec{0}{25}$, a~przy
@@ -973,7 +973,7 @@ ziarnach, a~agent uczący się wybiera koronę częściej w~tłumie niż na pocz
 gry. Środowisko nie jest idealne (akceptacja 7 z~11 kryteriów, swish w~v0.5
 jest opcją neutralną, a~PPO od zera nadal gra sprintem i~potrzebuje demonstracji
 i~treningu na stanach tłumu, żeby brać koronę). Te cechy
-wchodzą do wyników jako część odpowiedzi na pytanie badawcze i~ich nie poprawiam.
+wchodzą do wyników jako część odpowiedzi na pytanie badawcze i~nie traktuję ich jako usterek do usunięcia.
 Mechanika działa i~zachowanie agenta zależy od stanu gry, więc
 mogę przejść do eksperymentów z~rozdziału~5.
 

@@ -107,3 +107,27 @@ Odczytanie kryterium: bez ścisłej definicji strony progu przyjąłem wariant o
 | v0_5 | zawsze łap od razu | 15.64±0.84 | PASS |
 | v0_5 | crown3 (odniesienie) | 31.88±1.44 | - |
 
+## Pomiar uzupełniający swisha (1000 ziaren)
+
+Te same forki swisha D2 na 1000 ziarnach od 7000, wyłącznie jako dodatek. Wiersze FAIL z 300 ziaren wyżej zostają bez zmian, kryteria też.
+
+Swish minus tap wg liczby mooków w 110 px:
+
+| wydanie | 0 | 1 | 2 | 3+ |
+|---|---|---|---|---|
+| v0_2 | +0.34±0.04 (N=859) | +0.37±0.06 (N=945) | +0.19±0.07 (N=805) | -0.17±0.06 (N=1356) |
+| v0_3 | +0.37±0.04 (N=893) | +0.20±0.05 (N=915) | +0.12±0.06 (N=802) | -0.23±0.05 (N=1319) |
+| v0_4 | +0.39±0.04 (N=859) | +0.22±0.05 (N=965) | +0.08±0.06 (N=808) | -0.20±0.05 (N=1303) |
+| v0_5 | +0.30±0.06 (N=891) | +0.15±0.07 (N=987) | +0.03±0.08 (N=803) | -0.01±0.06 (N=1293) |
+
+Swish minus tap wg odległości do najbliższego mooka [px]:
+
+| wydanie | 0-70 | 70-110 | 110-150 | 150+ |
+|---|---|---|---|---|
+| v0_2 | -0.05±0.04 (N=2286) | +0.47±0.06 (N=820) | +0.55±0.08 (N=271) | +0.25±0.04 (N=588) |
+| v0_3 | -0.16±0.04 (N=2240) | +0.41±0.05 (N=796) | +0.41±0.09 (N=264) | +0.36±0.04 (N=629) |
+| v0_4 | -0.13±0.04 (N=2240) | +0.38±0.05 (N=836) | +0.46±0.08 (N=248) | +0.37±0.04 (N=611) |
+| v0_5 | -0.02±0.05 (N=2211) | +0.21±0.07 (N=872) | +0.48±0.12 (N=279) | +0.21±0.06 (N=612) |
+
+Uwaga: własny przebieg spike'a na 300 ziarnach z 9000+ (docs/superpowers/ppo-tests-2026-12-17/crowd/difficulty/res_final_C3.txt, linie 54 do 61) miał kubełek 3+ w granicach około 1 SEM dla v0_3 (-0,10±0,10) i v0_5 (-0,13±0,11), a dla v0_2 -0,29±0,10 i v0_4 -0,20±0,10. Kryterium |d| > 2 SEM na 300 ziarnach było więc ostrzejsze niż to, co pokazał sam spike.
+

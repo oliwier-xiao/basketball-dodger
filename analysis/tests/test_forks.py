@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from analysis.degen import degen  # noqa: E402
-from analysis.forks import crown_curve, crown_forks, swish_curve, swish_forks  # noqa: E402
+from analysis.forks import crown_curve, crown_forks, swish_curve, swish_curve_nearest, swish_forks  # noqa: E402
 
 
 def test_crown_forks_smoke():
@@ -25,6 +25,9 @@ def test_swish_forks_smoke():
     curve = swish_curve(rows)
     assert list(curve) == ["0", "1", "2", "3+"]
     assert sum(v[2] for v in curve.values()) == len(rows)
+    near = swish_curve_nearest(rows)
+    assert list(near) == ["0-70", "70-110", "110-150", "150+"]
+    assert sum(v[2] for v in near.values()) == len(rows)
 
 
 def test_degen_smoke():

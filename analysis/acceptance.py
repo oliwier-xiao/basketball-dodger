@@ -19,7 +19,7 @@ from rl.env import ROOT, release_name
 
 from analysis.common import base_agent, mean_sem, modules, run_episode
 from analysis.degen import degen
-from analysis.forks import crown_curve, crown_forks, swish_curve, swish_forks
+from analysis.forks import crown_curve, crown_forks, swish_curve, swish_curve_nearest, swish_forks
 
 OUT = ROOT / "results" / "rewizja_2026-12-17"
 RELEASES = ("v0_1", "v0_2", "v0_3", "v0_4", "v0_5")
@@ -167,6 +167,30 @@ def degen_section(res):
     return ok_all, ["| wydanie | polityka | zwrot D2 | nie bije crown3 |", "|---|---|---|---|"] + out
 
 
+def supplement_section(sup, n):
+    """Pomiar uzupełniający swisha na większej próbie: dwa rozbicia, bez nowych kryteriów."""
+    lines = [f"## Pomiar uzupełniający swisha ({n} ziaren)", "",
+             f"Te same forki swisha D2 na {n} ziarnach od {SUP_SEED0}, wyłącznie jako dodatek. Wiersze FAIL z 300 ziaren "
+             "wyżej zostają bez zmian, kryteria też.", "",
+             "Swish minus tap wg liczby mooków w 110 px:", "", "| wydanie | 0 | 1 | 2 | 3+ |", "|---|---|---|---|---|"]
+    for rel, rows in sup.items():
+        c = swish_curve(rows)
+        lines.append(f"| {rel} | " + " | ".join(fmt(c[k]) for k in ("0", "1", "2", "3+")) + " |")
+    lines += ["", "Swish minus tap wg odległości do najbliższego mooka [px]:", "",
+              "| wydanie | 0-70 | 70-110 | 110-150 | 150+ |", "|---|---|---|---|---|"]
+    for rel, rows in sup.items():
+        c = swish_curve_nearest(rows)
+        lines.append(f"| {rel} | " + " | ".join(fmt(c[k]) for k in ("0-70", "70-110", "110-150", "150+")) + " |")
+    lines += ["", "Uwaga: własny przebieg spike'a na 300 ziarnach z 9000+ (docs/superpowers/ppo-tests-2026-12-17/crowd/"
+              "difficulty/res_final_C3.txt, linie 54 do 61) miał kubełek 3+ w granicach około 1 SEM dla v0_3 (-0,10±0,10) "
+              "i v0_5 (-0,13±0,11), a dla v0_2 -0,29±0,10 i v0_4 -0,20±0,10. Kryterium |d| > 2 SEM na 300 ziarnach "
+              "było więc ostrzejsze niż to, co pokazał sam spike.", ""]
+    return lines
+
+
+SUP_SEED0 = 7000
+
+
 def build_report(data, seed0):
     eps, forks_c, forks_s, deg = data["eps"], data["crown"], data["swish"], data["degen"]
     summary, body = [], []
@@ -203,6 +227,9 @@ def build_report(data, seed0):
     summary.append(("żaden degenerat nie bije crown3", ok))
     body += ["## Degeneraty kontra crown3", "", "100 epizodów na D2, zwrot średni ze SEM.", ""] + tab + [""]
 
+    if data.get("sup"):
+        body += supplement_section(data["sup"], data["sup_n"])
+
     head = ["# Akceptacja rewizji środowiska (ziarna 7000+)", "",
             f"Ziarna {seed0}+, niezależne od 5000+ (strojenie) i 9000+ (walidacja PPO). Kryteria ze specu §11, "
             "wartości z §12. Parametrów nie stroiłem: rozbieżność zostaje jako FAIL.", "",
@@ -219,6 +246,7 @@ def main(argv=None):
     ap.add_argument("--episodes", type=int, default=100)
     ap.add_argument("--crown-states", type=int, default=400)
     ap.add_argument("--swish-seeds", type=int, default=300)
+    ap.add_argument("--supplement", type=int, default=0, help="dodatkowy pomiar swisha na tylu ziarnach (np. 1000)")
     ap.add_argument("--out", default=str(OUT))
     ap.add_argument("--report-only", action="store_true", help="złóż akceptacja.md z zapisanych json")
     a = ap.parse_args(argv)
@@ -246,7 +274,11 @@ def main(argv=None):
         for name, (m, s) in r.items():
             lines.append(f"{rel} D2 {name:20s} zwrot {m:8.2f}±{s:.2f}")
     (out / "degen.txt").write_text("\n".join(lines) + "\n")
-    report = build_report(dict(eps=eps, crown=crown, swish=swish, degen=deg), a.seed0)
+    sup = None
+    if a.supplement or (out / "forks_swish_1000.json").exists():
+        sup = cached("forks_swish_1000.json", lambda: {rel: strip(swish_forks(rel, 2, a.supplement or 1000, a.seed0, a.workers))
+                                                       for rel in ("v0_2", "v0_3", "v0_4", "v0_5")})
+    report = build_report(dict(eps=eps, crown=crown, swish=swish, degen=deg, sup=sup, sup_n=a.supplement or 1000), a.seed0)
     (out / "akceptacja.md").write_text(report + "\n", encoding="utf-8")
     print(report)
 

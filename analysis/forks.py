@@ -32,6 +32,7 @@ SWISH_HORIZON = 75         # kroki kontynuacji swisha
 CROWN_BINS = (("1", 1, 1), ("2", 2, 2), ("3", 3, 3), ("4", 4, 4), ("5", 5, 5), ("6", 6, 6),
               ("7", 7, 7), ("8-9", 8, 9), ("10+", 10, 999))
 SWISH_BINS = (("0", 0, 0), ("1", 1, 1), ("2", 2, 2), ("3+", 3, 999))
+NEAREST_BINS = (("0-70", 0, 70), ("70-110", 70, 110), ("110-150", 110, 150), ("150+", 150, math.inf))
 CROWN_MIN_N = 10           # mniej forków w kubełku: bez średniej
 SWISH_MIN_N = 8
 
@@ -219,6 +220,11 @@ def swish_curve(rows):
     return _curve(rows, SWISH_BINS, SWISH_MIN_N, lambda r: r["n110"], lambda r: r["d_ret"])
 
 
+def swish_curve_nearest(rows):
+    """Swish minus tap wg odległości do najbliższego mooka [px]: kubełek [lo, hi) -> (średnia, SEM, liczność)."""
+    return _curve(rows, NEAREST_BINS, SWISH_MIN_N, lambda r: r["nearest"], lambda r: r["d_ret"])
+
+
 # ------------------------------------------------------------------ CLI
 
 def format_curve(curve):
@@ -259,6 +265,7 @@ def main(argv=None):
         m, se = mean_sem(r["d_ret"] for r in rows)
         print(f"{a.release} D{a.difficulty} swish: {len(rows)} forków, swish minus tap {m:+.2f}±{se:.2f}")
         print("  wg mooków w 110 px:", format_curve(swish_curve(rows)))
+        print("  wg odległości do najbliższego mooka [px]:", format_curve(swish_curve_nearest(rows)))
 
 
 if __name__ == "__main__":

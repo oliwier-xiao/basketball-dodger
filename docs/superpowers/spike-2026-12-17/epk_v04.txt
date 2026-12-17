@@ -1,0 +1,18 @@
+v0_4 D1 k=  1 ret= 27.32±10.04 sec=94.65±26.27 med=100 crowns= 6.21±1.90 outs=  9.69±3.77 makes= 15.09±4.76 dead=69%
+v0_4 D1 k=  2 ret= 29.46±11.48 sec=90.39±29.20 med= 95 crowns= 5.21±2.30 outs=  8.31±4.40 makes= 16.31±5.52 dead=69%
+v0_4 D1 k=  3 ret= 27.72±14.60 sec=74.88±32.28 med= 75 crowns= 2.31±1.83 outs=  4.23±3.63 makes= 15.63±7.18 dead=83%
+v0_4 D1 k=  4 ret= 26.30±13.73 sec=68.26±29.46 med= 68 crowns= 1.16±1.25 outs=  2.32±2.62 makes= 15.05±6.89 dead=93%
+v0_4 D1 k=  5 ret= 24.50±13.15 sec=63.28±28.22 med= 58 crowns= 0.19±0.42 outs=  0.26±0.80 makes= 14.31±6.68 dead=95%
+v0_4 D1 k=inf ret= 24.50±13.15 sec=63.28±28.22 med= 58 crowns= 0.19±0.42 outs=  0.26±0.80 makes= 14.31±6.68 dead=95%
+v0_4 D2 k=  1 ret=  20.18±9.41 sec=77.64±27.89 med= 76 crowns= 5.05±1.99 outs=  8.91±4.82 makes= 11.50±4.41 dead=84%
+v0_4 D2 k=  2 ret=  21.73±9.84 sec=76.58±29.20 med= 78 crowns= 4.59±2.17 outs=  8.24±4.99 makes= 12.37±4.70 dead=86%
+v0_4 D2 k=  3 ret= 22.45±10.63 sec=72.23±30.56 med= 72 crowns= 3.14±2.21 outs=  6.35±5.23 makes= 12.73±5.06 dead=87%
+v0_4 D2 k=  4 ret= 20.05±11.21 sec=63.96±31.30 med= 58 crowns= 1.91±1.88 outs=  4.05±4.40 makes= 11.67±5.35 dead=90%
+v0_4 D2 k=  5 ret= 19.73±10.80 sec=61.35±29.17 med= 54 crowns= 1.39±1.45 outs=  3.33±3.85 makes= 11.61±5.25 dead=93%
+v0_4 D2 k=inf ret= 18.67±10.02 sec=54.93±24.68 med= 48 crowns= 0.24±0.47 outs=  0.37±1.01 makes= 11.33±5.06 dead=97%
+v0_4 D3 k=  1 ret=  10.20±5.54 sec=46.35±21.01 med= 44 crowns= 2.85±1.53 outs=  4.94±3.73 makes=  6.66±2.62 dead=99%
+v0_4 D3 k=  2 ret=  11.07±6.66 sec=47.92±22.72 med= 45 crowns= 2.89±1.66 outs=  5.25±4.31 makes=  7.08±3.13 dead=99%
+v0_4 D3 k=  3 ret=  10.81±5.76 sec=42.84±20.15 med= 39 crowns= 2.03±1.59 outs=  3.84±3.98 makes=  7.01±2.72 dead=99%
+v0_4 D3 k=  4 ret=  10.03±6.32 sec=38.99±22.04 med= 36 crowns= 1.23±1.48 outs=  2.84±4.13 makes=  6.63±2.93 dead=99%
+v0_4 D3 k=  5 ret=   9.96±6.65 sec=37.08±22.19 med= 29 crowns= 0.94±1.35 outs=  2.19±3.83 makes=  6.63±3.16 dead=99%
+v0_4 D3 k=inf ret=   8.52±5.07 sec=30.72±12.61 med= 29 crowns= 0.13±0.35 outs=  0.15±0.62 makes=  6.07±2.55 dead=100%

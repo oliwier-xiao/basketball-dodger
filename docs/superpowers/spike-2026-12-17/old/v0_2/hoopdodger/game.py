@@ -1,0 +1,342 @@
+"""Symulacja Hoop Dodger: czysty Python, bez grafiki i bez zależności.
+
+Interfejs w stylu Gymnasium:
+    game = Game(difficulty=2)
+    obs = game.reset(seed=0)
+    obs, reward, terminated, truncated, info = game.step((move, button))
+
+move:   0 stój, 1..8 kierunki (N, NE, E, SE, S, SW, W, NW)
+button: 0/1, znaczenie opisane w README wydania
+"""
+import math
+import random
+
+from . import config as C
+
+DIRS = [(0, 0), (0, -1), (1, -1), (1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1)]
+ACTION_NVEC = (9, 2)
+DMAX = math.hypot(C.W, C.H)
+
+# Nazwy cech obserwacji w kolejności. Każde wydanie dopisuje swoje cechy na końcu,
+# więc obserwację starszego wydania da się dopełnić zerami do układu nowszego.
+OBS_NAMES = [
+    "player_x", "player_y", "hearts",
+    "hoop_dx", "hoop_dy", "hoop_time", "cooldown", "reach_margin",
+    "chaser1_dx", "chaser1_dy", "chaser1_dist",
+    "chaser2_dx", "chaser2_dy", "chaser2_dist",
+    "chaser3_dx", "chaser3_dy", "chaser3_dist",
+    "invulnerable", "ball_flight",
+    "charge",
+]
+OBS_SIZE = len(OBS_NAMES)
+
+
+def clamp(v, lo, hi):
+    return lo if v < lo else hi if v > hi else v
+
+
+def dist(ax, ay, bx, by):
+    return math.hypot(ax - bx, ay - by)
+
+
+class Hoop:
+    def __init__(self, x, y, time):
+        self.x, self.y = x, y
+        self.time = self.time_max = time
+
+
+class Ball:
+    """Piłka w locie. hoop=None oznacza rzut za krótki (spadnie przed obręczą)."""
+
+    def __init__(self, x0, y0, x1, y1, hoop, points):
+        self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
+        self.x, self.y = x0, y0
+        self.hoop, self.points = hoop, points
+        self.t = 0.0
+        self.duration = max(C.BALL_MIN_FLIGHT, dist(x0, y0, x1, y1) / C.BALL_SPEED)
+
+
+class Chaser:
+    def __init__(self, x, y, fast):
+        self.x, self.y, self.fast = x, y, fast
+
+
+class Game:
+    def __init__(self, difficulty=2, seed=None):
+        self.difficulty = difficulty
+        self.diff = C.DIFFICULTIES[difficulty]
+        self.reset(seed)
+
+    # ------------------------------------------------------------------ API
+
+    def reset(self, seed=None):
+        self.seed = seed
+        self.rng = random.Random(seed)
+        self.px, self.py = C.W / 2, C.H / 2
+        self.face = 1
+        self.hearts = C.HEARTS
+        self.invuln = 0.0
+        self.cooldown = 0.0
+        self.charge = 0.0
+        self.charging = False
+        self.score = 0
+        self.ticks = 0
+        self.steps = 0
+        self.chasers = []
+        self.spawn_timer = 2.0
+        self.terminated = False
+        self.truncated = False
+        self.events = []        # zdarzenia dla renderera: (rodzaj, x, y, dane)
+        self.stats = dict(shots=0, makes=0, threes=0, airballs=0, blocked=0, expired=0,
+                          hearts_lost=0, bonks=0, crowns=0, outs=0, max_streak=0)
+        self.reward_parts = {k: 0.0 for k in C.REWARDS}
+        self.hoop = None
+        self.ball = None
+        self._spawn_hoop()
+        return self.observation()
+
+    def step(self, action):
+        """Jeden krok agenta: akcja trzymana przez FRAME_SKIP ticków."""
+        move, button = int(action[0]), int(action[1])
+        if not (0 <= move < 9) or button not in (0, 1):
+            raise ValueError(f"niepoprawna akcja {action!r}")
+        if self.terminated or self.truncated:
+            raise RuntimeError("epizod się skończył, wywołaj reset()")
+        self.events.clear()
+        total = 0.0
+        for _ in range(C.FRAME_SKIP):
+            total += self.tick(move, button)
+            if self.terminated or self.truncated:
+                break
+        self.steps += 1
+        return self.observation(), total, self.terminated, self.truncated, self.info()
+
+    def info(self):
+        return dict(score=self.score, hearts=self.hearts, ticks=self.ticks, steps=self.steps,
+                    stats=dict(self.stats), reward_parts=dict(self.reward_parts),
+                    release=C.RELEASE, difficulty=self.difficulty)
+
+    # ------------------------------------------------------------ pomocnicze
+
+    def reach(self):
+        """Aktualny zasięg rzutu."""
+        return C.SHOT_RANGE + (C.CHARGE_RANGE_MAX - C.SHOT_RANGE) * self.charge
+
+    def hoop_dist(self):
+        if self.hoop is None:
+            return math.inf
+        return dist(self.px, self.py, self.hoop.x, self.hoop.y)
+
+    def nearest_chasers(self, k):
+        return sorted(self.chasers, key=lambda e: dist(e.x, e.y, self.px, self.py))[:k]
+
+    def _add(self, part, value):
+        self.reward_parts[part] += value
+        self._reward += value
+
+    def _random_point(self, fx, fy, min_dist, margin=C.HOOP_MARGIN):
+        for _ in range(50):
+            x = margin + self.rng.random() * (C.W - 2 * margin)
+            y = margin + self.rng.random() * (C.H - 2 * margin)
+            if dist(x, y, fx, fy) >= min_dist:
+                break
+        return x, y
+
+    def _spawn_hoop(self):
+        x, y = self._random_point(self.px, self.py, C.HOOP_MIN_DIST)
+        self.hoop = Hoop(x, y, self.diff["hoop_time"])
+
+    def _hoop_done(self):
+        """Obręcz trafiona albo wygasła."""
+        self._spawn_hoop()
+
+    # --------------------------------------------------------------- symulacja
+
+    def tick(self, move, button):
+        """Jeden tick (1/60 s). Zwraca nagrodę z tego ticka."""
+        if self.terminated or self.truncated:
+            return 0.0
+        self._reward = 0.0
+        self._add("per_tick", C.REWARDS["per_tick"])
+        self.ticks += 1
+        self.cooldown = max(0.0, self.cooldown - C.DT)
+        self.invuln = max(0.0, self.invuln - C.DT)
+
+        d0 = self.hoop_dist()
+        self._shot(button, d0)
+        changed = self._update_ball()
+        self._move_player(move)
+        changed = self._update_hoop(changed)
+        if not changed and self.hoop is not None and d0 != math.inf:
+            self._add("shaping", C.REWARDS["shaping"] * (d0 - self.hoop_dist()) / DMAX)
+        self._update_chasers()
+        self._spawn_chasers()
+
+        if self.hearts <= 0:
+            self.terminated = True
+        elif self.ticks >= C.MAX_STEPS * C.FRAME_SKIP:
+            self.truncated = True
+        return self._reward
+
+    def _shot(self, button, d):
+        """Puszczenie rzutu wypuszcza piłkę; wynik rozstrzyga się, gdy piłka doleci (_update_ball)."""
+        shoot, shot_range = False, C.SHOT_RANGE
+        ready = self.cooldown <= 0 and self.ball is None
+        if button and ready:
+            self.charging = True
+            self.charge = min(1.0, self.charge + C.DT / C.CHARGE_TIME)
+        elif self.charging:
+            shoot, shot_range = True, self.reach()
+            self.charging = False
+            self.charge = 0.0
+        if not shoot:
+            return
+        self.cooldown = C.SHOT_COOLDOWN
+        self.stats["shots"] += 1
+        if d > shot_range:
+            # za krótki rzut: piłka spada na granicy zasięgu, w stronę obręczy
+            if self.hoop is not None:
+                ux, uy = (self.hoop.x - self.px) / d, (self.hoop.y - self.py) / d
+            else:
+                ux, uy = self.face, 0.0
+            self.ball = Ball(self.px, self.py, self.px + ux * shot_range, self.py + uy * shot_range, None, 0)
+            return
+        points = 2
+        if d > C.SHOT_RANGE:
+            points = 3
+        self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, self.hoop, points)
+
+    def _update_ball(self):
+        """Lot piłki. Zwraca True, jeśli piłka wpadła i obręcz zniknęła."""
+        b = self.ball
+        if b is None:
+            return False
+        b.t += C.DT
+        k = min(1.0, b.t / b.duration)
+        b.x = b.x0 + (b.x1 - b.x0) * k
+        b.y = b.y0 + (b.y1 - b.y0) * k
+        if k < 1.0:
+            return False
+        self.ball = None
+        if b.hoop is None:
+            self._add("airball", C.REWARDS["airball"])
+            self.stats["airballs"] += 1
+            self.events.append(("miss", b.x, b.y, None))
+            return False
+        if b.hoop is not self.hoop:
+            # obręcz wygasła, zanim piłka doleciała (kara za wygaśnięcie już naliczona)
+            self.events.append(("miss", b.x, b.y, None))
+            return False
+        self._score(b.points)
+        return True
+
+    def _score(self, points):
+        """Piłka wpadła do obręczy."""
+        part = "make_2"
+        if points == 3:
+            part = "make_3"
+            self.stats["threes"] += 1
+        mult = 1.0
+        self._add(part, C.REWARDS[part] * mult)
+        self.score += int(points * mult + 0.5)
+        self.stats["makes"] += 1
+        self.events.append(("make", self.hoop.x, self.hoop.y, (points, mult)))
+        keep = []
+        for e in self.chasers:
+            if dist(e.x, e.y, self.px, self.py) < C.BONK_RADIUS:
+                self._add("bonk", C.REWARDS["bonk"])
+                self.stats["bonks"] += 1
+                self.events.append(("bonk", e.x, e.y, None))
+            else:
+                keep.append(e)
+        self.chasers = keep
+        self._hoop_done()
+
+    def _move_player(self, move):
+        if move == 0:
+            return
+        dx, dy = DIRS[move]
+        norm = 0.7071 if dx and dy else 1.0
+        speed = C.SPEED
+        if self.charging:
+            speed *= C.CHARGE_SLOW
+        self.px = clamp(self.px + dx * norm * speed * C.DT, C.R_PLAYER, C.W - C.R_PLAYER)
+        self.py = clamp(self.py + dy * norm * speed * C.DT, C.R_PLAYER, C.H - C.R_PLAYER)
+        if dx:
+            self.face = dx
+
+    def _update_hoop(self, changed):
+        if changed:
+            return True
+        self.hoop.time -= C.DT
+        if self.hoop.time <= 0:
+            self._add("hoop_expired", C.REWARDS["hoop_expired"])
+            self.stats["expired"] += 1
+            self.events.append(("expired", self.hoop.x, self.hoop.y, None))
+            self._hoop_done()
+            return True
+        return False
+
+    def _hit_player(self, enemy, dx, dy, d):
+        """Kontakt, który zabiera serce; wroga odrzuca od gracza."""
+        self.hearts -= 1
+        self.invuln = C.INVULN_TIME
+        self.stats["hearts_lost"] += 1
+        self._add("heart_lost", C.REWARDS["heart_lost"])
+        enemy.x = clamp(enemy.x - dx / d * C.KNOCKBACK, C.R_ENEMY, C.W - C.R_ENEMY)
+        enemy.y = clamp(enemy.y - dy / d * C.KNOCKBACK, C.R_ENEMY, C.H - C.R_ENEMY)
+        self.events.append(("hit", self.px, self.py, None))
+
+    def _update_chasers(self):
+        alive = []
+        for e in self.chasers:
+            dx, dy = self.px - e.x, self.py - e.y
+            d = math.hypot(dx, dy) or 1.0
+            sp = C.FAST_SPEED if e.fast else C.CHASER_SPEED
+            e.x += dx / d * sp * C.DT
+            e.y += dy / d * sp * C.DT
+            if d < C.R_PLAYER + C.R_ENEMY and self.invuln <= 0:
+                self._hit_player(e, dx, dy, d)
+            alive.append(e)
+        self.chasers = alive
+
+    def _spawn_chasers(self):
+        self.spawn_timer -= C.DT
+        if self.spawn_timer > 0 or len(self.chasers) >= self.diff["chasers"]:
+            return
+        side = int(self.rng.random() * 4)
+        if side == 0:
+            x, y = self.rng.random() * C.W, -10.0
+        elif side == 1:
+            x, y = C.W + 10.0, self.rng.random() * C.H
+        elif side == 2:
+            x, y = self.rng.random() * C.W, C.H + 10.0
+        else:
+            x, y = -10.0, self.rng.random() * C.H
+        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"]))
+        self.spawn_timer = self.diff["spawn_every"]
+
+    # -------------------------------------------------------------- obserwacja
+
+    def observation(self):
+        """Wektor cech, kolejność jak w OBS_NAMES, wartości mniej więcej w [-1, 1]."""
+        h = self.hoop
+        if h is not None:
+            d = self.hoop_dist()
+            hoop = [(h.x - self.px) / C.W, (h.y - self.py) / C.H, h.time / h.time_max,
+                    clamp((self.reach() - d) / C.REACH_NORM, -1.0, 1.0)]
+        else:
+            hoop = [0.0, 0.0, 0.0, 0.0]
+        o = [self.px / C.W * 2 - 1, self.py / C.H * 2 - 1, self.hearts / C.HEARTS,
+             hoop[0], hoop[1], hoop[2], self.cooldown / C.SHOT_COOLDOWN, hoop[3]]
+        near = self.nearest_chasers(3)
+        for i in range(3):
+            if i < len(near):
+                e = near[i]
+                o += [(e.x - self.px) / C.W, (e.y - self.py) / C.H, dist(e.x, e.y, self.px, self.py) / DMAX]
+            else:
+                o += [0.0, 0.0, 1.0]
+        o.append(1.0 if self.invuln > 0 else 0.0)
+        o.append(1.0 - self.ball.t / self.ball.duration if self.ball is not None else 0.0)
+        o.append(self.charge)
+        return o

@@ -1,0 +1,16 @@
+heur(orig)     W=  25 swish/charged=70% (sw=688 ch=977) makes/charged=88% med=48 ret=28.25±14.96
+bait s=8.0     W=  15 swish/charged=45% (sw=388 ch=861) makes/charged=80% med=87 ret=20.83±10.27
+bait s=8.0     W=  20 swish/charged=58% (sw=464 ch=797) makes/charged=80% med=70 ret=19.70±10.97
+bait s=8.0     W=  25 swish/charged=65% (sw=532 ch=824) makes/charged=85% med=77 ret=22.02±11.19
+bait s=8.0     W=  30 swish/charged=73% (sw=585 ch=798) makes/charged=88% med=78 ret=22.94±11.47
+bait s=8.0     W=  40 swish/charged=75% (sw=589 ch=781) makes/charged=90% med=67 ret=22.64±11.58
+bait s=15.0    W=  15 swish/charged=29% (sw=226 ch=785) makes/charged=67% med=79 ret=14.07±7.02
+bait s=15.0    W=  20 swish/charged=41% (sw=317 ch=774) makes/charged=72% med=72 ret=15.93±8.86
+bait s=15.0    W=  25 swish/charged=49% (sw=375 ch=770) makes/charged=77% med=71 ret=17.46±10.34
+bait s=15.0    W=  30 swish/charged=57% (sw=432 ch=763) makes/charged=81% med=68 ret=18.62±10.71
+bait s=15.0    W=  40 swish/charged=64% (sw=457 ch=718) makes/charged=86% med=64 ret=18.71±10.21
+bait s=22.0    W=  15 swish/charged=24% (sw=205 ch=845) makes/charged=66% med=71 ret=14.88±8.91
+bait s=22.0    W=  20 swish/charged=33% (sw=261 ch=797) makes/charged=70% med=70 ret=15.46±8.13
+bait s=22.0    W=  25 swish/charged=38% (sw=309 ch=804) makes/charged=72% med=79 ret=16.62±9.48
+bait s=22.0    W=  30 swish/charged=45% (sw=341 ch=757) makes/charged=73% med=67 ret=15.98±9.04
+bait s=22.0    W=  40 swish/charged=54% (sw=437 ch=816) makes/charged=76% med=73 ret=18.70±9.54

@@ -1,0 +1,1 @@
+M2 10 0.12 heuristic: med 43s mean 46 ret 16.6 n@60 9.0 | plan: med 61s mean 62 ret 22.8 n@60 9.4 | heur_crown3: med 72s mean 71 ret 23.4 n@60 6.6

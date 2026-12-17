@@ -1,0 +1,373 @@
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_1/hoopdodger/config.py v0_1/hoopdodger/config.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_1/hoopdodger/config.py	2026-12-17 00:52:11.350168046 +0100
++++ v0_1/hoopdodger/config.py	2026-12-17 13:30:20.759986100 +0100
+@@ -35,6 +35,9 @@
+ SHOT_ROOT = 0.0           # s unieruchomienia gracza po rzucie (0 = brak)
+ HIT_CANCELS_SHOT = False  # True: strata serca w locie piłki anuluje rzut
+ 
++CEIL_GROW_EVERY = None
++CEIL_MAX = 25
++CHASER_NORM = 15.0
+ SPAWN_RAMP_T = 90.0
+ SPAWN_RAMP_MIN = 0.6
+ 
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_1/hoopdodger/game.py v0_1/hoopdodger/game.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_1/hoopdodger/game.py	2026-12-17 00:52:11.349801626 +0100
++++ v0_1/hoopdodger/game.py	2026-12-17 13:30:20.759942387 +0100
+@@ -290,6 +290,12 @@
+             alive.append(e)
+         self.chasers = alive
+ 
++    def ceiling(self):
++        c = self.diff["chasers"]
++        if C.CEIL_GROW_EVERY:
++            c = min(C.CEIL_MAX, c + int(self.ticks * C.DT / C.CEIL_GROW_EVERY))
++        return c
++
+     def spawn_interval(self):
+         """Odstęp spawnu maleje liniowo do SPAWN_RAMP_MIN * spawn_every (presja rośnie w czasie)."""
+         k = min(1.0, self.ticks * C.DT / C.SPAWN_RAMP_T)
+@@ -301,7 +307,7 @@
+             return
+         # Poprawka: timer odnawia się po KAŻDYM okresie, także przy suficie.
+         self.spawn_timer = self.spawn_interval()
+-        if len(self.chasers) >= self.diff["chasers"]:
++        if len(self.chasers) >= self.ceiling():
+             return
+         side = int(self.rng.random() * 4)
+         if side == 0:
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/baselines.py v0_2/hoopdodger/baselines.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/baselines.py	2026-12-17 00:52:11.396233807 +0100
++++ v0_2/hoopdodger/baselines.py	2026-12-17 13:30:20.760331590 +0100
+@@ -118,7 +118,11 @@
+             rn = g.reach()
+             ok = rn >= d + 10 and not blocked and dn > 46 and here
+             if g.charging:
+-                button = 0 if (ok or (h.time < 1.1 and rn >= d and not blocked)) else 1
++                urgent = h.time < 1.1 and rn >= d and not blocked
++                if (getattr(C, "W_SWISH_MOVE", None) is not None and getattr(g, "_lm", 0) != 0
++                        and not urgent and not blocked and dn > 46 and here and rn >= d - 5):
++                    return 0, 1
++                button = 0 if (ok or urgent) else 1
+             elif not go_crown and not (hunt and h.time > 2.5) and (spot is None or sd < 110 or h.time < 2.4 or in_combo):
+                 button = 1
+         return dir_index(vx, vy), button
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/config.py v0_2/hoopdodger/config.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/config.py	2026-12-17 00:52:11.350947115 +0100
++++ v0_2/hoopdodger/config.py	2026-12-17 13:30:20.760301313 +0100
+@@ -24,6 +24,7 @@
+ CHARGE_TIME = 1.0         # s do pełnego ładunku
+ CHARGE_SLOW = 0.45        # mnożnik prędkości w trakcie ładowania
+ BONK_RADIUS = 110.0      # swish usuwa NAJBLIZSZEGO mooka, jesli jest w tym promieniu
++W_SWISH_MOVE = None
+ W_SWISH = 25.0           # swish: reach() - d w [0, W_SWISH]
+ SWISH_MIN_CHARGE = 0.1   # ladunek przy puszczeniu, ponizej: nigdy swish
+ BONK_ON_MAKE = False     # R1: bonk tylko przy swishu; True = R2: kazdy kosz bonkuje najblizszego
+@@ -42,6 +43,9 @@
+ FAST_SPEED = 95.0
+ KNOCKBACK = 45.0
+ 
++CEIL_GROW_EVERY = None
++CEIL_MAX = 25
++CHASER_NORM = 15.0
+ SPAWN_RAMP_T = 90.0
+ SPAWN_RAMP_MIN = 0.6
+ 
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/game.py v0_2/hoopdodger/game.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_2/hoopdodger/game.py	2026-12-17 00:52:11.350717702 +0100
++++ v0_2/hoopdodger/game.py	2026-12-17 13:30:20.760253964 +0100
+@@ -99,6 +99,9 @@
+         self._spawn_hoop()
+         return self.observation()
+ 
++    _lm = 0
++    prev_move = 0
++
+     def step(self, action):
+         """Jeden krok agenta: akcja trzymana przez FRAME_SKIP ticków."""
+         move, button = int(action[0]), int(action[1])
+@@ -107,6 +110,8 @@
+         if self.terminated or self.truncated:
+             raise RuntimeError("epizod się skończył, wywołaj reset()")
+         self.events.clear()
++        self.prev_move = self._lm
++        self._lm = move
+         total = 0.0
+         for _ in range(C.FRAME_SKIP):
+             total += self.tick(move, button)
+@@ -212,7 +217,8 @@
+         points = 2
+         if d > C.SHOT_RANGE:
+             points = 3
+-        swish = charged and 0.0 <= shot_range - d <= C.W_SWISH   # ladowany rzut konczy sie tuz za obreczą
++        w_sw = C.W_SWISH_MOVE if (C.W_SWISH_MOVE is not None and self.prev_move != 0) else C.W_SWISH
++        swish = charged and 0.0 <= shot_range - d <= w_sw   # ladowany rzut konczy sie tuz za obreczą
+         if C.SWISH_3PT_ONLY and d <= C.SHOT_RANGE:
+             swish = False   # wariant: swish tylko za trojke
+         if C.RIM_ON and charged and shot_range - d > C.RIM_MAX:
+@@ -325,6 +331,12 @@
+             alive.append(e)
+         self.chasers = alive
+ 
++    def ceiling(self):
++        c = self.diff["chasers"]
++        if C.CEIL_GROW_EVERY:
++            c = min(C.CEIL_MAX, c + int(self.ticks * C.DT / C.CEIL_GROW_EVERY))
++        return c
++
+     def spawn_interval(self):
+         """Odstęp spawnu maleje liniowo do SPAWN_RAMP_MIN * spawn_every (presja rośnie w czasie)."""
+         k = min(1.0, self.ticks * C.DT / C.SPAWN_RAMP_T)
+@@ -337,7 +349,7 @@
+         # Poprawka: timer odnawia się po KAŻDYM okresie, także przy suficie. Wcześniej schodził
+         # poniżej zera i po wyczyszczeniu mook pojawiał się natychmiast.
+         self.spawn_timer = self.spawn_interval()
+-        if len(self.chasers) >= self.diff["chasers"]:
++        if len(self.chasers) >= self.ceiling():
+             return
+         side = int(self.rng.random() * 4)
+         if side == 0:
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/baselines.py v0_3/hoopdodger/baselines.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/baselines.py	2026-12-17 00:52:11.396466636 +0100
++++ v0_3/hoopdodger/baselines.py	2026-12-17 13:30:20.760610946 +0100
+@@ -131,7 +131,11 @@
+             rn = g.reach()
+             ok = rn >= d + 10 and not blocked and dn > 46 and here
+             if g.charging:
+-                button = 0 if (ok or (h.time < 1.1 and rn >= d and not blocked)) else 1
++                urgent = h.time < 1.1 and rn >= d and not blocked
++                if (getattr(C, "W_SWISH_MOVE", None) is not None and getattr(g, "_lm", 0) != 0
++                        and not urgent and not blocked and dn > 46 and here and rn >= d - 5):
++                    return 0, 1
++                button = 0 if (ok or urgent) else 1
+             elif not go_crown and not (hunt and h.time > 2.5) and (spot is None or sd < 110 or h.time < 2.4 or in_combo):
+                 button = 1
+         return dir_index(vx, vy), button
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/config.py v0_3/hoopdodger/config.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/config.py	2026-12-17 00:52:11.351756591 +0100
++++ v0_3/hoopdodger/config.py	2026-12-17 13:30:20.760575109 +0100
+@@ -24,6 +24,7 @@
+ CHARGE_TIME = 1.0         # s do pełnego ładunku
+ CHARGE_SLOW = 0.45        # mnożnik prędkości w trakcie ładowania
+ BONK_RADIUS = 110.0      # swish usuwa NAJBLIZSZEGO mooka, jesli jest w tym promieniu
++W_SWISH_MOVE = None
+ W_SWISH = 25.0           # swish: reach() - d w [0, W_SWISH]
+ SWISH_MIN_CHARGE = 0.1   # ladunek przy puszczeniu, ponizej: nigdy swish
+ BONK_ON_MAKE = False     # R1: bonk tylko przy swishu; True = R2: kazdy kosz bonkuje najblizszego
+@@ -52,6 +53,9 @@
+ ORB_SLOW_TIME = 0.7      # spowolnienie gracza po kontakcie w obronie
+ ORB_STUN_TIME = 0.8      # ogłuszenie po trafionym rzucie w pobliżu
+ 
++CEIL_GROW_EVERY = None
++CEIL_MAX = 25
++CHASER_NORM = 15.0
+ SPAWN_RAMP_T = 90.0
+ SPAWN_RAMP_MIN = 0.6
+ 
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/game.py v0_3/hoopdodger/game.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_3/hoopdodger/game.py	2026-12-17 00:52:11.351585208 +0100
++++ v0_3/hoopdodger/game.py	2026-12-17 13:30:20.760538029 +0100
+@@ -118,6 +118,9 @@
+                                          self.hoop.y + math.sin(a) * C.ORB_RING, i))
+         return self.observation()
+ 
++    _lm = 0
++    prev_move = 0
++
+     def step(self, action):
+         """Jeden krok agenta: akcja trzymana przez FRAME_SKIP ticków."""
+         move, button = int(action[0]), int(action[1])
+@@ -126,6 +129,8 @@
+         if self.terminated or self.truncated:
+             raise RuntimeError("epizod się skończył, wywołaj reset()")
+         self.events.clear()
++        self.prev_move = self._lm
++        self._lm = move
+         total = 0.0
+         for _ in range(C.FRAME_SKIP):
+             total += self.tick(move, button)
+@@ -250,7 +255,8 @@
+         points = 2
+         if d > C.SHOT_RANGE:
+             points = 3
+-        swish = charged and 0.0 <= shot_range - d <= C.W_SWISH   # ladowany rzut konczy sie tuz za obreczą
++        w_sw = C.W_SWISH_MOVE if (C.W_SWISH_MOVE is not None and self.prev_move != 0) else C.W_SWISH
++        swish = charged and 0.0 <= shot_range - d <= w_sw   # ladowany rzut konczy sie tuz za obreczą
+         if C.SWISH_3PT_ONLY and d <= C.SHOT_RANGE:
+             swish = False   # wariant: swish tylko za trojke
+         if C.RIM_ON and charged and shot_range - d > C.RIM_MAX:
+@@ -418,6 +424,12 @@
+                 self.slowed = C.ORB_SLOW_TIME
+                 self.events.append(("press", self.px, self.py, None))
+ 
++    def ceiling(self):
++        c = self.diff["chasers"]
++        if C.CEIL_GROW_EVERY:
++            c = min(C.CEIL_MAX, c + int(self.ticks * C.DT / C.CEIL_GROW_EVERY))
++        return c
++
+     def spawn_interval(self):
+         """Odstęp spawnu maleje liniowo do SPAWN_RAMP_MIN * spawn_every (presja rośnie w czasie)."""
+         k = min(1.0, self.ticks * C.DT / C.SPAWN_RAMP_T)
+@@ -430,7 +442,7 @@
+         # Poprawka: timer odnawia się po KAŻDYM okresie, także przy suficie. Wcześniej schodził
+         # poniżej zera i po wyczyszczeniu mook pojawiał się natychmiast.
+         self.spawn_timer = self.spawn_interval()
+-        if len(self.chasers) >= self.diff["chasers"]:
++        if len(self.chasers) >= self.ceiling():
+             return
+         side = int(self.rng.random() * 4)
+         if side == 0:
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/baselines.py v0_4/hoopdodger/baselines.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/baselines.py	2026-12-17 00:52:11.396681782 +0100
++++ v0_4/hoopdodger/baselines.py	2026-12-17 13:30:20.760949614 +0100
+@@ -146,7 +146,11 @@
+             rn = g.reach()
+             ok = rn >= d + 10 and not blocked and dn > 46 and here
+             if g.charging:
+-                button = 0 if (ok or (h.time < 1.1 and rn >= d and not blocked)) else 1
++                urgent = h.time < 1.1 and rn >= d and not blocked
++                if (getattr(C, "W_SWISH_MOVE", None) is not None and getattr(g, "_lm", 0) != 0
++                        and not urgent and not blocked and dn > 46 and here and rn >= d - 5):
++                    return 0, 1
++                button = 0 if (ok or urgent) else 1
+             elif not go_crown and not (hunt and h.time > 2.5) and (spot is None or sd < 110 or h.time < 2.4 or in_combo):
+                 button = 1
+         return dir_index(vx, vy), button
+@@ -190,7 +194,7 @@
+         dc = dist(c.x, c.y, g.px, g.py) or 1.0
+         vx, vy = (c.x - g.px) / dc, (c.y - g.py) / dc
+         if self.mode == "bait" and dc <= 40.0:
+-            cnt = sum(1 for e in g.chasers if dist(e.x, e.y, g.px, g.py) < C.R_WAVE)
++            cnt = len(g.wave_hit())
+             if cnt >= self.m or dn < self.safe or c.time < 1.0 or self.waited > self.max_wait():
+                 pass  # lap: ruszaj do korony
+             else:
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/config.py v0_4/hoopdodger/config.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/config.py	2026-12-17 00:52:11.353499185 +0100
++++ v0_4/hoopdodger/config.py	2026-12-17 13:30:20.760927693 +0100
+@@ -24,6 +24,7 @@
+ CHARGE_TIME = 1.0         # s do pełnego ładunku
+ CHARGE_SLOW = 0.45        # mnożnik prędkości w trakcie ładowania
+ BONK_RADIUS = 110.0      # swish usuwa NAJBLIZSZEGO mooka, jesli jest w tym promieniu
++W_SWISH_MOVE = None
+ W_SWISH = 25.0           # swish: reach() - d w [0, W_SWISH]
+ SWISH_MIN_CHARGE = 0.1   # ladunek przy puszczeniu, ponizej: nigdy swish
+ BONK_ON_MAKE = False     # R1: bonk tylko przy swishu; True = R2: kazdy kosz bonkuje najblizszego
+@@ -62,10 +63,16 @@
+ R_WAVE = 70.0            # fala przy zlapaniu korony
+ CROWN_HOOP_DIST = 300.0     # min. odleglosc korony od obreczy
+ CROWN_BREAKS_STREAK = False   # zlapanie korony zrywa serie (v0.5)
++WAVE_PER = 0.0
++WAVE_CAP = 170.0
++WAVE_N0 = 0
+ KING_SPEEDUP = 1.15
+ FLEE_SPEED = 70.0
+ FLEE_FAST_SPEED = 110.0
+ 
++CEIL_GROW_EVERY = None
++CEIL_MAX = 25
++CHASER_NORM = 15.0
+ SPAWN_RAMP_T = 90.0
+ SPAWN_RAMP_MIN = 0.6
+ 
+diff -ru -x __pycache__ /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/game.py v0_4/hoopdodger/game.py
+--- /home/odata/PRZ/Uczenie_Wzmocnienie/PROJ/hoop-dodger-python/hoop-dodger/docs/superpowers/spike-2026-12-17/v0_4/hoopdodger/game.py	2026-12-17 00:52:11.352695600 +0100
++++ v0_4/hoopdodger/game.py	2026-12-17 13:30:20.760901072 +0100
+@@ -130,6 +130,9 @@
+                                          self.hoop.y + math.sin(a) * C.ORB_RING, i))
+         return self.observation()
+ 
++    _lm = 0
++    prev_move = 0
++
+     def step(self, action):
+         """Jeden krok agenta: akcja trzymana przez FRAME_SKIP ticków."""
+         move, button = int(action[0]), int(action[1])
+@@ -138,6 +141,8 @@
+         if self.terminated or self.truncated:
+             raise RuntimeError("epizod się skończył, wywołaj reset()")
+         self.events.clear()
++        self.prev_move = self._lm
++        self._lm = move
+         total = 0.0
+         for _ in range(C.FRAME_SKIP):
+             total += self.tick(move, button)
+@@ -264,7 +269,8 @@
+         points = 2
+         if d > C.SHOT_RANGE:
+             points = 3
+-        swish = charged and 0.0 <= shot_range - d <= C.W_SWISH   # ladowany rzut konczy sie tuz za obreczą
++        w_sw = C.W_SWISH_MOVE if (C.W_SWISH_MOVE is not None and self.prev_move != 0) else C.W_SWISH
++        swish = charged and 0.0 <= shot_range - d <= w_sw   # ladowany rzut konczy sie tuz za obreczą
+         if C.SWISH_3PT_ONLY and d <= C.SHOT_RANGE:
+             swish = False   # wariant: swish tylko za trojke
+         if C.RIM_ON and charged and shot_range - d > C.RIM_MAX:
+@@ -376,6 +382,16 @@
+             return True
+         return False
+ 
++    def wave_r(self):
++        r = C.R_WAVE
++        if C.WAVE_PER:
++            r = min(C.WAVE_CAP, r + C.WAVE_PER * max(0, len(self.chasers) - C.WAVE_N0))
++        return r
++
++    def wave_hit(self):
++        r = self.wave_r()
++        return [e for e in self.chasers if dist(e.x, e.y, self.px, self.py) < r]
++
+     def _crown_point(self):
+         """Korona: >= CROWN_MIN_DIST od gracza i >= CROWN_HOOP_DIST od obręczy (objazd kosztuje rzut)."""
+         best = None
+@@ -405,8 +421,9 @@
+                 self.combo_left = 0.0
+             # fala: wyautowuje mooki w promieniu R_WAVE (obrońców nie rusza)
+             keep = []
++            hit = set(map(id, self.wave_hit()))
+             for e in self.chasers:
+-                if dist(e.x, e.y, self.px, self.py) < C.R_WAVE:
++                if id(e) in hit:
+                     self._add("out", C.REWARDS["out"])
+                     self.stats["outs"] += 1
+                     self.stats["outs_wave"] += 1
+@@ -414,7 +431,7 @@
+                 else:
+                     keep.append(e)
+             self.chasers = keep
+-            self.events.append(("wave", self.px, self.py, C.R_WAVE))
++            self.events.append(("wave", self.px, self.py, self.wave_r()))
+             self.events.append(("king", self.px, self.py, None))
+             self.crown = None
+             self.crown_timer = C.CROWN_EVERY
+@@ -499,6 +516,12 @@
+                 self.slowed = C.ORB_SLOW_TIME
+                 self.events.append(("press", self.px, self.py, None))
+ 
++    def ceiling(self):
++        c = self.diff["chasers"]
++        if C.CEIL_GROW_EVERY:
++            c = min(C.CEIL_MAX, c + int(self.ticks * C.DT / C.CEIL_GROW_EVERY))
++        return c
++
+     def spawn_interval(self):
+         """Odstęp spawnu maleje liniowo do SPAWN_RAMP_MIN * spawn_every (presja rośnie w czasie)."""
+         k = min(1.0, self.ticks * C.DT / C.SPAWN_RAMP_T)
+@@ -511,7 +534,7 @@
+         # Poprawka: timer odnawia się po KAŻDYM okresie, także przy suficie. Wcześniej schodził
+         # poniżej zera i po wyczyszczeniu mook pojawiał się natychmiast.
+         self.spawn_timer = self.spawn_interval()
+-        if len(self.chasers) >= self.diff["chasers"]:
++        if len(self.chasers) >= self.ceiling():
+             return
+         side = int(self.rng.random() * 4)
+         if side == 0:
+@@ -561,7 +584,7 @@
+             o += [0.0, 0.0, 0.0, 0.0]
+         o.append(self.king / C.KING_TIME)
+         # presja i okazja do korony (v0.4+): mooki/sufit, mooki w zasięgu fali / 5, czas do kolejnej korony
+-        o.append(min(1.0, len(self.chasers) / self.diff["chasers"]))
++        o.append(min(1.0, len(self.chasers) / (self.diff["chasers"] if not C.CEIL_GROW_EVERY else C.CHASER_NORM)))
+         o.append(min(1.0, sum(1 for e in self.chasers if dist(e.x, e.y, self.px, self.py) < C.R_WAVE) / 5))
+         o.append(0.0 if self.crown is not None else min(1.0, max(0.0, self.crown_timer) / C.CROWN_EVERY))
+         return o

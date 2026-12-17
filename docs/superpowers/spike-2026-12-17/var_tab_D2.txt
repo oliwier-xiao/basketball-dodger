@@ -1,0 +1,16 @@
+v0_2 D2 cur     | heur: ret=64.55±25.21 med=86s sw/ch=93% rim/ep=0.0 mk=34.30±12.50 | bait-aim: ret=32.31±16.57 med=56s sw/ch=57% rim/ep=0.0 mk=18.85±8.62 | evader ret=-3.34±0.52 med=27s
+v0_2 D2 A(3pt)  | heur: ret=64.55±25.21 med=86s sw/ch=93% rim/ep=0.0 mk=34.30±12.50 | bait-aim: ret=32.31±16.57 med=56s sw/ch=57% rim/ep=0.0 mk=18.85±8.62 | evader ret=-3.34±0.52 med=27s
+v0_2 D2 B(rim)  | heur: ret=65.51±24.13 med=85s sw/ch=93% rim/ep=0.7 mk=34.71±11.95 | bait-aim: ret=33.18±17.98 med=57s sw/ch=57% rim/ep=0.4 mk=19.29±9.32 | evader ret=-3.34±0.52 med=27s
+v0_2 D2 C(A+B)  | heur: ret=65.51±24.13 med=85s sw/ch=93% rim/ep=0.7 mk=34.71±11.95 | bait-aim: ret=33.18±17.98 med=57s sw/ch=57% rim/ep=0.4 mk=19.29±9.32 | evader ret=-3.34±0.52 med=27s
+v0_3 D2 cur     | heur: ret=15.66±8.24 med=46s sw/ch=68% rim/ep=0.0 mk=9.91±4.20 | bait-aim: ret=12.22±7.79 med=38s sw/ch=44% rim/ep=0.0 mk=8.44±4.19 | evader ret=-3.25±0.44 med=24s
+v0_3 D2 A(3pt)  | heur: ret=15.66±8.24 med=46s sw/ch=68% rim/ep=0.0 mk=9.91±4.20 | bait-aim: ret=12.22±7.79 med=38s sw/ch=44% rim/ep=0.0 mk=8.44±4.19 | evader ret=-3.25±0.44 med=24s
+v0_3 D2 B(rim)  | heur: ret=17.01±9.73 med=49s sw/ch=67% rim/ep=0.8 mk=10.49±4.92 | bait-aim: ret=11.66±7.04 med=38s sw/ch=44% rim/ep=0.8 mk=8.07±3.76 | evader ret=-3.25±0.44 med=24s
+v0_3 D2 C(A+B)  | heur: ret=17.01±9.73 med=49s sw/ch=67% rim/ep=0.8 mk=10.49±4.92 | bait-aim: ret=11.66±7.04 med=38s sw/ch=44% rim/ep=0.8 mk=8.07±3.76 | evader ret=-3.25±0.44 med=24s
+v0_4 D2 cur     | heur: ret=17.45±8.93 med=56s sw/ch=61% rim/ep=0.0 mk=10.90±4.56 | bait-aim: ret=14.31±9.20 med=43s sw/ch=44% rim/ep=0.0 mk=9.54±4.77 | evader ret=-3.35±0.17 med=26s
+v0_4 D2 A(3pt)  | heur: ret=17.45±8.93 med=56s sw/ch=61% rim/ep=0.0 mk=10.90±4.56 | bait-aim: ret=14.31±9.20 med=43s sw/ch=44% rim/ep=0.0 mk=9.54±4.77 | evader ret=-3.35±0.17 med=26s
+v0_4 D2 B(rim)  | heur: ret=16.23±8.41 med=55s sw/ch=62% rim/ep=0.8 mk=10.16±4.27 | bait-aim: ret=12.89±7.46 med=42s sw/ch=45% rim/ep=0.8 mk=8.68±3.88 | evader ret=-3.35±0.17 med=26s
+v0_4 D2 C(A+B)  | heur: ret=16.23±8.41 med=55s sw/ch=62% rim/ep=0.8 mk=10.16±4.27 | bait-aim: ret=12.89±7.46 med=42s sw/ch=45% rim/ep=0.8 mk=8.68±3.88 | evader ret=-3.35±0.17 med=26s
+v0_5 D2 cur     | heur: ret=37.26±17.73 med=64s sw/ch=45% rim/ep=0.0 mk=18.73±7.58 | bait-aim: ret=24.99±14.53 med=52s sw/ch=35% rim/ep=0.0 mk=13.75±6.43 | evader ret=-3.48±0.25 med=25s
+v0_5 D2 A(3pt)  | heur: ret=37.37±17.81 med=64s sw/ch=45% rim/ep=0.0 mk=18.77±7.59 | bait-aim: ret=24.94±14.57 med=51s sw/ch=34% rim/ep=0.0 mk=13.73±6.45 | evader ret=-3.48±0.25 med=25s
+v0_5 D2 B(rim)  | heur: ret=31.20±15.83 med=64s sw/ch=44% rim/ep=3.4 mk=16.21±6.97 | bait-aim: ret=23.47±13.45 med=53s sw/ch=36% rim/ep=1.2 mk=13.10±6.08 | evader ret=-3.48±0.25 med=25s
+v0_5 D2 C(A+B)  | heur: ret=31.04±15.95 med=64s sw/ch=44% rim/ep=3.4 mk=16.15±7.01 | bait-aim: ret=23.42±13.48 med=52s sw/ch=36% rim/ep=1.2 mk=13.08±6.10 | evader ret=-3.48±0.25 med=25s

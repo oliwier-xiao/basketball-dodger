@@ -151,7 +151,7 @@ Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 
 - Obrońcy kosza (1–2) i przerwa bez obręczy: jak w v0.3
 
 ## Mechanika wspólna z v0.4
-- Korona jest narzędziem późnej gry: pierwsza po 8 s, kolejna 9,5 s po złapaniu (9 s po zniknięciu), żyje 9 s, leży co najmniej 330 px od gracza i 300 px od obręczy
+- Korona jest narzędziem późnej gry: pierwsza po 8 s, kolejna 9,5 s po złapaniu (9 s po zniknięciu), żyje 9 s, leży co najmniej 330 px od gracza i 300 px od obręczy. Pozycję losuje do 60 punktów na arenie z marginesem 50 px i bierze pierwszy spełniający oba warunki. Gdy żaden nie spełnia (z centralnego pasa areny 330 px od gracza jest nieosiągalne, max 309 px), bierze kandydata z największym min(odległość od gracza / 330, odległość od obręczy / 300)
 - Złapana korona rzuca falę: wyautowuje mooki w promieniu `R = 70 + 20 · max(0, n − 2)` px, najwyżej 350 px, gdzie n to liczba mooków na planszy w chwili złapania. Obrońców fala nie rusza. Potem tryb KING trwa 2 s
 - Statystyki `outs_wave`, `outs_king` i `outs_new` (OUT-y mooków zespawnowanych w ticku po złapaniu korony) rozdzielają źródła OUT-ów
 

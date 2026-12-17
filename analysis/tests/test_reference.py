@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))))
 
 from analysis.reference import (compare, compare_episodes, configure_reference, episode,  # noqa: E402
-                                reference_obs, load_reference)  # noqa: E402
+                                reference_obs, reference_crown_point, load_reference)  # noqa: E402
 from rl.env import load_release  # noqa: E402
 
 
@@ -71,3 +71,32 @@ def test_wave_chasers_wzorca_jak_w_rundach_ppo():
         if terminated or truncated:
             break
     assert raw_nonzero
+
+
+def test_korona_wzorca_ma_nowy_algorytm():
+    """Wzorzec v0_4 i v0_5 dostaje pozycję korony z nowego algorytmu, nie ostatnie losowanie."""
+    for release in ("v0_4", "v0_5"):
+        ref = load_reference(release)
+        configure_reference(ref, release, 2)
+        assert ref.game.Game._crown_point is reference_crown_point
+        cfg = ref.config
+        for seed in range(100):
+            g = ref.game.Game(2, seed)
+            g.px, g.py = cfg.W / 2, cfg.H / 2
+            g.hoop.x, g.hoop.y = 60.0, 60.0
+            x, y = g._crown_point()
+            # stary fallback często lądował przy koszu, nowy trzyma co najmniej 100 px
+            assert math.hypot(x - 60.0, y - 60.0) >= 100.0
+
+
+def test_korona_wzorca_zgodna_z_repo():
+    for release in ("v0_4", "v0_5"):
+        ref = load_reference(release)
+        configure_reference(ref, release, 2)
+        repo = load_release(release)
+        for seed in range(50):
+            a, b = ref.game.Game(2, seed), repo.Game(2, seed)
+            for g in (a, b):
+                g.px, g.py = 320.0, 200.0
+                g.hoop.x, g.hoop.y = 60.0, 60.0
+            assert a._crown_point() == b._crown_point()

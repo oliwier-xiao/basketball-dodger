@@ -433,15 +433,66 @@ def test_outs_new_liczy_mooki_po_zlapaniu():
 
 
 def test_korona_daleko_od_gracza_i_obreczy():
+    """W rogu da się spełnić oba warunki, więc korona je spełnia. Z centrum areny 330 px od gracza
+    jest nieosiągalne (najdalszy punkt z marginesem 50 leży w 309 px), wtedy gwarancji nie ma."""
     for seed in range(20):
         g = Game(2, seed=seed)
-        g.px, g.py = 30.0, 30.0                          # w rogu da się spełnić oba warunki
+        g.px, g.py = 30.0, 30.0
         g.crown_timer = C.DT
         g.tick(0, 0)
         c = g.crown
         assert c is not None
         assert math.hypot(c.x - g.px, c.y - g.py) >= C.CROWN_MIN_DIST
         assert math.hypot(c.x - g.hoop.x, c.y - g.hoop.y) >= C.CROWN_HOOP_DIST
+
+
+class _ZapisRng:
+    """Zapisuje wylosowane liczby, żeby test odtworzył 60 kandydatów korony."""
+
+    def __init__(self, rng):
+        self.rng, self.values = rng, []
+
+    def random(self):
+        v = self.rng.random()
+        self.values.append(v)
+        return v
+
+
+def _ocena(g, x, y):
+    return min(math.hypot(x - g.px, y - g.py) / C.CROWN_MIN_DIST,
+               math.hypot(x - g.hoop.x, y - g.hoop.y) / C.CROWN_HOOP_DIST)
+
+
+def test_korona_bez_rozwiazania_bierze_najlepszego_kandydata():
+    """Gracz w centrum, obręcz w rogu: oba warunki naraz nie dają się spełnić. Korona ma być
+    kandydatem o największym min(d_gracz / 330, d_obręcz / 300) spośród wszystkich 60."""
+    for seed in range(200):
+        g = Game(2, seed=seed)
+        g.px, g.py = C.W / 2, C.H / 2
+        g.hoop.x, g.hoop.y = 60.0, 60.0
+        g.rng = _ZapisRng(g.rng)
+        x, y = g._crown_point()
+        v = g.rng.values
+        assert len(v) == 120
+        kand = [(50 + v[2 * i] * (C.W - 100), 50 + v[2 * i + 1] * (C.H - 100)) for i in range(60)]
+        assert _ocena(g, x, y) >= max(_ocena(g, cx, cy) for cx, cy in kand) - 1e-12
+
+
+def test_korona_nie_laduje_przy_obreczy():
+    for seed in range(200):
+        g = Game(2, seed=seed)
+        g.px, g.py = C.W / 2, C.H / 2
+        g.hoop.x, g.hoop.y = 60.0, 60.0
+        x, y = g._crown_point()
+        assert math.hypot(x - g.hoop.x, y - g.hoop.y) >= 100.0
+
+
+def test_korona_bez_obreczy_liczy_tylko_gracza():
+    g = Game(2, seed=3)
+    g.hoop = None
+    g.px, g.py = 30.0, 30.0
+    x, y = g._crown_point()
+    assert math.hypot(x - g.px, y - g.py) >= C.CROWN_MIN_DIST
 
 
 def test_czasy_korony():

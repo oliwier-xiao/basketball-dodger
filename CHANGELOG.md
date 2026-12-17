@@ -28,7 +28,7 @@ v0.4
 - KING trwa 2 s (było 6 s). Nagroda: za koronę 0, za każdy OUT (falą i w KING) +0,2
 - Agent bazowy `crown3` z regułą korony: zwabia mooki i łapie, gdy fala trafi co najmniej 3
 - Obserwacja 35 → 38 cech: dopisane `chasers_frac`, `wave_chasers`, `crown_eta`
-- Decyzja o pozycji korony: fallback zostaje jak we wzorcu (60 losowań, a gdy żadne nie spełnia warunku odległości od obręczy, ostatnie losowanie). Propozycja ze specu §6.4 (punkt maksymalizujący mniejszy z dwóch dystansów) nie jest wdrożona, bo wyniki pomiarów policzono na zachowaniu wzorca i zmiana unieważniłaby je
+- Pozycja korony: fallback zmieniony 2026-12-17 po pomiarze (crown3, ziarna 7000 do 7099, D1 do D3). Wzorzec brał ostatnie z 60 losowań, gdy żadne nie spełniało warunku, i łamał warunek obręczy w 16% spawnów (czasem 5 do 25 px od kosza), a warunek gracza w 10 do 20%. Teraz losujemy do 60 punktów, bierzemy pierwszy spełniający oba warunki, a bez takiego kandydata z największym min(d_gracz / 330, d_obręcz / 300) (propozycja specu §6.4). Po zmianie korona leży co najmniej 174 px od obręczy. Wyniki policzone wcześniej na starym fallbacku zostają w archiwum jako historia, akceptacja i rysunki będą przeliczone. Sprawdzian zgodności ma drugi opisany wyjątek po stronie wzorca (`reference_crown_point`)
 - `wave_chasers` liczy `len(wave_hit()) / 10` (przycięte do 1), czyli wzór ze specu, tak jak w kodzie rund PPO
 
 v0.5

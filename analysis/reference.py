@@ -11,11 +11,17 @@ Zgodność epizodu: równe ticks, score, hearts i wspólne klucze stats, |ret_re
 obserwacje co 30 kroków równe co do 1e-9. Obserwacje porównuję po nazwach cech (OBS_NAMES),
 więc kolejność cech może się różnić (v0.5 przenosi chasers_frac, wave_chasers i crown_eta
 na indeksy 35 do 37).
+
+Dwa opisane wyjątki po stronie wzorca (v0_4 i v0_5): wave_chasers liczone jak w specu (reference_obs)
+oraz pozycja korony (reference_crown_point), bo 2026-12-17 autor zmienił jej fallback po pomiarze 16%
+spawnów łamiących warunek obręczy. Wzorzec ma stary fallback (ostatnie losowanie), więc bez
+wyjątku epizody z koroną rozjechałyby się od pierwszej korony.
 """
 import argparse
 import copy
 import importlib
 import importlib.util
+import math
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -40,6 +46,8 @@ T20 = dict(KING_TIME=2, R_WAVE=70, WAVE_PER=20, WAVE_N0=2, WAVE_CAP=350)
 AGENT_MAP = {"random": "random", "evader": "evader", "heuristic": "heuristic",
              "plan": "plan", "crown3": "heur_crown3"}
 
+CROWN_TRIES = 60        # parametry algorytmu korony wzorca (w repo: CROWN_TRIES, CROWN_MARGIN w configu)
+CROWN_MARGIN = 50.0
 TRACE_EVERY = 30        # co ile kroków agenta zapisuję obserwację
 RET_TOL = 1e-6
 OBS_TOL = 1e-9
@@ -65,6 +73,8 @@ def load_reference(release):
                           config=importlib.import_module(f"{pkg_name}.config"),
                           baselines=importlib.import_module(f"{pkg_name}.baselines"),
                           reference=True)
+    if hasattr(ref.game.Game, "_crown_point"):
+        ref.game.Game._crown_point = reference_crown_point
     _defaults[name] = {k: copy.deepcopy(getattr(ref.config, k))
                        for k in dir(ref.config) if k.isupper()}
     _refs[name] = ref
@@ -124,6 +134,29 @@ def reference_obs(game, names, obs):
     out = list(obs)
     out[names.index("wave_chasers")] = min(1.0, len(game.wave_hit()) / 10)
     return out
+
+
+def reference_crown_point(self):
+    """Nowy algorytm pozycji korony (spec §6.4) dla klasy Game wzorca, bez globali configu repo.
+
+    Do CROWN_TRIES punktów jednostajnie z marginesem CROWN_MARGIN. Pierwszy spełniający oba warunki
+    odległości wygrywa, bez rozwiązania wygrywa kandydat z największym min(d_gracz / MIN, d_obręcz / HOOP).
+    Stałe pochodzą z configu wzorca (moduł self.__class__), a rozmiar areny z jego W i H.
+    Algorytm jest kopią Game._crown_point z v0_4 i v0_5 w repo, test pilnuje zgodności.
+    """
+    cfg = sys.modules[type(self).__module__.rsplit(".", 1)[0] + ".config"]
+    best, best_score = (cfg.W / 2, cfg.H / 2), -1.0
+    for _ in range(CROWN_TRIES):
+        x = CROWN_MARGIN + self.rng.random() * (cfg.W - 2 * CROWN_MARGIN)
+        y = CROWN_MARGIN + self.rng.random() * (cfg.H - 2 * CROWN_MARGIN)
+        score = math.hypot(x - self.px, y - self.py) / cfg.CROWN_MIN_DIST
+        if self.hoop is not None:
+            score = min(score, math.hypot(x - self.hoop.x, y - self.hoop.y) / cfg.CROWN_HOOP_DIST)
+        if score >= 1.0:
+            return x, y
+        if score > best_score:
+            best, best_score = (x, y), score
+    return best
 
 
 def episode(mod, release, difficulty, seed, agent):

@@ -405,17 +405,28 @@ class Game:
         return [e for e in self.chasers if dist(e.x, e.y, self.px, self.py) < r]
 
     def _crown_point(self):
-        """Pozycja korony: co najmniej CROWN_MIN_DIST od gracza i CROWN_HOOP_DIST od obręczy.
+        """Pozycja korony: do CROWN_TRIES punktów jednostajnie na arenie z marginesem CROWN_MARGIN.
 
-        Do 60 losowań. Gdy żadne nie spełnia warunku odległości od obręczy, bierzemy ostatnie
-        losowanie. Zostawiamy to zachowanie celowo: na nim policzono wyniki, a inny fallback
-        zmieniłby strumień losowań i wszystkie epizody.
+        Zwraca pierwszy punkt co najmniej CROWN_MIN_DIST od gracza i CROWN_HOOP_DIST od obręczy
+        (gdy obręcz jest). Gdy żaden nie spełnia obu warunków, zwraca kandydata o największym
+        min(d_gracz / CROWN_MIN_DIST, d_obręcz / CROWN_HOOP_DIST), bez obręczy o największym
+        d_gracz / CROWN_MIN_DIST. Poprzedni fallback brał ostatnie losowanie: w pomiarze łamał
+        warunek obręczy w 16% spawnów (czasem 5 do 25 px od kosza), a warunek gracza w 10 do 20%,
+        bo 330 px od gracza w centralnym pasie areny jest nieosiągalne (najdalszy punkt z marginesem
+        leży w hypot(270, 150) = 309 px).
         """
-        for _ in range(60):
-            x, y = self._random_point(self.px, self.py, C.CROWN_MIN_DIST, margin=50)
-            if self.hoop is None or dist(x, y, self.hoop.x, self.hoop.y) >= C.CROWN_HOOP_DIST:
-                break
-        return x, y
+        best, best_score = (C.W / 2, C.H / 2), -1.0
+        for _ in range(C.CROWN_TRIES):
+            x = C.CROWN_MARGIN + self.rng.random() * (C.W - 2 * C.CROWN_MARGIN)
+            y = C.CROWN_MARGIN + self.rng.random() * (C.H - 2 * C.CROWN_MARGIN)
+            score = dist(x, y, self.px, self.py) / C.CROWN_MIN_DIST
+            if self.hoop is not None:
+                score = min(score, dist(x, y, self.hoop.x, self.hoop.y) / C.CROWN_HOOP_DIST)
+            if score >= 1.0:
+                return x, y
+            if score > best_score:
+                best, best_score = (x, y), score
+        return best
 
     def _update_crown(self):
         if self.crown is None:

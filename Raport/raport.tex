@@ -216,7 +216,7 @@ cech jest w~README wydania v0.5.}
 \label{tab:obs}
 \end{table}
 
-Obręcz pojawia się po krótkiej przerwie w~losowym miejscu areny. W~v0.1--v0.4
+Obręcz pojawia się po krótkiej przerwie (od v0.3; w~v0.1 i~v0.2 od razu) w~losowym miejscu areny. W~v0.1--v0.4
 wylosowany punkt leży co najmniej 220\,px od gracza w~chwili pojawienia się
 obręczy. W~v0.5 agent widzi z~wyprzedzeniem, gdzie powstanie następna obręcz
 (podgląd, wektor do niej jest w~grupie „Plan trasy”). Podgląd losuję przy
@@ -456,7 +456,7 @@ poziomów trudności, oba skrypty dają identyczne pliki CSV, co sprawdza też
 test \kod{rl/tests/test\_evaluate.py}. Agent RL jest więc oceniany na tych samych
 epizodach co agenci bazowi.
 
-Używam pięciu rozłącznych zakresów ziaren: 0--2 to ziarna treningu,
+Używam pięciu rozłącznych zakresów ziaren: 0--4 to ziarna treningu,
 9000 i~dalsze służą do walidacji w~trakcie treningu, 5000 i~dalsze do
 raportowania wyników (na nich stroiłem środowisko), 7000 i~dalsze do
 akceptacji rewizji środowiska, a~11000 i~dalsze do akceptacji forków korony.
@@ -527,7 +527,7 @@ Agent & D1 & D2 & D3 \\
 \end{tabular}
 \caption{Agenci bazowi w~wydaniu v0.5: średni zwrot epizodu i~średni czas
 przeżycia w~sekundach, 30 epizodów na komórkę, ziarna 5000--5029. Odchylenia
-standardowe zwrotu mieszczą się między 0,1 (\kod{random} na D2) a~14,1
+standardowe zwrotu mieszczą się między 0,1 (\kod{random} na D2 i~\kod{evader} na D3) a~14,1
 (\kod{crown3} na D1) i~są w~pliku \kod{results/baseline\_v0\_5.md}.}
 \label{tab:baseline}
 \end{table}
@@ -851,13 +851,10 @@ stronach obręczy i~mogą zablokować piłkę.}
 \label{fig:scr-swish}
 \end{figure}
 
-\subsubsection{Teza o~koronie}
-
-Korona (v0.4, v0.5) po złapaniu rzuca falę o~promieniu
 \subsubsection{Badanie swisha w~v0.5}
 \label{sec:swish05}
 
-W~v0.5 swish przestał być dylematem. Przy 3 i~więcej mookach w~promieniu 110\,px różnica
+Przed zmianą swish w~v0.5 nie był dylematem. Przy 3 i~więcej mookach w~promieniu 110\,px różnica
 swish minus tap wynosiła $+\dec{0}{09}\pm\dec{0}{06}$ (1000 ziaren, D2), a~w~v0.2 i~v0.3
 była istotnie ujemna. Szukałem przyczyny, zmieniając po jednej rzeczy na tych samych forkach.
 Wyzerowanie serii w~forku nic nie zmieniło, \kod{plan} i~\kod{heuristic} dały tę samą różnicę,
@@ -881,15 +878,17 @@ rozbudowany podgląd usuwa niepewność i~sprowadza decyzje do wykonania. Wycią
 dwa pomysły: pokazywać strefę zamiast punktu albo rozstrzygać pozycję w~chwili trafienia.
 Wdrożyłem drugi. To moja interpretacja, bo źródło nie dotyczy tej gry.
 
-Zmierzyłem warianty, każdy z~jedną zmianą w~v0.5 (tabela~\ref{tab:warianty}). Celem było
-swish istotnie ujemny przy 3+ mookach (ponad 2 błędy standardowe, czyli około $-\dec{0}{10}$),
-dodatni przy 0--1 mooku i~korona z~dotychczasowym kształtem. Korona zachowała kształt we
+Zmierzyłem warianty w~v0.5, każdy z~jedną zmianą poza E1, które łączy A2 z~oknem serii 1,2\,s
+(tabela~\ref{tab:warianty}). Celem było, żeby swish był istotnie ujemny przy 3+ mookach
+(ponad 2 błędy standardowe, czyli około $-\dec{0}{10}$), dodatni przy 0--1 mooku
+i~żeby korona zachowała dotychczasowy kształt. Korona zachowała kształt we
 wszystkich wariantach, więc o~wyborze decydują dwa pierwsze warunki. Warianty B1 i~B2 psują
 wynik przy 0--1 mooku, D też, i~dodatkowo zmienia obrońców z~v0.3. C06 leczy swisha, ale polityka pod podgląd
 dalej bije \kod{plan} o~$+\dec{21}{0}\pm\dec{2}{8}$, więc mechanizm zostaje. Wariant A2
 spełnia warunki i~likwiduje dominację polityki ($-\dec{2}{1}\pm\dec{1}{8}$). Jego koszt to
 korona przy $n = 3$--5 słabsza ($+\dec{2}{35}$ do $+\dec{0}{63}$) i~zwrot \kod{plan} niższy
-o~2,5 ($\dec{24}{8}$ do $\dec{22}{3}$). Przeżycie zostaje w~granicach błędu.
+o~2,5 ($\dec{24}{8}$ do $\dec{22}{3}$). Przeżycie zostaje w~granicach błędu. Wybrałem A2 zamiast E1, bo różnica między nimi
+($-\dec{0}{18}$ wobec $-\dec{0}{22}$ przy 3+) mieści się w~szumie, a~E1 dokłada drugie pokrętło.
 
 \begin{table}[htb]
 \centering
@@ -917,7 +916,7 @@ bliżej niż 330\,px od gracza; okno serii było 1,8\,s.}
 Zdecydowałem, że w~v0.5 zostaje A2 i~tylko tam. To reguła własnej mechaniki tego wydania:
 podgląd ma pokazywać miejsce, do którego gracz zdąży dojść przed obrońcą. Wariant dla
 wszystkich wydań zmierzyłem i~odrzuciłem. W~v0.1--v0.4 (bez podglądu) mediany przeżycia
-spadły o~14--27\% (v0.4 D1 \kod{heuristic} $-\dec{26}{7}$\%), a~korona w~v0.4 straciła
+w~pięciu komórkach spadły o~14--27\% (v0.4 D1 \kod{heuristic} $-\dec{26}{7}$\%), a~korona w~v0.4 straciła
 wczesny koszt: przy $n \le 2$ wartość zmieniła się z~$-\dec{0}{93}$ na $+\dec{0}{04}$.
 Te wydania zostają przy regule z~220\,px.
 
@@ -927,6 +926,9 @@ $-\dec{0}{18}\pm\dec{0}{05}$ na 1000 ziarnach. Na 300 ziarnach kubełek jest
 ujemny, ale nieistotny ($-\dec{0}{05}\pm\dec{0}{10}$), bo przy tej liczbie ziaren błąd
 standardowy wynosi 0,10.
 
+\subsubsection{Teza o~koronie}
+
+Korona (v0.4, v0.5) po złapaniu rzuca falę o~promieniu
 $R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba mooków
 na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem przez 2\,s
 trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
@@ -994,8 +996,7 @@ do strojenia korony na kopii (spike), dlatego forki korony liczę na ziarnach
 pochodzą ze specyfikacji, parametrów w~trakcie akceptacji nie zmieniałem.
 Wyniki przeliczyłem po poprawce pozycji korony i~po wprowadzeniu reguły obręczy
 w~v0.5 (podrozdział~\ref{sec:swish05}). Nadal jest to 7 z~11 kryteriów
-spełnionych. Wyniki v0.1--v0.4 po obu zmianach wyszły identyczne co do liczby
-jak przed regułą obręczy.
+spełnionych. Wyniki v0.1--v0.4 nie zmieniły się po regule obręczy.
 
 Spełnione są: porządek agentów (\kod{heuristic} nad \kod{evader} o~ponad 20
 błędów standardowych w~każdej z~15 komórek, \kod{evader} nad \kod{random}),
@@ -1134,7 +1135,9 @@ Poniżej opisuję ustalenia planu.
           przy mocy 0,8 efekt względny równy 2 wykrywa się na 5--10 ziarnach, a~efekt
           równy 0,5 wymaga około 100. Przy pięciu ziarnach wykryję więc tylko duże różnice,
           a~mniejsze uznam za niepewne, nawet jeśli wyjdą dodatnie. Porównania wariantów policzę
-          testem sparowanym na tych samych ziarnach ewaluacji i~podam je z~przedziałem
+          testem sparowanym na tych samych ziarnach ewaluacji, ale jednostką analizy
+          będzie ziarno treningu ($n = 5$ na wariant): parowanie na ziarnach ewaluacji
+          zachodzi wewnątrz każdego z~nich. Wyniki podam z~przedziałem
           ufności i~wielkością efektu, bez progu $p < 0{,}05$, zgodnie z~zaleceniem
           Agarwala i~in. \cite{agarwal}. Liczbę porównań i~kryterium decyzji ustalę
           przed treningami, bo wiele testów zwiększa szansę fałszywego trafienia.

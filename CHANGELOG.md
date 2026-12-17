@@ -1,15 +1,15 @@
 # Changelog
 
-## 2026-12-17: następna obręcz z dala od gracza
+## 2026-12-17: podgląd następnej obręczy z dala od gracza (tylko v0.5)
 
-Powód: pomiar w v0.5 ([raport](docs/superpowers/swish-v05-2026-12-17/pomiar-raport.md), [plan](docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md)) pokazał, że agent zna następną obręcz z podglądu, ustawia się pod nią przed powrotem obrońcy i swish staje się dominujący: polityka „ustaw się pod podgląd” bije `plan` o +33,6 ± 3,5 zwrotu na epizod D2. Autor zdecydował, że ta sama reguła obowiązuje we wszystkich wydaniach (wydania pozostają addytywne), a pierwsza obręcz epizodu zostaje bez zmian.
+Powód: pomiar w v0.5 ([raport](docs/superpowers/swish-v05-2026-12-17/pomiar-raport.md), [plan](docs/superpowers/plans/2026-12-17-obrecz-z-dala-od-gracza.md)) pokazał, że agent zna następną obręcz z podglądu, ustawia się pod nią przed powrotem obrońcy i swish staje się dominujący: polityka „ustaw się pod podgląd” bije `plan` o +53,3/+33,6/+17,1 zwrotu na epizod (D1/D2/D3).
 
-- Reguła (v0.1 do v0.5, ten sam kod): następna obręcz leży co najmniej `HOOP_PLAYER_DIST` = 330 px od gracza w chwili trafienia albo wygaśnięcia poprzedniej i co najmniej `NEXT_MIN_DIST` = 240 px od niej. Do `HOOP_TRIES` = 80 losowań z marginesem `HOOP_MARGIN`, pierwszy spełniający oba warunki wygrywa, bez rozwiązania bierze się kandydata z największym min(d_gracz / 330, d_obręcz / 240). Pierwsza obręcz epizodu: jak dotąd min. 220 px od gracza (`HOOP_MIN_DIST`)
-- v0.1 do v0.4: pozycję następnej obręczy ustala `_hoop_done`, a po przerwie `HOOP_GAP` (v0.3 i v0.4) albo od razu (v0.1 i v0.2) pojawia się obręcz w tym miejscu
-- v0.5: podgląd zostaje. Podgląd leżący bliżej niż 330 px od gracza w chwili trafienia jest losowany od nowa wg tej samej reguły (wariant A2 z pomiaru), więc obręcz zawsze pojawia się tam, gdzie pokazywał podgląd
-- Gdy 330 px nie da się osiągnąć (gracz w środku areny: najdalszy punkt z marginesem leży 309 px od środka), reguła bierze najlepszego kandydata, więc w tych przypadkach odległość jest mniejsza. Udział takich przypadków podaje raport pomiaru
-- Sprawdzian zgodności ze wzorcem ma trzeci opisany wyjątek po stronie wzorca (`patch_reference_hoops`), bo archiwalny kod nie ma tej reguły
-- Wyniki, akceptacja i rysunki policzone przed tą zmianą opisują poprzednią regułę obręczy, zostaną przeliczone
+- Reguła (tylko v0.5): podgląd leżący bliżej niż `HOOP_PLAYER_DIST` = 330 px od gracza w chwili trafienia albo wygaśnięcia obręczy jest losowany od nowa: co najmniej 330 px od gracza i co najmniej `NEXT_MIN_DIST` = 240 px od obręczy, która znika. Do `HOOP_TRIES` = 80 losowań z marginesem `HOOP_MARGIN`, pierwszy spełniający oba warunki wygrywa, bez rozwiązania bierze się kandydata z największym min(d_gracz / 330, d_obręcz / 240). Obręcz pojawia się tam, gdzie pokazuje podgląd po trafieniu. Pierwsza obręcz epizodu: jak dotąd min. 220 px od gracza (`HOOP_MIN_DIST`)
+- Efekt (v0.5, ziarna 7000+): różnica polityka minus `plan` spadła z +53,3/+33,6/+17,1 do −0,8/−2,1/−1,4 (D1/D2/D3); swish przy 3+ mookach (1000 ziaren) wynosi −0,18 ± 0,05
+- Gdy 330 px nie da się osiągnąć (gracz w środku areny: najdalszy punkt z marginesem 60 px leży hypot(260, 140) ≈ 295 px od środka), reguła bierze najlepszego kandydata, więc w tych przypadkach odległość jest mniejsza
+- Wariant dla wszystkich wydań zmierzono i odrzucono. W v0.1 do v0.4 (bez podglądu) reguła obniżyła mediany przeżycia o 14 do 27% (v0.4 D1: −26,7% heuristic, −13,9% crown3; v0.2 D1 −18,3%; v0.3 D1 −18,0%; v0.4 D2 −14,0%), a korona w v0.4 straciła wczesny koszt (n≤2: z −0,93 do +0,04). Autor zdecydował po pomiarze, że v0.1 do v0.4 wracają do poprzedniej reguły (obręcz min. 220 px od gracza przy pojawieniu się); raport: [pomiar-wszystkie-wydania.md](docs/superpowers/swish-v05-2026-12-17/pomiar-wszystkie-wydania.md), porównanie: [porownanie-wszystkie-wydania.md](docs/superpowers/swish-v05-2026-12-17/porownanie-wszystkie-wydania.md)
+- Sprawdzian zgodności ze wzorcem ma trzeci opisany wyjątek po stronie wzorca (`patch_reference_hoops`, tylko v0.5), bo archiwalny kod nie ma tej reguły
+- Wyniki, akceptacja i rysunki v0.5 policzone przed tą zmianą opisują poprzednią regułę podglądu, zostaną przeliczone
 
 ## 2026-12-17: rewizja środowiska
 

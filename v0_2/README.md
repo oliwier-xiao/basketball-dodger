@@ -5,7 +5,6 @@
 ![Basketball Dodger v0.2](docs/screenshot.png)
 
 ## Co nowego
-- Następna obręcz powstaje co najmniej 330 px od gracza w chwili trafienia albo wygaśnięcia poprzedniej i co najmniej 240 px od niej (do 80 losowań z marginesem 60 px, bez rozwiązania bierze kandydata z największym min(d_gracz / 330, d_obręcz / 240)). Pierwsza obręcz epizodu jak dotąd: min. 220 px od gracza
 - Trzymanie przycisku ładuje zasięg z 80 do 230 px w 1 s; puszczenie rzuca
 - Ładując, gracz idzie z 75% prędkości
 - Trafienie zza 80 px to 3 pkt (+1,5 nagrody)

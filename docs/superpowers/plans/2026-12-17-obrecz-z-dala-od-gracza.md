@@ -1,4 +1,4 @@
-# Następna obręcz z dala od gracza (wszystkie wydania): plan
+# Następna obręcz z dala od gracza: plan (pierwotnie dla wszystkich wydań, ostatecznie tylko v0.5, patrz „Wynik”)
 
 Decyzja autora (2026-12-17) po pomiarze `docs/superpowers/swish-v05-2026-12-17/pomiar-raport.md` i researchu (`research-design.md`, `research-rl.md`).
 
@@ -32,3 +32,13 @@ Obręcz pojawia się po przerwie `HOOP_GAP`, tak jak dotąd. Pierwsza obręcz w 
    - §5: 5 ziaren treningu z uczciwym opisem mocy testu;
    - źródła z researchu w Literaturze.
 4. Przegląd, push do PR #1.
+
+## Wynik
+
+Decyzja autora po pomiarze (2026-12-17): reguła „następna obręcz >= 330 px od gracza” zostaje tylko w v0.5, jako część mechaniki podglądu (podgląd przelosowany przy trafieniu lub wygaśnięciu, gdy leży bliżej niż 330 px od gracza).
+
+- v0.5: różnica polityka „ustaw się pod podgląd” minus `plan` D1/D2/D3 spadła z +53,3/+33,6/+17,1 do −0,8/−2,1/−1,4; swish 3+ (1000 ziaren) −0,18 ± 0,05.
+- v0.1 do v0.4: wariant dla wszystkich wydań zmierzono i odrzucono. Mediany spadły o 14 do 27%, a korona w v0.4 straciła wczesny koszt (n<=2: z −0,93 do +0,04). Te wydania wracają do poprzedniej reguły (obręcz >= 220 px od gracza przy pojawieniu się); commit 68ed021 cofnięty.
+- Sprawdzian zgodności: wyjątek `patch_reference_hoops` obejmuje tylko v0.5.
+- Pomiar wariantu dla wszystkich wydań: `docs/superpowers/swish-v05-2026-12-17/pomiar-wszystkie-wydania.md` i `porownanie-wszystkie-wydania.md`.
+- Zadania 1 do 3 powyżej dotyczą więc dziś tylko v0.5.

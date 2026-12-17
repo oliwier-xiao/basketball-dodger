@@ -5,7 +5,7 @@
 ![Basketball Dodger v0.1](docs/screenshot.png)
 
 ## Co nowego
-- Arena 640×400, jedna obręcz z zegarem (5–7 s zależnie od trudności); pierwsza obręcz min. 220 px od gracza, każda następna min. 330 px od gracza w chwili trafienia (albo wygaśnięcia) poprzedniej i min. 240 px od niej (gdy się nie da, najlepszy z 80 kandydatów)
+- Arena 640×400, jedna obręcz z zegarem (5–7 s zależnie od trudności); nowa obręcz min. 220 px od gracza
 - Rzut z bliska: zasięg 80 px, zawsze 2 pkt, odnowienie 0,35 s
 - Piłka leci do obręczy (340 px/s, 0,25–0,7 s); kosz liczy się i obręcz znika dopiero, gdy piłka wpadnie; jedna piłka naraz
 - Goniące mooki (zwykłe 55 px/s, szybkie 95 px/s); kontakt zabiera serce i daje 1,2 s nietykalności

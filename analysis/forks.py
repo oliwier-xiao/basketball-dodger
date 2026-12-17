@@ -1,8 +1,9 @@
 """Forki kontrfaktyczne: z jednego stanu gry (deepcopy) dwie polityki kontynuacji, różnica zwrotów.
 
     python -m analysis.forks crown v0_5 --difficulty 2 --states 400 --seed0 7000
-    python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 9000
+    python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 7000
 
+Akceptacja rewizji liczy się na ziarnach 7000+; 9000+ to walidacja PPO, na której spike sprawdzał te forki.
 Protokół z spike'a (docs/superpowers/ppo-tests-2026-12-17/crowd/crowd_forks.py i
 crowd/porting/swfork.py), metoda bez zmian, stałe wbudowane w wydania zamiast nadpisań.
 

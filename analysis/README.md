@@ -16,7 +16,7 @@ Forki kontrfaktyczne: ze stanu gry (deepcopy) dwie polityki kontynuacji i różn
 wg liczby mooków w 110 px. `--states` to liczba epizodów, z każdego wychodzi zwykle kilka forków.
 
     python -m analysis.forks crown v0_5 --difficulty 2 --states 400 --seed0 7000
-    python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 9000
+    python -m analysis.forks swish v0_2 --difficulty 2 --seeds 300 --seed0 7000
 
 Oczekiwane znaki (spec §12): korona ujemna lub bliska zera przy n = 1 do 2 i dodatnia, rosnąca przy dużym n;
 swish dodatni przy 0 do 1 mooków w 110 px i ujemny przy 3 i więcej.

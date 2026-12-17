@@ -354,6 +354,10 @@ class Renderer:
                 self._text(s, "SHOT CLOCK!", x, y - 34, self.f_mid, DANGER, fade, True)
             elif kind == "hit" and a < .5:
                 self._ring(s, DANGER, x, y, 16 + a * 50, 3, int(255 * (1 - a / .5)))
+            elif kind == "wave" and a < .6:
+                # pierścień fali rośnie do promienia R ze zdarzenia (R zależy od liczby mooków)
+                k = min(1.0, a / .25)
+                self._ring(s, GOLD, x, y, data * (0.3 + 0.7 * k), 4, int(255 * (1 - a / .6)))
             elif kind == "crown" and a < .7:
                 self._ring(s, GOLD, x, y, 10 + a * 60, 3, int(255 * (1 - a / .7)))
 

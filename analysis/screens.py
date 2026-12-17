@@ -33,9 +33,9 @@ SCREENS = [
     ("scr_v0_2_swish.png", "v0_2", 2, 5000, ("bait", dict(crown_mode="ignore", aim=True, charge_safe=0.0)), 295,
      "v0.2, napis SWISH! po trafieniu swishem (3 mooki na planszy)"),
     ("scr_v0_3_obroncy.png", "v0_3", 3, 5014, "heuristic", 300, "v0.3 D3, dwaj obrońcy po przeciwnych stronach obręczy (116 px od siebie)"),
-    ("scr_v0_5_tlum.png", "v0_5", 2, 7048, "plan", 1071, "v0.5, tłum w 71. sekundzie (9 mooków, 1 serce)"),
-    ("scr_v0_5_fala.png", "v0_5", 2, 7023, ("bait", dict(crown_mode="bait", k=3, aim=True, plan=True)), 1132,
-     "v0.5, pierścień fali tuż po złapaniu korony (8 mooków wyrzuconych)"),
+    ("scr_v0_5_tlum.png", "v0_5", 2, 7016, "plan", 1077, "v0.5, tłum w 72. sekundzie (9 mooków, 1 serce)"),
+    ("scr_v0_5_fala.png", "v0_5", 2, 7023, ("bait", dict(crown_mode="bait", k=3, aim=True, plan=True)), 1481,
+     "v0.5, pierścień fali tuż po złapaniu korony (9 mooków wyrzuconych)"),
 ]
 
 

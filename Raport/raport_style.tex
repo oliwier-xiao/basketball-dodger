@@ -20,9 +20,9 @@
 \displaywidowpenalty=10000
 \predisplaypenalty=10000
 \brokenpenalty=10000
-% Rysunki nie uciekają poza podrozdział, w którym są omawiane.
+% Rysunki nie uciekają poza rozdział, w którym są omawiane.
 \usepackage{etoolbox}
-\pretocmd{\subsection}{\FloatBarrier}{}{}
+\pretocmd{\section}{\FloatBarrier}{}{}
 
 % Nagłówki: jedna rodzina bezszeryfowa, kolor z szablonu, trzy wyraźne stopnie.
 \titleformat{\section}

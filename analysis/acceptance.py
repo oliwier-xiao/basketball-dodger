@@ -240,6 +240,9 @@ def build_report(data, seed0, crown_seed0=None):
             "losowanie. Wszystkie wyniki zależne od korony (v0_4, v0_5) są przeliczone. Forki korony leżą na ziarnach "
             f"{crown_seed0}+, bo ziarna 7000+ były ziarnami strojenia korony w spike'u; v0_1 do v0_3 nie mają korony "
             "i ich epizody wyszły identyczne jak przed zmianą.", "",
+            "Reguła obręczy (tylko v0_5): podgląd następnej obręczy bliższy niż 330 px od gracza jest losowany od nowa w chwili "
+            "trafienia lub wygaśnięcia obręczy (CHANGELOG, plan 2026-12-17-obrecz-z-dala-od-gracza). Wyniki v0_5 są przeliczone; "
+            "v0_1 do v0_4 policzone ponownie wyszły identyczne co do liczby.", "",
             "## Podsumowanie", "", "| kryterium | wynik |", "|---|---|"]
     head += [f"| {name} | {verdict(ok)} |" for name, ok in summary]
     head += ["", f"Razem: {sum(ok for _, ok in summary)} z {len(summary)} kryteriów PASS.", ""]

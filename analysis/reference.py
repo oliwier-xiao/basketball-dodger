@@ -133,10 +133,13 @@ def compare_episodes(repo, ref, repo_names, ref_names):
     for key in ("ticks", "score", "hearts"):
         if repo[key] != ref[key]:
             out.append(f"{key}: repo {repo[key]}, wzorzec {ref[key]}")
-    for key in sorted(set(repo["stats"]) & set(ref["stats"])):
-        if repo["stats"][key] != ref["stats"][key]:
+    for key in sorted(ref["stats"]):
+        if key not in repo["stats"]:
+            out.append(f"stats.{key}: jest we wzorcu, brak w repo")
+        elif repo["stats"][key] != ref["stats"][key]:
             out.append(f"stats.{key}: repo {repo['stats'][key]}, wzorzec {ref['stats'][key]}")
-    if abs(repo["ret"] - ref["ret"]) >= RET_TOL:
+    # NaN nie przechodzi porównania "< tolerancja", więc jest zgłaszany
+    if not abs(repo["ret"] - ref["ret"]) < RET_TOL:
         out.append(f"ret: repo {repo['ret']:.6f}, wzorzec {ref['ret']:.6f}")
     if len(repo["obs_trace"]) != len(ref["obs_trace"]):
         out.append(f"obs_trace: repo {len(repo['obs_trace'])} próbek, wzorzec {len(ref['obs_trace'])}")
@@ -144,8 +147,8 @@ def compare_episodes(repo, ref, repo_names, ref_names):
     order = [ref_names.index(n) for n in repo_names]
     for (step, o_repo), (_, o_ref) in zip(repo["obs_trace"], ref["obs_trace"]):
         diff = np.abs(np.asarray(o_repo) - np.asarray(o_ref)[order])
-        if diff.max() >= OBS_TOL:
-            i = int(diff.argmax())
+        if not diff.max() < OBS_TOL:
+            i = int(np.argmax(np.isnan(diff) | (diff == diff.max())))
             out.append(f"obs w kroku {step}, cecha {repo_names[i]}: "
                        f"repo {o_repo[i]:.9f}, wzorzec {o_ref[order[i]]:.9f}")
             break
@@ -155,8 +158,8 @@ def compare_episodes(repo, ref, repo_names, ref_names):
 def compare(release, difficulties, seeds, agents):
     """Rozbieżności wydania z repo względem wzorca. Pusta lista oznacza zgodność.
 
-    Agenta, którego nie ma we wzorcu, pomijam. Agent, który jest we wzorcu, a nie ma go
-    w repo, to rozbieżność.
+    Agenta, którego nie ma we wzorcu, pomijam. Rozbieżnością jest: agent z wzorca bez
+    odpowiednika w repo, klucz stats z wzorca bez odpowiednika w repo, zero porównanych epizodów.
     """
     name = release_name(release)
     repo, ref = load_repo(name), load_reference(name)
@@ -166,6 +169,7 @@ def compare(release, difficulties, seeds, agents):
         missing = sorted(set(ref_names) - set(repo_names))
         return [f"{name}: OBS_NAMES różne od wzorca, nadmiar w repo {extra}, brak w repo {missing}"]
     problems = []
+    compared = 0
     for agent in agents:
         if AGENT_MAP[agent] not in ref.baselines.AGENTS:
             continue
@@ -175,10 +179,13 @@ def compare(release, difficulties, seeds, agents):
         for d in difficulties:
             for seed in seeds:
                 configure_reference(ref, name, d)
+                compared += 1
                 diffs = compare_episodes(episode(repo, name, d, seed, agent),
                                          episode(ref, name, d, seed, agent),
                                          repo_names, ref_names)
                 problems += [f"{name} d{d} seed {seed} {agent}: {x}" for x in diffs]
+    if compared == 0 and not problems:
+        problems.append(f"{name}: nie porównano żadnego epizodu (puste ziarna, poziomy albo agenci)")
     return problems
 
 

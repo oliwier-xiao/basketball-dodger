@@ -472,12 +472,15 @@ z~repozytorium i~w~kodzie wzorca i~porównuje liczbę ticków, wynik, serca,
 statystyki, zwrot oraz obserwacje co 30 kroków. Dla wszystkich pięciu wydań,
 na ziarnach 5000--5029 i~wszystkich trzech poziomach trudności, skrypt
 zgłasza zgodność. Dzięki temu pomiary z~podrozdziału
-\ref{sec:strojenie}, wykonane na kodzie wzorca, można przenosić na wydania z~repozytorium. Są dwa udokumentowane wyjątki po stronie wzorca. Cechę \kod{wave\_chasers}
+\ref{sec:strojenie}, wykonane na kodzie wzorca, można przenosić na wydania z~repozytorium. Są trzy udokumentowane wyjątki po stronie wzorca. Cechę \kod{wave\_chasers}
 przeliczam wzorem ze specyfikacji, tak jak w~kodzie rund PPO. Pozycję korony
 losuję algorytmem z~repozytorium (\kod{reference\_crown\_point}): wzorzec,
 gdy żaden z~60 kandydatów nie spełnia obu warunków odległości, bierze ostatnie
 losowanie, a~repozytorium kandydata z~największym
-$\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/300)$.
+$\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/300)$. Trzeci wyjątek
+(\kod{patch\_reference\_hoops}, tylko v0.5) to reguła obręczy z~podrozdziału
+\ref{sec:swish05}: archiwalny kod nie przelosowuje podglądu przy trafieniu,
+więc nakładam tę regułę na wzorzec.
 
 \subsection{Agent bazowy}
 
@@ -515,17 +518,17 @@ w~wydaniu v0.5 na ziarnach 5000--5029.
 \toprule
 Agent & D1 & D2 & D3 \\
 \midrule
-\kod{random}    & $-\dec{3}{9}$ / 10 & $-\dec{3}{8}$ / 10 & $-\dec{3}{8}$ / 10 \\
-\kod{evader}    & $-\dec{3}{5}$ / 36 & $-\dec{3}{5}$ / 28 & $-\dec{3}{5}$ / 24 \\
-\kod{heuristic} & \dec{34}{6} / 70 & \dec{22}{2} / 60 & \dec{12}{5} / 32 \\
-\kod{plan}      & \dec{38}{9} / 87 & \dec{25}{1} / 73 & \dec{14}{5} / 43 \\
-\kod{crown3}    & \dec{49}{4} / 107 & \dec{30}{0} / 89 & \dec{18}{2} / 55 \\
+\kod{random}    & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 \\
+\kod{evader}    & $-\dec{3}{3}$ / 30 & $-\dec{3}{3}$ / 28 & $-\dec{3}{3}$ / 25 \\
+\kod{heuristic} & \dec{19}{1} / 67 & \dec{15}{4} / 57 & \dec{8}{1} / 34 \\
+\kod{plan}      & \dec{33}{3} / 90 & \dec{23}{6} / 76 & \dec{11}{1} / 41 \\
+\kod{crown3}    & \dec{41}{4} / 107 & \dec{28}{8} / 96 & \dec{15}{1} / 56 \\
 \bottomrule
 \end{tabular}
 \caption{Agenci bazowi w~wydaniu v0.5: średni zwrot epizodu i~średni czas
 przeżycia w~sekundach, 30 epizodów na komórkę, ziarna 5000--5029. Odchylenia
-standardowe zwrotu mieszczą się między 0,3 (\kod{evader}) a~18,0
-(\kod{heuristic} na D1) i~są w~pliku \kod{results/baseline\_v0\_5.md}.}
+standardowe zwrotu mieszczą się między 0,1 (\kod{random} na D2) a~14,1
+(\kod{crown3} na D1) i~są w~pliku \kod{results/baseline\_v0\_5.md}.}
 \label{tab:baseline}
 \end{table}
 
@@ -811,9 +814,9 @@ w~starej i~nowej grze dla tego samego agenta.
 \caption{Liczba mooków na planszy w~czasie. Agent \kod{heuristic}, poziom D2,
 50 epizodów, ziarna 7000 i~dalsze. Pasmo to $\pm$ błąd standardowy liczony po
 epizodach, które w~danej sekundzie jeszcze trwają, więc stara gra kończy się
-około 48. sekundy (potem żyje mniej niż 10 epizodów), a~nowa około 82.
+około 48. sekundy (potem żyje mniej niż 10 epizodów), a~nowa około 69.
 Przerywana linia to stały sufit starej gry (3 mooki). W~starej grze średnia
-liczba mooków zostaje na poziomie 2--2,5, w~nowej rośnie do około 6.}
+liczba mooków zostaje na poziomie 2--2,5, w~nowej rośnie do około 7.}
 \label{fig:presja}
 \end{figure}
 
@@ -829,11 +832,11 @@ pokazuje to na forkach, a~rysunek~\ref{fig:scr-swish} pokazuje samą mechanikę.
 \centering
 \includegraphics[width=\textwidth]{fig/swish_decyzja.pdf}
 \caption{Wartość swisha względem zwykłego rzutu (swish minus tap, zwrot z~75
-kroków, czyli 5\,s) w~forkach na poziomie D2. Od 3929 do 3972 stanów na wydanie,
+kroków, czyli 5\,s) w~forkach na poziomie D2. Od 3929 do 3984 stanów na wydanie,
 1000 ziaren od 7000. Lewy panel: według liczby mooków w~promieniu 110\,px,
 prawy: według odległości do najbliższego mooka. Słupki to $\pm$ błąd
-standardowy. W~v0.2 i~v0.3 przy 3 i~więcej mookach różnica jest wyraźnie ujemna, w~v0.4
-lekko ujemna (około 2 błędów standardowych), a~w~v0.5 bliska zera.}
+standardowy. W~v0.2, v0.3 i~v0.5 przy 3 i~więcej mookach różnica jest wyraźnie ujemna,
+a~w~v0.4 lekko ujemna (około 2 błędów standardowych).}
 \label{fig:swish}
 \end{figure}
 
@@ -928,19 +931,20 @@ $R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba mooków
 na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem przez 2\,s
 trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
 pokazuje, że wartość korony zależy od stanu. Na forkach z~ziaren 11000 i~dalszych,
-poziom D2, v0.5: korona kosztuje $-\dec{1}{30}\pm\dec{0}{34}$ przy jednym
-mooku i~$-\dec{0}{54}\pm\dec{0}{30}$ przy dwóch, daje $+\dec{1}{54}\pm\dec{0}{43}$ przy trzech,
-a~przy dziesięciu i~więcej $+\dec{5}{18}\pm\dec{0}{50}$. Średnio przy $n \le 2$ jest to
-$-\dec{0}{86}\pm\dec{0}{23}$, przy $n = 3$--4 jest $+\dec{1}{73}\pm\dec{0}{28}$, a~przy
-$n \ge 8$ jest $+\dec{4}{90}\pm\dec{0}{35}$. W~v0.4 wartości po stronie dodatniej są
-słabsze, ale kształt jest ten sam ($-\dec{1}{72}$ przy $n = 1$, $+\dec{3}{20}$
-przy $n \ge 10$).
+poziom D2, v0.5: korona kosztuje $-\dec{2}{17}\pm\dec{0}{26}$ przy jednym
+mooku i~$-\dec{1}{05}\pm\dec{0}{23}$ przy dwóch, przy trzech jest bliska zera
+($+\dec{0}{24}\pm\dec{0}{28}$), a~przy dziesięciu i~więcej daje $+\dec{4}{24}\pm\dec{0}{31}$.
+Średnio przy $n \le 2$ jest to $-\dec{1}{52}\pm\dec{0}{17}$, przy $n = 3$--4 jest
+$+\dec{0}{24}\pm\dec{0}{20}$, a~przy $n \ge 8$ jest $+\dec{3}{74}\pm\dec{0}{23}$.
+W~v0.4 kształt jest ten sam ($-\dec{1}{72}$ przy $n = 1$, $+\dec{3}{20}$
+przy $n \ge 10$), ale korona wcześniej przestaje kosztować: przy $n = 3$--4
+daje $+\dec{1}{15}\pm\dec{0}{20}$.
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/korona_decyzja.pdf}
 \caption{Lewy panel: wartość korony (zwab minus ignoruj) w~forkach na poziomie D2
-według liczby mooków $n$ na planszy, ziarna od 11000 (2385 stanów w~v0.4, 2720
+według liczby mooków $n$ na planszy, ziarna od 11000 (2385 stanów w~v0.4, 2940
 w~v0.5). Prawy panel: częstość, z~jaką agent idzie po koronę, według $n$.
 Agenci PPO to dwa ziarna treningu, trenowani jeszcze na starej pozycji korony.
 Punkty łączą ewaluację od startu gry
@@ -972,10 +976,10 @@ Rysunek~\ref{fig:scr-tlum} pokazuje stan, do którego prowadzi presja, i~efekt z
 \centering
 \includegraphics[width=0.85\textwidth]{fig/scr_v0_5_tlum.png}\\[0.8em]
 \includegraphics[width=0.85\textwidth]{fig/scr_v0_5_fala.png}
-\caption{Wydanie v0.5, D2. Lewy: agent \kod{plan}, ziarno 7048, krok 1071 (71. sekunda),
+\caption{Wydanie v0.5, D2. Lewy: agent \kod{plan}, ziarno 7016, krok 1077 (72. sekunda),
 tłum 9 mooków przy jednym sercu. Prawy: heurystyka z~regułą korony i~celowaniem
-w~okno swisha (\kod{Bait} z~\kod{analysis/common.py}), ziarno 7023, krok 1132. Żółty pierścień to fala
-tuż po złapaniu korony, napisy OUT! oznaczają wyrzucone mooki (8 w~tej klatce),
+w~okno swisha (\kod{Bait} z~\kod{analysis/common.py}), ziarno 7023, krok 1481. Żółty pierścień to fala
+tuż po złapaniu korony, napisy OUT! oznaczają wyrzucone mooki (9 w~tej klatce),
 a~NEXT to podgląd następnej obręczy.}
 \label{fig:scr-tlum}
 \end{figure}
@@ -988,31 +992,33 @@ niezależnych od ziaren 5000+, na których strojenie było robione. Ziarna 7000+
 do strojenia korony na kopii (spike), dlatego forki korony liczę na ziarnach
 11000 i~dalszych. Kryteria
 pochodzą ze specyfikacji, parametrów w~trakcie akceptacji nie zmieniałem.
-Wyniki przeliczyłem po poprawce pozycji korony i~nadal jest to 7 z~11 kryteriów
-spełnionych (v0.1--v0.3 wyszły identyczne jak przed poprawką).
+Wyniki przeliczyłem po poprawce pozycji korony i~po wprowadzeniu reguły obręczy
+w~v0.5 (podrozdział~\ref{sec:swish05}). Nadal jest to 7 z~11 kryteriów
+spełnionych. Wyniki v0.1--v0.4 po obu zmianach wyszły identyczne co do liczby
+jak przed regułą obręczy.
 
 Spełnione są: porządek agentów (\kod{heuristic} nad \kod{evader} o~ponad 20
 błędów standardowych w~każdej z~15 komórek, \kod{evader} nad \kod{random}),
 korona w~v0.4 i~v0.5 (ujemna lub bliska zera przy $n \le 2$, wyraźnie wyżej przy
-$n \ge 8$ niż przy $n = 3$--4, różnica 6,1 i~7,0 błędu standardowego), swish w~v0.3
+$n \ge 8$ niż przy $n = 3$--4, różnica 6,1 i~11,5 błędu standardowego), swish w~v0.3
 oraz brak polityki zdegenerowanej bijącej \kod{crown3}. W~v0.5, D2:
-\kod{crown3} \dec{34}{3}, zawsze łap od razu \dec{14}{4}, tylko kosze \dec{10}{2}, tylko korony
-$-\dec{2}{4}$.
+\kod{crown3} \dec{27}{0}, zawsze łap od razu \dec{11}{5}, tylko kosze \dec{8}{4}, tylko korony
+$-\dec{1}{5}$.
 
 Niespełnione są cztery kryteria: mediany przeżycia oraz swish w~v0.2, v0.4 i~v0.5.
 Poniższe punkty wyjaśniają, skąd te wyniki.
 
 \begin{itemize}
     \item Mediany przeżycia mają mieścić się w~10\% od wartości ze specyfikacji
-          (100 epizodów na komórkę). Spełnia je 15 z~21 komórek. Poza granicą jest
-          sześć: v0.3 D2 \kod{heuristic} ($-\dec{11}{3}$\%), v0.4 D2 \kod{crown3}
-          ($-\dec{11}{4}$\%), v0.5 D1 \kod{plan} ($-\dec{11}{1}$\%), v0.5 D2
-          \kod{plan} ($+\dec{12}{3}$\%), v0.5 D2 \kod{crown3} ($+\dec{17}{3}$\%)
-          i~v0.5 D3 \kod{plan} ($+\dec{11}{2}$\%).
+          (100 epizodów na komórkę). Spełnia je 17 z~21 komórek. Poza granicą są
+          cztery: v0.3 D2 \kod{heuristic} ($-\dec{11}{3}$\%), v0.4 D2 \kod{crown3}
+          ($-\dec{11}{4}$\%), v0.5 D2 \kod{crown3} ($+\dec{13}{8}$\%)
+          i~v0.5 D3 \kod{plan} ($+\dec{11}{0}$\%).
     \item Swish w~v0.2, v0.4 i~v0.5 nie spełnił kryterium znaków na 300 ziarnach
           (w~v0.2 i~v0.4 kubełek 3+ jest ujemny, ale nieistotny:
-          $-\dec{0}{14}\pm\dec{0}{10}$ i~$-\dec{0}{12}\pm\dec{0}{09}$, a~w~v0.5 jest dodatni,
-          $+\dec{0}{19}\pm\dec{0}{10}$, i~kubełek 1 też jest nieistotny).
+          $-\dec{0}{14}\pm\dec{0}{10}$ i~$-\dec{0}{12}\pm\dec{0}{09}$, a~w~v0.5 jest
+          $-\dec{0}{05}\pm\dec{0}{10}$, tak samo nieistotny, i~kubełek 1 też jest nieistotny
+          ($+\dec{0}{12}\pm\dec{0}{10}$)).
 \end{itemize}
 
 Dlatego policzyłem swish jeszcze raz na 1000 ziarnach, wyłącznie jako dodatek
@@ -1021,12 +1027,12 @@ przy 0--1 mooku w~promieniu 110\,px i~ujemny przy 3 i~więcej
 ($-\dec{0}{17}\pm\dec{0}{06}$ w~v0.2, $-\dec{0}{23}\pm\dec{0}{05}$ w~v0.3).
 W~v0.4 różnica przy 3 i~więcej mookach to $-\dec{0}{10}\pm\dec{0}{05}$, czyli ledwie
 około 2 błędów standardowych, więc dylemat jest tam słaby. W~v0.5 wynosi
-$+\dec{0}{09}\pm\dec{0}{06}$, czyli swish nie jest ujemny nawet przy tłumie
-(także według odległości do najbliższego mooka nie schodzi poniżej
-$+\dec{0}{02}\pm\dec{0}{05}$). W~tym
-wydaniu swish jest więc słabą, neutralną opcją i~nie stawia wyraźnego dylematu.
-Traktuję to jako ograniczenie środowiska, które uwzględnię przy interpretacji
-wyników v0.5. Pełne tabele są w~\kod{results/rewizja\_2026-12-17/akceptacja.md}.
+$-\dec{0}{18}\pm\dec{0}{05}$, więc dylemat jest istotny, podobnie jak w~v0.2 i~v0.3. Według
+odległości do najbliższego mooka swish minus tap wynosi $-\dec{0}{20}\pm\dec{0}{04}$
+przy mooku bliżej niż 70\,px i~od $+\dec{0}{30}$ do $+\dec{0}{44}$ dalej. Przed regułą
+obręczy ta różnica w~v0.5 była dodatnia ($+\dec{0}{09}\pm\dec{0}{06}$), więc swish
+był tam opcją neutralną i~dylematu nie stawiał. Pełne tabele są
+w~\kod{results/rewizja\_2026-12-17/akceptacja.md}.
 
 \subsection{Wnioski ze strojenia środowiska}
 \label{sec:wnioski-strojenie}
@@ -1064,11 +1070,11 @@ agenta, na które złożyły się jedna siatka 23 ustawień na dwóch ziarnach i
 treningi końcowe.
 
 Wartość korony zmienia znak ze stanem (od
-$-\dec{1}{30}$ przy jednym mooku do $+\dec{5}{18}$ przy dziesięciu i~więcej),
-swish w~wydaniach v0.2 i~v0.3 ma dylemat statystycznie istotny na 1000
+$-\dec{2}{17}$ przy jednym mooku do $+\dec{4}{24}$ przy dziesięciu i~więcej w~v0.5),
+swish w~wydaniach v0.2, v0.3 i~v0.5 ma dylemat statystycznie istotny na 1000
 ziarnach (w~v0.4 jest słaby), a~agent uczący się wybiera koronę częściej w~tłumie niż na początku
-gry. Środowisko nie jest idealne (akceptacja 7 z~11 kryteriów, swish w~v0.5
-jest opcją neutralną, a~PPO od zera nadal gra sprintem i~potrzebuje demonstracji
+gry. Środowisko nie jest idealne (akceptacja 7 z~11 kryteriów, swish w~v0.4
+stawia dylemat tylko słaby, a~PPO od zera nadal gra sprintem i~potrzebuje demonstracji
 i~treningu na stanach tłumu, żeby brać koronę). Te cechy
 wchodzą do wyników jako część odpowiedzi na pytanie badawcze i~nie traktuję ich jako usterek do usunięcia.
 Mechanika działa i~zachowanie agenta zależy od stanu gry, więc

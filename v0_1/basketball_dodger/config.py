@@ -22,11 +22,8 @@ BALL_MIN_FLIGHT = 0.25   # s, najkrótszy lot
 REACH_NORM = 230.0       # normalizacja „zapasu zasięgu” w obserwacji
 
 # Obręcz
-HOOP_MIN_DIST = 220.0    # pierwsza obręcz epizodu co najmniej tak daleko od gracza
+HOOP_MIN_DIST = 220.0    # nowa obręcz co najmniej tak daleko od gracza
 HOOP_MARGIN = 60.0       # odstęp obręczy od krawędzi
-HOOP_PLAYER_DIST = 330.0 # następna obręcz co najmniej tak daleko od gracza w chwili trafienia lub wygaśnięcia obecnej
-HOOP_TRIES = 80          # tyle losowań punktu; bez rozwiązania bierzemy najlepszego kandydata
-NEXT_MIN_DIST = 240.0    # następna obręcz co najmniej tak daleko od obecnej
 
 # Goniące mooki
 R_ENEMY = 12.0

@@ -1,5 +1,4 @@
 """Testy brzegowe środowiska. Uruchom: python -m pytest tests  albo  python tests/test_game.py"""
-import copy
 import math
 import os
 import sys
@@ -9,7 +8,6 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 from basketball_dodger import config as C  # noqa: E402
 from basketball_dodger.baselines import AGENTS  # noqa: E402
 from basketball_dodger.game import OBS_NAMES, OBS_SIZE, Chaser, Game  # noqa: E402
-from basketball_dodger.game import Hoop  # noqa: E402
 
 
 def land(g):
@@ -176,71 +174,6 @@ def test_brak_bonka():
     assert g.stats["makes"] == 1
     assert mook in g.chasers and g.stats["bonks"] == 0
     assert "bonk" not in g.reward_parts
-
-
-def respawn_at(g, px, py, old=(200.0, 300.0), preview_set=False):
-    """Gracz stoi w (px, py), obręcz stoi w old i znika. Zwraca pozycję nowej obręczy po jej pojawieniu się.
-
-    W v0.5 podgląd (g.next_hoop) zostaje, jaki jest; jeśli go nie ma w teście, losuję go jak gra, 240 px od old.
-    """
-    g.spawn_timer = 1e9
-    g.chasers.clear()
-    g.invuln = 1e9
-    g.px, g.py = px, py
-    g.hoop = Hoop(old[0], old[1], 5.0)
-    if g.next_hoop is not None and not preview_set:
-        g.next_hoop = g._random_point(old[0], old[1], C.NEXT_MIN_DIST)
-    g._hoop_done()
-    for _ in range(300):                # v0.3+ czeka HOOP_GAP, v0.1 i v0.2 spawnują od razu
-        if g.hoop is not None:
-            break
-        g.tick(0, 0)
-    assert g.hoop is not None
-    return g.hoop.x, g.hoop.y
-
-
-def test_next_hoop_far_from_player_and_old_hoop():
-    for seed in range(40):
-        g = Game(2, seed=seed)
-        x, y = respawn_at(g, 60.0, 60.0)
-        assert math.hypot(x - 60.0, y - 60.0) >= C.HOOP_PLAYER_DIST == 330.0
-        assert math.hypot(x - 200.0, y - 300.0) >= C.NEXT_MIN_DIST == 240.0
-        assert C.HOOP_MARGIN <= x <= C.W - C.HOOP_MARGIN and C.HOOP_MARGIN <= y <= C.H - C.HOOP_MARGIN
-
-
-def test_next_hoop_rule_uses_player_position_at_hit_time():
-    for seed in range(40):
-        g = Game(2, seed=seed)
-        x, y = respawn_at(g, C.W - 60.0, C.H - 60.0, old=(400.0, 100.0))
-        assert math.hypot(x - (C.W - 60.0), y - (C.H - 60.0)) >= C.HOOP_PLAYER_DIST
-        assert math.hypot(x - 400.0, y - 100.0) >= C.NEXT_MIN_DIST
-
-
-def test_next_hoop_infeasible_returns_best_candidate():
-    """Gracz w środku areny: 330 px nie da się osiągnąć, wynik ma wynik >= każdego kandydata."""
-    cx, cy = C.W / 2, C.H / 2
-    for seed in range(20):
-        g = Game(2, seed=seed)
-        g.px, g.py = cx, cy
-        rng = copy.deepcopy(g.rng)
-        cands = []
-        for _ in range(C.HOOP_TRIES):
-            x = C.HOOP_MARGIN + rng.random() * (C.W - 2 * C.HOOP_MARGIN)
-            y = C.HOOP_MARGIN + rng.random() * (C.H - 2 * C.HOOP_MARGIN)
-            cands.append((min(math.hypot(x - cx, y - cy) / C.HOOP_PLAYER_DIST,
-                              math.hypot(x - cx, y - cy) / C.NEXT_MIN_DIST), x, y))
-        x, y = g._far_hoop_point(cx, cy)
-        score = min(math.hypot(x - cx, y - cy) / C.HOOP_PLAYER_DIST, math.hypot(x - cx, y - cy) / C.NEXT_MIN_DIST)
-        assert score < 1.0
-        assert score >= max(s for s, _, _ in cands) - 1e-12
-        assert (x, y) in [(cx_, cy_) for _, cx_, cy_ in cands]
-
-
-def test_first_hoop_keeps_old_rule():
-    for diff in (1, 2, 3):
-        for seed in range(40):
-            g = Game(diff, seed=seed)
-            assert math.hypot(g.hoop.x - g.px, g.hoop.y - g.py) >= C.HOOP_MIN_DIST == 220.0
 
 
 if __name__ == "__main__":

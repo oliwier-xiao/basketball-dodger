@@ -77,6 +77,10 @@ COMBO_WINDOW = 1.8       # s na kolejne trafienie, liczone od pojawienia się na
 COMBO_STEP = 0.25        # przyrost mnożnika za każde kolejne trafienie
 COMBO_MAX = 2.0
 
+# Normalizacja cech obserwacji dopisanych w v0.4
+OBS_CHASERS_NORM = 15    # chasers_frac = liczba mooków / 15, przycięte do 1
+OBS_WAVE_NORM = 10       # wave_chasers = liczba mooków w fali / 10, przycięte do 1
+
 # Poziomy trudności (te same we wszystkich wydaniach).
 # chasers: sufit mooków na starcie, rośnie o 1 co grow sekund do CEIL_MAX.
 # spawn_every: odstęp między spawnami na starcie, w ramp_t sekund maleje liniowo

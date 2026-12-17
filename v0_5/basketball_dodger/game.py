@@ -32,6 +32,7 @@ OBS_NAMES = [
     "orbiter2_dx", "orbiter2_dy", "orbiter2_dist",
     "crown_present", "crown_dx", "crown_dy", "crown_time", "king_time",
     "next_dx", "next_dy", "streak", "combo_left",
+    "chasers_frac", "wave_chasers", "crown_eta",
 ]
 OBS_SIZE = len(OBS_NAMES)
 
@@ -592,4 +593,8 @@ class Game:
         nx, ny = self.next_hoop
         o += [(nx - self.px) / C.W, (ny - self.py) / C.H,
               min(1.0, self.streak / 5), self.combo_left / (C.HOOP_GAP + C.COMBO_WINDOW)]
+        # presja i okazja do korony: tłum, mooki w zasięgu fali teraz, czas do kolejnej korony
+        o.append(min(1.0, len(self.chasers) / C.OBS_CHASERS_NORM))
+        o.append(min(1.0, len(self.wave_hit()) / C.OBS_WAVE_NORM))
+        o.append(0.0 if self.crown is not None else min(1.0, max(0.0, self.crown_timer) / C.CROWN_EVERY))
         return o

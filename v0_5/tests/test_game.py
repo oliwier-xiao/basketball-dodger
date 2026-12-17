@@ -491,6 +491,22 @@ def test_czasy_korony():
     assert g.crown is None and g.crown_timer == C.CROWN_RETRY
 
 
+def test_obserwacja_ma_42_cechy():
+    assert OBS_SIZE == 42 and OBS_NAMES[-3:] == ["chasers_frac", "wave_chasers", "crown_eta"]
+    g = Game(2, seed=0)
+    g.px, g.py = 320.0, 200.0
+    g.chasers = [Chaser(g.px + 30, g.py, False)] + [Chaser(5.0, 5.0, False) for _ in range(6)]
+    o = dict(zip(OBS_NAMES, g.observation()))
+    assert math.isclose(o["chasers_frac"], 7 / 15)
+    assert math.isclose(o["wave_chasers"], len(g.wave_hit()) / 10) and len(g.wave_hit()) == 1
+    assert math.isclose(o["crown_eta"], g.crown_timer / C.CROWN_EVERY)
+    g.chasers = [Chaser(5.0, 5.0, False) for _ in range(40)]
+    o = dict(zip(OBS_NAMES, g.observation()))
+    assert o["chasers_frac"] == 1.0 and o["wave_chasers"] == 0.0
+    g.crown = Crown(10.0, 10.0)
+    assert dict(zip(OBS_NAMES, g.observation()))["crown_eta"] == 0.0
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for n, f in tests:

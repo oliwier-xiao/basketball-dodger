@@ -898,10 +898,9 @@ a~NEXT to podgląd następnej obręczy.}
 \label{sec:akceptacja}
 
 Po wdrożeniu rewizji sprawdziłem środowisko na ziarnach 7000 i~dalszych,
-niezależnych od ziaren 5000+, na których strojenie było robione. Wyjątkiem są
-forki korony: ziarna 7000+ były ziarnami, na których stroiłem koronę na kopii
-(spike), więc wcześniejsze stwierdzenie o~niezależności dotyczyło korony
-błędnie. Forki korony liczę na ziarnach 11000 i~dalszych. Kryteria
+niezależnych od ziaren 5000+, na których strojenie było robione. Ziarna 7000+ służyły
+do strojenia korony na kopii (spike), dlatego forki korony liczę na ziarnach
+11000 i~dalszych. Kryteria
 pochodzą ze specyfikacji, parametrów w~trakcie akceptacji nie zmieniałem.
 Wyniki przeliczyłem po poprawce pozycji korony i~nadal jest to 7 z~11 kryteriów
 spełnionych (v0.1--v0.3 wyszły identyczne jak przed poprawką).
@@ -1056,7 +1055,7 @@ Poniżej opisuję ustalenia planu.
           (\kod{heuristic}, \kod{plan}, \kod{crown3}), z~testem sparowanym (średnia
           różnic na tych samych ziarnach, z~błędem standardowym). Ocena
           w~trakcie treningu używa ziaren 9000 i~dalszych. Ziarna 7000 i~dalsze
-          zostają dla akceptacji środowiska. Ziarna 5000+ posłużyły do
+          zostają dla akceptacji środowiska, a~11000 i~dalsze dla jej forków korony. Ziarna 5000+ posłużyły do
           strojenia środowiska, ale nie do strojenia agenta, więc wynik agentów bazowych
           na nich może być odrobinę korzystniejszy niż na świeżych ziarnach.
 \end{itemize}

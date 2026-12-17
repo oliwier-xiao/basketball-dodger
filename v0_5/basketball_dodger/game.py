@@ -202,6 +202,27 @@ class Game:
                 break
         return x, y
 
+    def _far_hoop_point(self, hx, hy):
+        """Pozycja następnej obręczy: do HOOP_TRIES punktów jednostajnie na arenie z marginesem HOOP_MARGIN.
+
+        Zwraca pierwszy punkt co najmniej HOOP_PLAYER_DIST od gracza w tej chwili i NEXT_MIN_DIST od
+        obręczy (hx, hy), która właśnie znika. Gdy żaden nie spełnia obu warunków (gracz w środku areny,
+        gdzie 330 px jest nieosiągalne), zwraca kandydata o największym
+        min(d_gracz / HOOP_PLAYER_DIST, d_obręcz / NEXT_MIN_DIST). Reguła odbiera przewagę graczowi, który
+        czeka tam, gdzie pojawi się obręcz (w v0.5 podgląd to ujawnia: swish wygrywał z każdą inną polityką).
+        """
+        best, best_score = (C.W / 2, C.H / 2), -1.0
+        for _ in range(C.HOOP_TRIES):
+            x = C.HOOP_MARGIN + self.rng.random() * (C.W - 2 * C.HOOP_MARGIN)
+            y = C.HOOP_MARGIN + self.rng.random() * (C.H - 2 * C.HOOP_MARGIN)
+            score = min(dist(x, y, self.px, self.py) / C.HOOP_PLAYER_DIST,
+                        dist(x, y, hx, hy) / C.NEXT_MIN_DIST)
+            if score >= 1.0:
+                return x, y
+            if score > best_score:
+                best, best_score = (x, y), score
+        return best
+
     def _spawn_hoop(self):
         if self.next_hoop is None:
             self.next_hoop = self._random_point(self.px, self.py, C.HOOP_MIN_DIST)
@@ -210,7 +231,9 @@ class Game:
         self.hoop = Hoop(x, y, self.diff["hoop_time"])
 
     def _hoop_done(self):
-        """Obręcz trafiona albo wygasła."""
+        """Obręcz trafiona albo wygasła. Podgląd bliżej niż HOOP_PLAYER_DIST od gracza losuję od nowa."""
+        if dist(self.next_hoop[0], self.next_hoop[1], self.px, self.py) < C.HOOP_PLAYER_DIST:
+            self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
         self.hoop = None
         self.gap_left = C.HOOP_GAP
 

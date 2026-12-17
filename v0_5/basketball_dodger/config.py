@@ -32,8 +32,10 @@ RIM_MAX = 60.0            # px: zapas zasięgu większy niż to (przeładowanie)
 BONK_RADIUS = 110.0       # swish zbija najbliższego mooka w tym promieniu
 
 # Obręcz
-HOOP_MIN_DIST = 220.0    # nowa obręcz co najmniej tak daleko od gracza
+HOOP_MIN_DIST = 220.0    # pierwsza obręcz epizodu co najmniej tak daleko od gracza
 HOOP_MARGIN = 60.0       # odstęp obręczy od krawędzi
+HOOP_PLAYER_DIST = 330.0 # następna obręcz co najmniej tak daleko od gracza w chwili trafienia lub wygaśnięcia obecnej
+HOOP_TRIES = 80          # tyle losowań punktu; bez rozwiązania bierzemy najlepszego kandydata
 HOOP_GAP = 1.0           # przerwa bez obręczy po trafieniu lub wygaśnięciu
 NEXT_MIN_DIST = 240.0    # następna obręcz co najmniej tak daleko od obecnej
 

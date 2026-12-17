@@ -1,0 +1,121 @@
+"""Agenci bazowi (nie RL): punkt odniesienia dla agenta uczącego się.
+
+Każdy agent ma metodę act(game) -> (move, button). Agenci bazowi czytają stan gry
+wprost, agent RL powinien widzieć tylko game.observation().
+"""
+import math
+import random
+
+from . import config as C
+from .game import DIRS, dist
+
+
+def dir_index(vx, vy):
+    """Najbliższy z 8 kierunków dla wektora (vx, vy); 0 gdy wektor jest prawie zerowy."""
+    n = math.hypot(vx, vy)
+    if n < 0.12:
+        return 0
+    best, best_cos = 0, -9.0
+    for i in range(1, 9):
+        dx, dy = DIRS[i]
+        c = (vx * dx + vy * dy) / (n * math.hypot(dx, dy))
+        if c > best_cos:
+            best, best_cos = i, c
+    return best
+
+
+class RandomAgent:
+    """Losowa akcja w każdym kroku."""
+    name = "random"
+
+    def __init__(self, seed=None):
+        self.rng = random.Random(seed)
+
+    def act(self, game):
+        return self.rng.randrange(9), self.rng.randrange(2)
+
+
+def _threats(g):
+    """Wszystko, co może zabrać serce."""
+    out = list(g.chasers)
+    return out
+
+
+def _flee(g, threats, radius=115.0, weight=3.2):
+    vx = vy = 0.0
+    for e in threats:
+        d = dist(e.x, e.y, g.px, g.py) or 1.0
+        if d < radius:
+            w = (radius - d) / radius * weight
+            vx += (g.px - e.x) / d * w
+            vy += (g.py - e.y) / d * w
+    return vx, vy
+
+
+def _walls(g, vx, vy, m=42.0):
+    if g.px < m:
+        vx += 1
+    if g.px > C.W - m:
+        vx -= 1
+    if g.py < m:
+        vy += 1
+    if g.py > C.H - m:
+        vy -= 1
+    return vx, vy
+
+
+class EvaderAgent:
+    """Kontrola: tylko ucieka, nigdy nie rzuca. Agent RL musi być od niego wyraźnie lepszy."""
+    name = "evader"
+
+    def act(self, g):
+        vx, vy = _flee(g, _threats(g), radius=160.0)
+        # lekkie przyciąganie do środka, żeby nie dać się zapędzić w róg
+        vx += (C.W / 2 - g.px) / C.W * 1.2
+        vy += (C.H / 2 - g.py) / C.H * 1.2
+        vx, vy = _walls(g, vx, vy, m=70.0)
+        return dir_index(vx, vy), 0
+
+
+class HeuristicAgent:
+    """Ręcznie napisana strategia: podejdź na dobry dystans, rzucaj, uciekaj przed zagrożeniem."""
+    name = "heuristic"
+
+    def __init__(self, plan=False):
+        self.plan = plan
+
+    def act(self, g):
+        h = g.hoop
+        threats = _threats(g)
+        near = min(threats, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
+        dn = dist(near.x, near.y, g.px, g.py) if near else math.inf
+        d = g.hoop_dist()
+        max_range, want = C.SHOT_RANGE, 58.0
+        blocked = king = go_crown = hunt = False
+        spot = None
+        sd = dist(g.px, g.py, spot[0], spot[1]) if spot else 0.0
+        vx = vy = 0.0
+        if not hunt:
+            if not go_crown:
+                if spot is not None and sd > 16:
+                    vx, vy = (spot[0] - g.px) / sd, (spot[1] - g.py) / sd
+                elif spot is None and h is not None:
+                    tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
+                    if d > want:
+                        vx, vy = tx, ty
+            if not king:
+                fx, fy = _flee(g, threats)
+                vx, vy = vx + fx, vy + fy
+        vx, vy = _walls(g, vx, vy)
+
+        button = 0
+        if h is not None and g.cooldown <= 0 and g.ball is None and d <= max_range - 6:
+            button = 1 if (d <= C.SHOT_RANGE - 4 and not blocked and dn > 40) else 0
+        return dir_index(vx, vy), button
+
+
+AGENTS = {
+    "random": lambda seed=None: RandomAgent(seed),
+    "evader": lambda seed=None: EvaderAgent(),
+    "heuristic": lambda seed=None: HeuristicAgent(),
+}

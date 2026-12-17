@@ -78,12 +78,14 @@ def main():
         if not paused and not (game.terminated or game.truncated):
             for _ in range(speed):
                 # agent decyduje co FRAME_SKIP ticków, tak jak w step(); człowiek co tick
-                if game.ticks % C.FRAME_SKIP == 0:
-                    game.steps += 1
-                    if agent is not None:
-                        action = agent.act(game)
+                new_step = game.ticks % C.FRAME_SKIP == 0
                 if agent is None:
                     action = human_action(pygame.key.get_pressed())
+                elif new_step:
+                    action = agent.act(game)
+                if new_step:
+                    game.steps += 1
+                    game.prev_move, game.last_move = game.last_move, action[0]   # jak w step()
                 episode_return += game.tick(*action)
                 if game.terminated or game.truncated:
                     break

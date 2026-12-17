@@ -222,7 +222,6 @@ class Renderer:
         u = s   # strefy i linie podglądu rysujemy na parkiecie, przed postaciami
         h = g.hoop
         p = (g.px, g.py)
-        king = False
         king = g.king > 0
 
         nx, ny = g.next_hoop
@@ -335,6 +334,10 @@ class Renderer:
                 pts, mult = data
                 txt = f"+{pts}" + (f" ×{mult:.2f}" if mult > 1 else "")
                 self._text(s, txt, x, y - 40 - a * 30, self.f_big, GOLD if pts == 3 else WHITE, fade, True)
+            elif kind == "swish":
+                self._text(s, "SWISH!", x, y - 66 - a * 30, self.f_big, GREEN, fade, True)
+            elif kind == "rim":
+                self._text(s, "RIM", x, y - 16, self.f_mid, ORANGE, fade, True)
             elif kind == "miss":
                 self._text(s, "AIRBALL", x, y - 16, self.f_mid, (255, 180, 180), fade, True)
             elif kind == "block":
@@ -351,6 +354,10 @@ class Renderer:
                 self._text(s, "SHOT CLOCK!", x, y - 34, self.f_mid, DANGER, fade, True)
             elif kind == "hit" and a < .5:
                 self._ring(s, DANGER, x, y, 16 + a * 50, 3, int(255 * (1 - a / .5)))
+            elif kind == "wave" and a < .6:
+                # pierścień fali rośnie do promienia R ze zdarzenia (R zależy od liczby mooków)
+                k = min(1.0, a / .25)
+                self._ring(s, GOLD, x, y, data * (0.3 + 0.7 * k), 4, int(255 * (1 - a / .6)))
             elif kind == "crown" and a < .7:
                 self._ring(s, GOLD, x, y, 10 + a * 60, 3, int(255 * (1 - a / .7)))
 

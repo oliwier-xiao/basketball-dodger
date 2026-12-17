@@ -31,6 +31,7 @@ OBS_NAMES = [
     "orbiter1_dx", "orbiter1_dy", "orbiter1_dist",
     "orbiter2_dx", "orbiter2_dy", "orbiter2_dist",
     "crown_present", "crown_dx", "crown_dy", "crown_time", "king_time",
+    "chasers_frac", "wave_chasers", "crown_eta",
     "next_dx", "next_dy", "streak", "combo_left",
 ]
 OBS_SIZE = len(OBS_NAMES)
@@ -51,9 +52,10 @@ class Hoop:
 
 
 class Ball:
-    """Piłka w locie. hoop=None oznacza rzut za krótki (spadnie przed obręczą)."""
+    """Piłka w locie. hoop=None: rzut za krótki (airball) albo rim out (rim=True)."""
 
-    def __init__(self, x0, y0, x1, y1, hoop, points):
+    def __init__(self, x0, y0, x1, y1, hoop, points, swish=False, rim=False):
+        self.swish, self.rim = swish, rim
         self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
         self.x, self.y = x0, y0
         self.hoop, self.points = hoop, points
@@ -62,8 +64,9 @@ class Ball:
 
 
 class Chaser:
-    def __init__(self, x, y, fast):
+    def __init__(self, x, y, fast, born=0):
         self.x, self.y, self.fast = x, y, fast
+        self.born = born        # tick, w którym mook się pojawił
 
 
 class Orbiter:
@@ -99,11 +102,14 @@ class Game:
         self.cooldown = 0.0
         self.charge = 0.0
         self.charging = False
+        self.last_move = 0      # ruch z ostatnio wykonanego kroku agenta
+        self.prev_move = 0      # ruch z kroku przed bieżącym; od niego zależy okno swisha
         self.slowed = 0.0
         self.gap_left = 0.0
         self.orbiters = []
         self.crown = None
         self.crown_timer = C.CROWN_FIRST
+        self.last_catch_tick = -1   # tick ostatniego złapania korony, -1 gdy jeszcze nie było
         self.king = 0.0
         self.next_hoop = None
         self.streak = 0
@@ -117,7 +123,8 @@ class Game:
         self.truncated = False
         self.events = []        # zdarzenia dla renderera: (rodzaj, x, y, dane)
         self.stats = dict(shots=0, makes=0, threes=0, airballs=0, blocked=0, expired=0,
-                          hearts_lost=0, bonks=0, crowns=0, outs=0, max_streak=0)
+                          hearts_lost=0, bonks=0, crowns=0, outs=0, max_streak=0,
+                          swishes=0, charged=0, rim_outs=0, outs_wave=0, outs_king=0, outs_new=0)
         self.reward_parts = {k: 0.0 for k in C.REWARDS}
         self.hoop = None
         self.ball = None
@@ -136,6 +143,7 @@ class Game:
         if self.terminated or self.truncated:
             raise RuntimeError("epizod się skończył, wywołaj reset()")
         self.events.clear()
+        self.prev_move, self.last_move = self.last_move, move
         total = 0.0
         for _ in range(C.FRAME_SKIP):
             total += self.tick(move, button)
@@ -194,6 +202,27 @@ class Game:
                 break
         return x, y
 
+    def _far_hoop_point(self, hx, hy):
+        """Pozycja następnej obręczy: do HOOP_TRIES punktów jednostajnie na arenie z marginesem HOOP_MARGIN.
+
+        Zwraca pierwszy punkt co najmniej HOOP_PLAYER_DIST od gracza w tej chwili i NEXT_MIN_DIST od
+        obręczy (hx, hy), która właśnie znika. Gdy żaden nie spełnia obu warunków (gracz w środku areny,
+        gdzie 330 px jest nieosiągalne), zwraca kandydata o największym
+        min(d_gracz / HOOP_PLAYER_DIST, d_obręcz / NEXT_MIN_DIST). Reguła odbiera przewagę graczowi, który
+        czeka tam, gdzie pojawi się obręcz (w v0.5 podgląd to ujawnia: swish wygrywał z każdą inną polityką).
+        """
+        best, best_score = (C.W / 2, C.H / 2), -1.0
+        for _ in range(C.HOOP_TRIES):
+            x = C.HOOP_MARGIN + self.rng.random() * (C.W - 2 * C.HOOP_MARGIN)
+            y = C.HOOP_MARGIN + self.rng.random() * (C.H - 2 * C.HOOP_MARGIN)
+            score = min(dist(x, y, self.px, self.py) / C.HOOP_PLAYER_DIST,
+                        dist(x, y, hx, hy) / C.NEXT_MIN_DIST)
+            if score >= 1.0:
+                return x, y
+            if score > best_score:
+                best, best_score = (x, y), score
+        return best
+
     def _spawn_hoop(self):
         if self.next_hoop is None:
             self.next_hoop = self._random_point(self.px, self.py, C.HOOP_MIN_DIST)
@@ -202,7 +231,9 @@ class Game:
         self.hoop = Hoop(x, y, self.diff["hoop_time"])
 
     def _hoop_done(self):
-        """Obręcz trafiona albo wygasła."""
+        """Obręcz trafiona albo wygasła. Podgląd bliżej niż HOOP_PLAYER_DIST od gracza losuję od nowa."""
+        if dist(self.next_hoop[0], self.next_hoop[1], self.px, self.py) < C.HOOP_PLAYER_DIST:
+            self.next_hoop = self._far_hoop_point(self.hoop.x, self.hoop.y)
         self.hoop = None
         self.gap_left = C.HOOP_GAP
 
@@ -245,19 +276,23 @@ class Game:
 
     def _shot(self, button, d):
         """Puszczenie rzutu wypuszcza piłkę; wynik rozstrzyga się, gdy piłka doleci (_update_ball)."""
-        shoot, shot_range = False, C.SHOT_RANGE
+        shoot, shot_range, rel_charge = False, C.SHOT_RANGE, 0.0
         ready = self.cooldown <= 0 and self.ball is None
         if button and ready:
             self.charging = True
             self.charge = min(1.0, self.charge + C.DT / C.CHARGE_TIME)
         elif self.charging:
             shoot, shot_range = True, self.reach()
+            rel_charge = self.charge
             self.charging = False
             self.charge = 0.0
         if not shoot:
             return
         self.cooldown = C.SHOT_COOLDOWN
         self.stats["shots"] += 1
+        charged = rel_charge >= C.SWISH_MIN_CHARGE
+        if charged:
+            self.stats["charged"] += 1
         if d > shot_range:
             # za krótki rzut: piłka spada na granicy zasięgu, w stronę obręczy
             if self.hoop is not None:
@@ -269,7 +304,13 @@ class Game:
         points = 2
         if d > C.SHOT_RANGE:
             points = 3
-        self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, self.hoop, points)
+        if charged and shot_range - d > C.RIM_MAX:
+            # przeładowanie: piłka obija obręcz
+            self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, None, 0, rim=True)
+            return
+        window = C.W_SWISH_MOVE if self.prev_move != 0 else C.W_SWISH
+        swish = charged and points == 3 and 0.0 <= shot_range - d <= window
+        self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, self.hoop, points, swish)
 
     def _update_ball(self):
         """Lot piłki. Zwraca True, jeśli piłka wpadła i obręcz zniknęła."""
@@ -292,6 +333,11 @@ class Game:
         if k < 1.0:
             return False
         self.ball = None
+        if b.rim:
+            self._add("rim_out", C.REWARDS["rim_out"])
+            self.stats["rim_outs"] += 1
+            self.events.append(("rim", b.x, b.y, None))
+            return False
         if b.hoop is None:
             self._add("airball", C.REWARDS["airball"])
             self.stats["airballs"] += 1
@@ -301,16 +347,15 @@ class Game:
             # obręcz wygasła, zanim piłka doleciała (kara za wygaśnięcie już naliczona)
             self.events.append(("miss", b.x, b.y, None))
             return False
-        self._score(b.points)
+        self._score(b.points, b.swish)
         return True
 
-    def _score(self, points):
+    def _score(self, points, swish):
         """Piłka wpadła do obręczy."""
         part = "make_2"
         if points == 3:
             part = "make_3"
             self.stats["threes"] += 1
-        mult = 1.0
         self.streak = self.streak + 1 if self.combo_left > 0 else 1
         self.combo_left = C.HOOP_GAP + C.COMBO_WINDOW
         mult = self.multiplier()
@@ -319,15 +364,17 @@ class Game:
         self.score += int(points * mult + 0.5)
         self.stats["makes"] += 1
         self.events.append(("make", self.hoop.x, self.hoop.y, (points, mult)))
-        keep = []
-        for e in self.chasers:
-            if dist(e.x, e.y, self.px, self.py) < C.BONK_RADIUS:
-                self._add("bonk", C.REWARDS["bonk"])
-                self.stats["bonks"] += 1
-                self.events.append(("bonk", e.x, e.y, None))
-            else:
-                keep.append(e)
-        self.chasers = keep
+        if swish:
+            self._add("swish", C.REWARDS["swish"])
+            self.stats["swishes"] += 1
+            self.events.append(("swish", self.hoop.x, self.hoop.y, None))
+            # swish zbija najbliższego mooka, jeśli jest w BONK_RADIUS
+            for e in self.nearest_chasers(1):
+                if dist(e.x, e.y, self.px, self.py) < C.BONK_RADIUS:
+                    self._add("bonk", C.REWARDS["bonk"])
+                    self.stats["bonks"] += 1
+                    self.events.append(("bonk", e.x, e.y, None))
+                    self.chasers.remove(e)
         for o in self.orbiters:
             if dist(o.x, o.y, self.px, self.py) < C.BONK_RADIUS:
                 o.stun = C.ORB_STUN_TIME
@@ -370,25 +417,73 @@ class Game:
             return True
         return False
 
+    def wave_r(self):
+        """Promień fali: R_WAVE + WAVE_PER na każdego mooka ponad WAVE_N0, najwyżej WAVE_CAP."""
+        extra = C.WAVE_PER * max(0, len(self.chasers) - C.WAVE_N0)
+        return min(C.WAVE_CAP, C.R_WAVE + extra)
+
+    def wave_hit(self):
+        """Mooki, które fala wyautowałaby teraz (w promieniu wave_r od gracza)."""
+        r = self.wave_r()
+        return [e for e in self.chasers if dist(e.x, e.y, self.px, self.py) < r]
+
+    def _crown_point(self):
+        """Pozycja korony: do CROWN_TRIES punktów jednostajnie na arenie z marginesem CROWN_MARGIN.
+
+        Zwraca pierwszy punkt co najmniej CROWN_MIN_DIST od gracza i CROWN_HOOP_DIST od obręczy
+        (gdy obręcz jest). Gdy żaden nie spełnia obu warunków, zwraca kandydata o największym
+        min(d_gracz / CROWN_MIN_DIST, d_obręcz / CROWN_HOOP_DIST), bez obręczy o największym
+        d_gracz / CROWN_MIN_DIST. Poprzedni fallback brał ostatnie losowanie: w pomiarze łamał
+        warunek obręczy w 16% spawnów (czasem 5 do 25 px od kosza), a warunek gracza w 10 do 20%,
+        bo 330 px od gracza w centralnym pasie areny jest nieosiągalne (najdalszy punkt z marginesem
+        leży w hypot(270, 150) = 309 px).
+        """
+        best, best_score = (C.W / 2, C.H / 2), -1.0
+        for _ in range(C.CROWN_TRIES):
+            x = C.CROWN_MARGIN + self.rng.random() * (C.W - 2 * C.CROWN_MARGIN)
+            y = C.CROWN_MARGIN + self.rng.random() * (C.H - 2 * C.CROWN_MARGIN)
+            score = dist(x, y, self.px, self.py) / C.CROWN_MIN_DIST
+            if self.hoop is not None:
+                score = min(score, dist(x, y, self.hoop.x, self.hoop.y) / C.CROWN_HOOP_DIST)
+            if score >= 1.0:
+                return x, y
+            if score > best_score:
+                best, best_score = (x, y), score
+        return best
+
     def _update_crown(self):
         if self.crown is None:
             self.crown_timer -= C.DT
             if self.crown_timer <= 0:
-                x, y = self._random_point(self.px, self.py, C.CROWN_MIN_DIST, margin=50)
+                x, y = self._crown_point()
                 self.crown = Crown(x, y)
                 self.events.append(("crown", x, y, None))
             return
         self.crown.time -= C.DT
         if dist(self.crown.x, self.crown.y, self.px, self.py) < C.R_PLAYER + 14:
-            self.king = C.KING_TIME
-            self._add("crown", C.REWARDS["crown"])
-            self.stats["crowns"] += 1
-            self.events.append(("king", self.px, self.py, None))
-            self.crown = None
-            self.crown_timer = C.CROWN_EVERY
+            self._catch_crown()
         elif self.crown.time <= 0:
             self.crown = None
             self.crown_timer = C.CROWN_RETRY
+
+    def _catch_crown(self):
+        """Złapana korona: fala wyautowuje mooki w promieniu (obrońców nie rusza), potem KING."""
+        self.king = C.KING_TIME
+        self._add("crown", C.REWARDS["crown"])
+        self.stats["crowns"] += 1
+        self.last_catch_tick = self.ticks
+        radius = self.wave_r()
+        hit = self.wave_hit()
+        for e in hit:
+            self._add("out", C.REWARDS["out"])
+            self.stats["outs"] += 1
+            self.stats["outs_wave"] += 1
+            self.events.append(("out", e.x, e.y, None))
+        self.chasers = [e for e in self.chasers if e not in hit]
+        self.events.append(("wave", self.px, self.py, radius))
+        self.events.append(("king", self.px, self.py, None))
+        self.crown = None
+        self.crown_timer = C.CROWN_EVERY
 
     def _hit_player(self, enemy, dx, dy, d):
         """Kontakt, który zabiera serce; wroga odrzuca od gracza."""
@@ -412,6 +507,9 @@ class Game:
                 if d < C.R_PLAYER + C.R_ENEMY + 4:
                     self._add("out", C.REWARDS["out"])
                     self.stats["outs"] += 1
+                    self.stats["outs_king"] += 1
+                    if e.born > self.last_catch_tick >= 0:
+                        self.stats["outs_new"] += 1   # mook zespawnowany po złapaniu korony
                     self.events.append(("out", e.x, e.y, None))
                     continue
                 alive.append(e)
@@ -423,6 +521,15 @@ class Game:
                 self._hit_player(e, dx, dy, d)
             alive.append(e)
         self.chasers = alive
+
+    def ceiling(self):
+        """Sufit liczby mooków: chasers + 1 co grow sekund, najwyżej CEIL_MAX."""
+        return min(C.CEIL_MAX, self.diff["chasers"] + int(self.ticks * C.DT / self.diff["grow"]))
+
+    def spawn_interval(self):
+        """Odstęp spawnu maleje liniowo do ramp_min * spawn_every w ciągu ramp_t sekund."""
+        k = min(1.0, self.ticks * C.DT / self.diff["ramp_t"])
+        return self.diff["spawn_every"] * (1.0 - (1.0 - self.diff["ramp_min"]) * k)
 
     def _update_orbiters(self):
         t = self.ticks * C.DT
@@ -458,15 +565,17 @@ class Game:
                 s = min(od, C.ORB_SPEED * C.DT)
                 o.x += ox / od * s
                 o.y += oy / od * s
-            can_press = True
-            can_press = self.king <= 0
-            if can_press and self.slowed <= 0 and dist(o.x, o.y, self.px, self.py) < C.R_PLAYER + C.R_ENEMY + 2:
+            if self.king <= 0 and self.slowed <= 0 and dist(o.x, o.y, self.px, self.py) < C.R_PLAYER + C.R_ENEMY + 2:
                 self.slowed = C.ORB_SLOW_TIME
                 self.events.append(("press", self.px, self.py, None))
 
     def _spawn_chasers(self):
         self.spawn_timer -= C.DT
-        if self.spawn_timer > 0 or len(self.chasers) >= self.diff["chasers"]:
+        if self.spawn_timer > 0:
+            return
+        # timer odnawia się po każdym okresie, także gdy sufit blokuje spawn
+        self.spawn_timer = self.spawn_interval()
+        if len(self.chasers) >= self.ceiling():
             return
         side = int(self.rng.random() * 4)
         if side == 0:
@@ -477,8 +586,7 @@ class Game:
             x, y = self.rng.random() * C.W, C.H + 10.0
         else:
             x, y = -10.0, self.rng.random() * C.H
-        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"]))
-        self.spawn_timer = self.diff["spawn_every"]
+        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"], self.ticks))
 
     # -------------------------------------------------------------- obserwacja
 
@@ -516,6 +624,10 @@ class Game:
         else:
             o += [0.0, 0.0, 0.0, 0.0]
         o.append(self.king / C.KING_TIME)
+        # presja i okazja do korony: tłum, mooki w zasięgu fali teraz, czas do kolejnej korony
+        o.append(min(1.0, len(self.chasers) / C.OBS_CHASERS_NORM))
+        o.append(min(1.0, len(self.wave_hit()) / C.OBS_WAVE_NORM))
+        o.append(0.0 if self.crown is not None else min(1.0, max(0.0, self.crown_timer) / C.CROWN_EVERY))
         nx, ny = self.next_hoop
         o += [(nx - self.px) / C.W, (ny - self.py) / C.H,
               min(1.0, self.streak / 5), self.combo_left / (C.HOOP_GAP + C.COMBO_WINDOW)]

@@ -13,6 +13,8 @@ import statistics
 import time
 from pathlib import Path
 
+import numpy as np
+
 from rl.env import BasketballDodgerEnv, load_release, release_name
 
 ALGOS = ("ppo", "a2c")
@@ -43,15 +45,25 @@ class BaselinePolicy:
 
 
 class ModelPolicy:
-    """Model stable-baselines3. Widzi wyłącznie obserwację z wrappera."""
+    """Model stable-baselines3. Widzi wyłącznie obserwację z wrappera.
 
-    def __init__(self, model, name, deterministic):
-        self.model, self.name, self.deterministic = model, name, deterministic
+    Dla modelu trenowanego z --frame-stack n składa n ostatnich obserwacji tak jak VecFrameStack:
+    najstarsza pierwsza, a na początku epizodu zera.
+    """
+
+    def __init__(self, model, name, deterministic, stack=1):
+        self.model, self.name, self.deterministic, self.stack = model, name, deterministic, stack
+        self.frames = None
 
     def start(self, seed):
-        pass
+        self.frames = None
 
     def act(self, env, obs):
+        if self.stack > 1:
+            if self.frames is None:
+                self.frames = np.zeros(self.stack * len(obs), dtype=obs.dtype)
+            self.frames = np.concatenate([self.frames[len(obs):], obs])
+            obs = self.frames
         action, _ = self.model.predict(obs, deterministic=self.deterministic)
         return action
 
@@ -85,6 +97,7 @@ def main():
     ap.add_argument("--model", default=None, help="plik .zip modelu stable-baselines3 zamiast agentów bazowych")
     ap.add_argument("--algo", default="ppo", choices=ALGOS)
     ap.add_argument("--name", default=None, help="nazwa modelu w tabeli i CSV (domyślnie nazwa pliku)")
+    ap.add_argument("--frame-stack", type=int, default=1, help="ile ostatnich obserwacji widział model (rl.train --frame-stack)")
     ap.add_argument("--stochastic", action="store_true", help="losuj akcje z polityki zamiast brać najbardziej prawdopodobną")
     ap.add_argument("--episodes", type=int, default=30)
     ap.add_argument("--difficulties", default="1,2,3")
@@ -97,18 +110,18 @@ def main():
         ap.error("podaj --agents albo --model, nie oba")
     if args.model:
         name = args.name or Path(args.model).stem
-        policies = [ModelPolicy(load_model(args.model, args.algo), name, not args.stochastic)]
+        model = load_model(args.model, args.algo)
+        size = BasketballDodgerEnv(release, 1).observation_space.shape[0]
+        if model.observation_space.shape != (size * args.frame_stack,):
+            ap.error(f"model oczekuje obserwacji {model.observation_space.shape}, a wydanie {release} z "
+                     f"--frame-stack {args.frame_stack} daje ({size * args.frame_stack},)")
+        policies = [ModelPolicy(model, name, not args.stochastic, args.frame_stack)]
     else:
         names = args.agents.split(",") if args.agents else list(baseline_agents(release))
         policies = [BaselinePolicy(release, n) for n in names]
 
     difficulties = [int(x) for x in args.difficulties.split(",")]
     envs = {d: BasketballDodgerEnv(release, d) for d in difficulties}
-    if args.model:
-        expected = policies[0].model.observation_space.shape
-        if expected != envs[difficulties[0]].observation_space.shape:
-            ap.error(f"model oczekuje obserwacji {expected}, a wydanie {release} daje "
-                     f"{envs[difficulties[0]].observation_space.shape}")
 
     rows, t0, steps = [], time.time(), 0
     release_label = envs[difficulties[0]].config.RELEASE

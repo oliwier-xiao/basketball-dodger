@@ -40,8 +40,8 @@ def main():
 
     rows, t0, steps = [], time.time(), 0
     print(f"Basketball Dodger {C.RELEASE}, {args.episodes} epizodów, ziarna {args.seed0}..{args.seed0 + args.episodes - 1}\n")
-    print("| agent | trudność | zwrot | punkty | przeżycie [s] | trafienia | utracone serca |")
-    print("|---|---|---|---|---|---|---|")
+    print("| agent | trudność | zwrot | punkty | przeżycie [s] | trafienia | swishe | rim outy | korony | OUT fala | OUT KING | maks. seria | utracone serca |")
+    print("|---" * 13 + "|")
     for name in args.agents.split(","):
         for d in [int(x) for x in args.difficulties.split(",")]:
             eps = [run_episode(name, d, args.seed0 + i) for i in range(args.episodes)]
@@ -50,8 +50,11 @@ def main():
             steps += sum(e["steps"] for e in eps)
             r, s, v = (mean_sd([e[k] for e in eps]) for k in ("ret", "score", "seconds"))
             mk = statistics.mean(e["makes"] for e in eps)
+            sw, ro, cr, ow, ok, ms = (statistics.mean(e[k] for e in eps)
+                                      for k in ("swishes", "rim_outs", "crowns", "outs_wave", "outs_king", "max_streak"))
             hl = statistics.mean(e["hearts_lost"] for e in eps)
-            print(f"| {name} | D{d} | {r[0]:.1f} ± {r[1]:.1f} | {s[0]:.0f} ± {s[1]:.0f} | {v[0]:.0f} ± {v[1]:.0f} | {mk:.1f} | {hl:.1f} |")
+            print(f"| {name} | D{d} | {r[0]:.1f} ± {r[1]:.1f} | {s[0]:.0f} ± {s[1]:.0f} | {v[0]:.0f} ± {v[1]:.0f} "
+                  f"| {mk:.1f} | {sw:.1f} | {ro:.1f} | {cr:.1f} | {ow:.1f} | {ok:.1f} | {ms:.1f} | {hl:.1f} |")
     dt = time.time() - t0
     print(f"\n{steps} kroków agenta w {dt:.1f} s ({steps / dt:.0f} kroków/s)")
     if args.csv:

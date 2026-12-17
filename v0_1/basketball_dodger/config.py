@@ -20,7 +20,6 @@ SHOT_COOLDOWN = 0.35
 BALL_SPEED = 340.0       # px/s: piłka leci do obręczy, kosz liczy się dopiero gdy wpadnie
 BALL_MIN_FLIGHT = 0.25   # s, najkrótszy lot
 REACH_NORM = 230.0       # normalizacja „zapasu zasięgu” w obserwacji
-BONK_RADIUS = 110.0      # trafiony rzut usuwa mooki w tym promieniu
 
 # Obręcz
 HOOP_MIN_DIST = 220.0    # nowa obręcz co najmniej tak daleko od gracza
@@ -31,27 +30,33 @@ R_ENEMY = 12.0
 CHASER_SPEED = 55.0
 FAST_SPEED = 95.0
 KNOCKBACK = 45.0
+CEIL_MAX = 25            # twardy sufit liczby mooków, do którego rośnie sufit z czasem
 
-# Poziomy trudności (niezależne od wydania)
+# Poziomy trudności (te same we wszystkich wydaniach).
+# chasers: sufit mooków na starcie, rośnie o 1 co grow sekund do CEIL_MAX.
+# spawn_every: odstęp między spawnami na starcie, w ramp_t sekund maleje liniowo
+# do ramp_min * spawn_every i dalej już się nie zmienia.
 DIFFICULTIES = {
     1: dict(
-        chasers=2, spawn_every=3.6, fast_share=0.0, hoop_time=7.0,
+        chasers=4, spawn_every=8.0, fast_share=0.0, hoop_time=7.0,
+        grow=15, ramp_min=0.6, ramp_t=90,
     ),
     2: dict(
-        chasers=3, spawn_every=3.0, fast_share=0.2, hoop_time=6.0,
+        chasers=6, spawn_every=5.5, fast_share=0.0, hoop_time=6.0,
+        grow=15, ramp_min=0.5, ramp_t=90,
     ),
     3: dict(
-        chasers=5, spawn_every=2.4, fast_share=0.35, hoop_time=5.0,
+        chasers=7, spawn_every=4.5, fast_share=0.10, hoop_time=5.0,
+        grow=8, ramp_min=0.3, ramp_t=60,
     ),
 }
 
 # Nagroda: każdy składnik osobno, żeby dało się go logować i wyłączać w eksperymentach
 REWARDS = dict(
     make_2=1.0,           # trafienie za 2 pkt
-    bonk=0.2,             # każdy mook odepchnięty trafionym rzutem
     heart_lost=-1.0,
-    hoop_expired=-0.5,
+    hoop_expired=-0.1,
     airball=-0.05,
-    per_tick=-0.001,      # presja czasu
+    per_tick=0.0,         # bez kary za czas: presję daje rosnący tłum mooków
     shaping=0.5,          # współczynnik shapingu: zbliżanie do obręczy
 )

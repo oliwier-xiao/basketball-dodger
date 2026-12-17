@@ -1,0 +1,24 @@
+v0_2 D1 OLD | random -4.95±0.28 / 10s / dead 100% | evader -6.36±1.60 / 26s / dead 100% | heur 74.62±20.97 / 120s / dead 27%
+v0_2 D1 NEW | random -3.99±0.15 / 10s / dead 100% | evader -3.37±0.15 / 27s / dead 100% | heur 95.10±22.77 / 120s / dead 28%
+v0_2 D2 OLD | random -4.91±0.22 / 10s / dead 100% | evader -7.43±4.01 / 18s / dead 83% | heur 48.33±25.11 / 84s / dead 83%
+v0_2 D2 NEW | random -3.99±0.15 / 10s / dead 100% | evader -3.36±0.48 / 26s / dead 97% | heur 64.41±24.53 / 86s / dead 83%
+v0_2 D3 OLD | random -4.98±0.42 / 9s / dead 100% | evader -7.80±4.86 / 16s / dead 83% | heur 25.65±20.70 / 39s / dead 97%
+v0_2 D3 NEW | random -4.01±0.19 / 10s / dead 100% | evader -3.41±0.22 / 20s / dead 97% | heur 24.50±14.92 / 39s / dead 100%
+v0_3 D1 OLD | random -4.95±0.28 / 10s / dead 100% | evader -6.60±1.65 / 27s / dead 100% | heur 26.44±14.75 / 70s / dead 78%
+v0_3 D1 NEW | random -3.99±0.15 / 10s / dead 100% | evader -3.31±0.13 / 25s / dead 100% | heur 25.74±11.94 / 64s / dead 88%
+v0_3 D2 OLD | random -4.92±0.22 / 10s / dead 100% | evader -6.96±3.11 / 20s / dead 90% | heur 11.70±9.86 / 36s / dead 100%
+v0_3 D2 NEW | random -3.98±0.14 / 10s / dead 100% | evader -3.28±0.40 / 23s / dead 98% | heur 18.51±10.97 / 52s / dead 97%
+v0_3 D3 OLD | random -4.86±0.29 / 9s / dead 100% | evader -5.91±2.11 / 16s / dead 98% | heur 5.22±4.54 / 21s / dead 100%
+v0_3 D3 NEW | random -3.97±0.17 / 10s / dead 100% | evader -3.35±0.17 / 19s / dead 100% | heur 9.45±5.60 / 27s / dead 100%
+v0_4 D1 OLD | random -4.95±0.28 / 10s / dead 100% | evader -6.56±1.50 / 29s / dead 100% | heur 25.71±10.09 / 120s / dead 47%
+v0_4 D1 NEW | random -3.99±0.16 / 10s / dead 100% | evader -3.36±0.19 / 30s / dead 100% | heur 26.20±12.11 / 73s / dead 93% | bait 15.69±9.62 / 69s / dead 75%
+v0_4 D2 OLD | random -4.92±0.22 / 10s / dead 100% | evader -6.91±3.07 / 21s / dead 95% | heur 11.94±8.70 / 50s / dead 95%
+v0_4 D2 NEW | random -3.99±0.14 / 10s / dead 100% | evader -3.36±0.14 / 26s / dead 100% | heur 17.08±9.80 / 53s / dead 93% | bait 11.45±6.96 / 57s / dead 82%
+v0_4 D3 OLD | random -4.86±0.29 / 9s / dead 100% | evader -6.28±2.41 / 16s / dead 100% | heur 4.99±4.27 / 29s / dead 100%
+v0_4 D3 NEW | random -3.97±0.17 / 10s / dead 100% | evader -3.33±0.16 / 19s / dead 100% | heur 8.56±5.10 / 33s / dead 100% | bait 6.61±4.65 / 39s / dead 98%
+v0_5 D1 OLD | random -4.86±0.41 / 10s / dead 100% | evader -7.17±1.62 / 34s / dead 100% | heur 43.48±24.03 / 66s / dead 87%
+v0_5 D1 NEW | random -3.81±0.44 / 10s / dead 100% | evader -3.51±0.26 / 29s / dead 100% | heur 35.19±17.14 / 65s / dead 93% | bait 20.95±11.86 / 77s / dead 80%
+v0_5 D2 OLD | random -4.76±0.48 / 10s / dead 100% | evader -6.99±3.10 / 20s / dead 97% | heur 21.98±14.48 / 40s / dead 98%
+v0_5 D2 NEW | random -3.73±0.57 / 10s / dead 100% | evader -3.47±0.23 / 25s / dead 100% | heur 26.94±13.75 / 51s / dead 100% | bait 15.48±8.60 / 66s / dead 90%
+v0_5 D3 OLD | random -4.74±0.48 / 9s / dead 100% | evader -6.29±1.90 / 19s / dead 100% | heur 12.46±10.40 / 27s / dead 100%
+v0_5 D3 NEW | random -3.72±0.59 / 10s / dead 100% | evader -3.47±0.24 / 22s / dead 100% | heur 14.14±9.56 / 28s / dead 100% | bait 8.51±5.80 / 39s / dead 100%

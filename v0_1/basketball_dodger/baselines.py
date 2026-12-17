@@ -35,12 +35,6 @@ class RandomAgent:
         return self.rng.randrange(9), self.rng.randrange(2)
 
 
-def _threats(g):
-    """Wszystko, co może zabrać serce."""
-    out = list(g.chasers)
-    return out
-
-
 def _flee(g, threats, radius=115.0, weight=3.2):
     vx = vy = 0.0
     for e in threats:
@@ -69,7 +63,7 @@ class EvaderAgent:
     name = "evader"
 
     def act(self, g):
-        vx, vy = _flee(g, _threats(g), radius=160.0)
+        vx, vy = _flee(g, g.chasers, radius=160.0)
         # lekkie przyciąganie do środka, żeby nie dać się zapędzić w róg
         vx += (C.W / 2 - g.px) / C.W * 1.2
         vy += (C.H / 2 - g.py) / C.H * 1.2
@@ -78,39 +72,25 @@ class EvaderAgent:
 
 
 class HeuristicAgent:
-    """Ręcznie napisana strategia: podejdź na dobry dystans, rzucaj, uciekaj przed zagrożeniem."""
+    """Ręcznie napisana strategia: podejdź na dobry dystans, rzucaj, uciekaj przed mookami."""
     name = "heuristic"
 
-    def __init__(self, plan=False):
-        self.plan = plan
+    WANT = 58.0   # px: dystans, na który podchodzi do obręczy przed rzutem
 
     def act(self, g):
         h = g.hoop
-        threats = _threats(g)
-        near = min(threats, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
+        near = min(g.chasers, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
         dn = dist(near.x, near.y, g.px, g.py) if near else math.inf
         d = g.hoop_dist()
-        max_range, want = C.SHOT_RANGE, 58.0
-        blocked = king = go_crown = hunt = False
-        spot = None
-        sd = dist(g.px, g.py, spot[0], spot[1]) if spot else 0.0
         vx = vy = 0.0
-        if not hunt:
-            if not go_crown:
-                if spot is not None and sd > 16:
-                    vx, vy = (spot[0] - g.px) / sd, (spot[1] - g.py) / sd
-                elif spot is None and h is not None:
-                    tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
-                    if d > want:
-                        vx, vy = tx, ty
-            if not king:
-                fx, fy = _flee(g, threats)
-                vx, vy = vx + fx, vy + fy
-        vx, vy = _walls(g, vx, vy)
+        if h is not None and d > self.WANT:
+            vx, vy = (h.x - g.px) / d, (h.y - g.py) / d
+        fx, fy = _flee(g, g.chasers)
+        vx, vy = _walls(g, vx + fx, vy + fy)
 
         button = 0
-        if h is not None and g.cooldown <= 0 and g.ball is None and d <= max_range - 6:
-            button = 1 if (d <= C.SHOT_RANGE - 4 and not blocked and dn > 40) else 0
+        if h is not None and g.cooldown <= 0 and g.ball is None and d <= C.SHOT_RANGE - 6:
+            button = 1 if (d <= C.SHOT_RANGE - 4 and dn > 40) else 0
         return dir_index(vx, vy), button
 
 

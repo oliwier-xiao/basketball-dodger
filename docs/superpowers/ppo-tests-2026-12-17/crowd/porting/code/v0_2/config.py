@@ -1,0 +1,77 @@
+"""Stałe gry Hoop Dodger. Wszystkie liczby balansu i nagrody są tutaj, nigdzie indziej."""
+
+RELEASE = "v0.2"
+
+# Arena i czas
+W, H = 640, 400
+DT = 1 / 60              # jeden tick symulacji
+FRAME_SKIP = 4           # agent decyduje co 4 ticki (15 razy na sekundę)
+MAX_STEPS = 1800         # limit epizodu w krokach agenta (120 s)
+
+# Gracz
+SPEED = 110.0            # px/s
+R_PLAYER = 12.0
+INVULN_TIME = 1.2        # s nietykalności po utracie serca
+HEARTS = 3
+
+# Rzut
+SHOT_RANGE = 80.0        # zasięg rzutu z bliska (2 pkt)
+SHOT_COOLDOWN = 0.35
+BALL_SPEED = 340.0       # px/s: piłka leci do obręczy, kosz liczy się dopiero gdy wpadnie
+BALL_MIN_FLIGHT = 0.25   # s, najkrótszy lot
+REACH_NORM = 230.0       # normalizacja „zapasu zasięgu” w obserwacji
+CHARGE_RANGE_MAX = 230.0  # zasięg przy pełnym ładunku
+CHARGE_TIME = 1.0         # s do pełnego ładunku
+CHARGE_SLOW = 0.45        # mnożnik prędkości w trakcie ładowania
+BONK_RADIUS = 110.0      # swish usuwa NAJBLIZSZEGO mooka, jesli jest w tym promieniu
+W_SWISH_MOVE = None
+W_SWISH = 25.0           # swish: reach() - d w [0, W_SWISH]
+SWISH_MIN_CHARGE = 0.1   # ladunek przy puszczeniu, ponizej: nigdy swish
+BONK_ON_MAKE = False     # R1: bonk tylko przy swishu; True = R2: kazdy kosz bonkuje najblizszego
+SWISH_BONKS = 1          # ilu najblizszych mookow bonkuje swish (R2: 2)
+SWISH_3PT_ONLY = True    # True: swish tylko gdy d > SHOT_RANGE
+RIM_ON = True            # True: reach - d > RIM_MAX (przeladowanie) = rim out (pudlo)
+RIM_MAX = 60.0
+
+# Obręcz
+HOOP_MIN_DIST = 220.0    # nowa obręcz co najmniej tak daleko od gracza
+HOOP_MARGIN = 60.0       # odstęp obręczy od krawędzi
+
+# Goniące mooki
+R_ENEMY = 12.0
+CHASER_SPEED = 55.0
+FAST_SPEED = 95.0
+KNOCKBACK = 45.0
+
+CEIL_GROW_EVERY = None
+CEIL_MAX = 25
+CHASER_NORM = 15.0
+SPAWN_RAMP_T = 90.0
+SPAWN_RAMP_MIN = 0.6
+
+# Poziomy trudności (niezależne od wydania)
+DIFFICULTIES = {
+    1: dict(
+        chasers=3, spawn_every=6.5, fast_share=0.0, hoop_time=7.0,
+    ),
+    2: dict(
+        chasers=6, spawn_every=5.0, fast_share=0.05, hoop_time=6.0,
+    ),
+    3: dict(
+        chasers=8, spawn_every=3.2, fast_share=0.15, hoop_time=5.0,
+    ),
+}
+
+# Nagroda: każdy składnik osobno, żeby dało się go logować i wyłączać w eksperymentach
+REWARDS = dict(
+    make_2=1.0,           # trafienie za 2 pkt
+    make_3=1.5,           # trafienie za 3 pkt
+    bonk=0.2,
+    swish=0.3,
+    rim_out=-0.05,             # każdy mook odepchnięty trafionym rzutem
+    heart_lost=-1.0,
+    hoop_expired=-0.1,
+    airball=-0.05,
+    per_tick=0.0,      # presja czasu
+    shaping=0.5,          # współczynnik shapingu: zbliżanie do obręczy
+)

@@ -124,6 +124,162 @@ def test_baselines_finish_episodes():
         play(Game(2, seed=3), AGENTS[name](3))
 
 
+def strzel(g, d, margines, prev_move=0):
+    """Ładowany rzut z odległości d, puszczony przy zapasie zasięgu (reach - d) równym margines."""
+    g.spawn_timer = 1e9
+    g.hoop.time = 1e9
+    g.px, g.py = 100.0, 200.0
+    g.hoop.x, g.hoop.y = g.px + d, g.py
+    g.charge = (d + margines - C.SHOT_RANGE) / (C.CHARGE_RANGE_MAX - C.SHOT_RANGE)
+    assert 0.0 <= g.charge <= 1.0
+    g.charging = True
+    g.prev_move = prev_move
+    g.tick(0, 0)
+    land(g)
+
+
+def test_per_tick_zero():
+    assert C.REWARDS["per_tick"] == 0
+    assert C.REWARDS["hoop_expired"] == -0.1
+
+
+def test_spawn_przy_suficie_odnawia_timer():
+    g = Game(2, seed=0)
+    g.hoop.time = 1e9
+    g.chasers = [Chaser(5.0, 5.0, False) for _ in range(g.ceiling())]
+    g.spawn_timer = C.DT / 2
+    g.tick(0, 0)
+    assert len(g.chasers) == g.ceiling()
+    assert g.spawn_timer == g.spawn_interval()
+
+
+def test_sufit_rosnie():
+    g = Game(2, seed=0)
+    for sekundy, oczekiwany in [(0, 6), (14.99, 6), (15.0, 7), (10_000, 25)]:
+        g.ticks = round(sekundy * 60)
+        assert g.ceiling() == oczekiwany, sekundy
+
+
+def test_spawn_interval_ramp():
+    g = Game(2, seed=0)
+    g.ticks = 0
+    assert math.isclose(g.spawn_interval(), 5.5)
+    g.ticks = 90 * 60
+    assert math.isclose(g.spawn_interval(), 2.75)
+    g.ticks = 1000 * 60
+    assert math.isclose(g.spawn_interval(), 2.75)
+
+
+def test_monotonicznosc_trudnosci():
+    rosnace = ("chasers", "fast_share")
+    malejace = ("spawn_every", "grow", "ramp_min", "ramp_t")
+    for lekki, trudny in [(1, 2), (2, 3)]:
+        a, b = C.DIFFICULTIES[lekki], C.DIFFICULTIES[trudny]
+        for k in rosnace:
+            assert b[k] >= a[k], (k, lekki, trudny)
+        for k in malejace:
+            assert b[k] <= a[k], (k, lekki, trudny)
+
+
+def test_chaser_pamieta_tick_urodzenia():
+    g = Game(1, seed=0)
+    g.chasers.clear()
+    g.ticks = 500
+    g.spawn_timer = C.DT / 2
+    g.tick(0, 0)
+    assert len(g.chasers) == 1 and g.chasers[0].born == 501
+
+
+def test_swish_tylko_za_trzy():
+    g = Game(2, seed=0)
+    strzel(g, 75.0, 23.0)          # 2 pkt, zapas 23 px mieści się w oknie, ale swish jest tylko za trójkę
+    assert g.stats["makes"] == 1 and g.stats["swishes"] == 0
+    g = Game(2, seed=0)
+    strzel(g, 150.0, 10.0)
+    assert g.stats["makes"] == 1 and g.stats["threes"] == 1 and g.stats["swishes"] == 1
+    assert g.reward_parts["swish"] == C.REWARDS["swish"]
+
+
+def test_okno_swisha_w_ruchu():
+    g = Game(2, seed=0)
+    strzel(g, 150.0, 20.0, prev_move=0)      # stojąc okno ma 25 px
+    assert g.stats["swishes"] == 1
+    g = Game(2, seed=0)
+    strzel(g, 150.0, 20.0, prev_move=3)      # po ruchu okno ma 15 px
+    assert g.stats["makes"] == 1 and g.stats["swishes"] == 0
+
+
+def test_prev_move_to_ruch_z_poprzedniego_kroku():
+    g = Game(1, seed=0)
+    g.spawn_timer = 1e9
+    g.hoop.time = 1e9
+    assert g.prev_move == 0
+    g.step((3, 0))
+    assert g.prev_move == 0 and g.last_move == 3     # w ticku kroku 1 liczy się ruch kroku 0
+    g.step((0, 0))
+    assert g.prev_move == 3 and g.last_move == 0
+    g.step((0, 0))
+    assert g.prev_move == 0
+
+
+def test_rim_out():
+    g = Game(2, seed=0)
+    strzel(g, 150.0, 61.0)
+    assert g.stats["makes"] == 0 and g.stats["rim_outs"] == 1 and g.stats["airballs"] == 0
+    assert g.reward_parts["rim_out"] == C.REWARDS["rim_out"] == -0.05
+
+
+def test_bonk_najblizszego_przy_swishu():
+    g = Game(2, seed=0)
+    g.invuln = 1e9
+    bliski, daleki = Chaser(100.0 - 40.0, 200.0, False), Chaser(100.0 - 80.0, 200.0, False)
+    g.chasers = [daleki, bliski]
+    strzel(g, 150.0, 10.0)
+    assert g.stats["swishes"] == 1 and g.stats["bonks"] == 1
+    assert bliski not in g.chasers and daleki in g.chasers
+    assert g.reward_parts["bonk"] == C.REWARDS["bonk"]
+
+
+def test_bonk_poza_promieniem():
+    g = Game(2, seed=0)
+    g.invuln = 1e9
+    daleki = Chaser(100.0 - 150.0, 200.0, False)   # w trakcie lotu piłki zbliża się o około 24 px
+    g.chasers = [daleki]
+    strzel(g, 150.0, 10.0)
+    assert g.stats["swishes"] == 1 and g.stats["bonks"] == 0
+    assert daleki in g.chasers and g.reward_parts["bonk"] == 0
+
+
+def test_kosz_bez_swisha_nie_bonkuje():
+    g = Game(2, seed=0)
+    g.invuln = 1e9
+    g.spawn_timer = 1e9
+    g.px, g.py = 100.0, 200.0
+    g.hoop.x, g.hoop.y = g.px + 30, g.py
+    mook = Chaser(g.px - 50, g.py, False)
+    g.chasers = [mook]
+    g.tick(0, 1)
+    g.tick(0, 0)
+    land(g)
+    assert g.stats["makes"] == 1 and g.stats["swishes"] == 0
+    assert mook in g.chasers and g.stats["bonks"] == 0 and g.reward_parts["bonk"] == 0
+
+
+def test_heurystyka_staje_przed_swishem():
+    from basketball_dodger.baselines import HeuristicAgent
+    g = Game(2, seed=0)
+    g.chasers = []
+    g.hoop.time = 5.0
+    g.px, g.py = 100.0, 200.0
+    g.hoop.x, g.hoop.y = g.px + 150, g.py
+    g.charging = True
+    g.charge = (150 + 12 - C.SHOT_RANGE) / (C.CHARGE_RANGE_MAX - C.SHOT_RANGE)   # zapas 12 px, można puścić
+    g.last_move = 3
+    assert HeuristicAgent().act(g) == (0, 1)       # po ruchu: stoi i jeszcze trzyma
+    g.last_move = 0
+    assert HeuristicAgent().act(g)[1] == 0         # bez ruchu: puszcza
+
+
 if __name__ == "__main__":
     tests = [(n, f) for n, f in sorted(globals().items()) if n.startswith("test_")]
     for n, f in tests:

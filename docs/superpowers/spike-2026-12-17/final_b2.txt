@@ -1,0 +1,12 @@
+v0_4 D1 heur  sec med= 73 (q25=51) appear=4.87±1.82 appear>=3: 87% crowns=2.97±1.60 outs=0.73±0.96 outs_new=4.5% time n>=3: 0.24±0.20 n>=5: 0.00±0.00 hearts=2.90±0.44
+v0_4 D1 bait  sec med= 69 (q25=43) appear=4.43±2.38 appear>=3: 73% crowns=2.57±2.13 outs=5.38±4.67 outs_new=0.0% time n>=3: 0.33±0.18 n>=5: 0.00±0.00 hearts=2.67±0.62
+v0_4 D2 heur  sec med= 53 (q25=39) appear=3.77±1.68 appear>=3: 72% crowns=2.00±1.33 outs=0.68±0.92 outs_new=2.4% time n>=3: 0.54±0.21 n>=5: 0.30±0.22 hearts=2.93±0.25
+v0_4 D2 bait  sec med= 57 (q25=42) appear=4.53±2.43 appear>=3: 73% crowns=3.45±2.42 outs=8.48±7.22 outs_new=0.2% time n>=3: 0.62±0.15 n>=5: 0.27±0.18 hearts=2.77±0.56
+v0_4 D3 heur  sec med= 33 (q25=26) appear=2.37±1.14 appear>=3: 33% crowns=0.92±0.86 outs=0.37±0.68 outs_new=0.0% time n>=3: 0.59±0.19 n>=5: 0.31±0.23 hearts=3.00±0.00
+v0_4 D3 bait  sec med= 39 (q25=32) appear=3.08±1.58 appear>=3: 50% crowns=2.53±1.60 outs=6.10±5.89 outs_new=0.3% time n>=3: 0.67±0.13 n>=5: 0.35±0.19 hearts=2.98±0.13
+v0_5 D1 heur  sec med= 65 (q25=44) appear=3.87±1.63 appear>=3: 77% crowns=0.92±0.95 outs=0.83±1.40 outs_new=0.0% time n>=3: 0.34±0.24 n>=5: 0.00±0.00 hearts=2.90±0.40
+v0_5 D1 bait  sec med= 77 (q25=52) appear=5.00±2.48 appear>=3: 77% crowns=3.47±2.40 outs=8.05±5.79 outs_new=0.2% time n>=3: 0.40±0.15 n>=5: 0.00±0.00 hearts=2.65±0.77
+v0_5 D2 heur  sec med= 51 (q25=40) appear=3.35±1.36 appear>=3: 68% crowns=1.10±0.99 outs=1.13±1.58 outs_new=2.9% time n>=3: 0.45±0.20 n>=5: 0.16±0.16 hearts=3.00±0.00
+v0_5 D2 bait  sec med= 66 (q25=49) appear=4.83±2.21 appear>=3: 83% crowns=3.77±2.13 outs=9.78±6.43 outs_new=0.2% time n>=3: 0.59±0.14 n>=5: 0.16±0.14 hearts=2.87±0.43
+v0_5 D3 heur  sec med= 28 (q25=21) appear=1.90±0.99 appear>=3: 22% crowns=0.35±0.70 outs=0.55±1.38 outs_new=0.0% time n>=3: 0.45±0.22 n>=5: 0.18±0.20 hearts=3.00±0.00
+v0_5 D3 bait  sec med= 39 (q25=35) appear=3.40±1.62 appear>=3: 70% crowns=2.72±1.60 outs=7.23±5.71 outs_new=0.2% time n>=3: 0.65±0.17 n>=5: 0.31±0.21 hearts=3.00±0.00

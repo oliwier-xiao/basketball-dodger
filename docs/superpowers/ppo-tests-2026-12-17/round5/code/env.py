@@ -1,0 +1,143 @@
+"""Wrapper Gymnasium na grę Basketball Dodger z dowolnego wydania v0_1 ... v0_5.
+
+    env = BasketballDodgerEnv(release="v0_5", difficulty=2)
+    obs, info = env.reset(seed=5000)
+
+Każde wydanie ma pakiet o nazwie basketball_dodger, więc zwykły import wziąłby to,
+które pierwsze trafi na sys.path. Wydania ładuję po ścieżce pod nazwą
+basketball_dodger_v0_X, dzięki czemu kilka wydań może żyć w jednym procesie.
+
+Gra bez ziarna losuje stan z entropii systemu, więc wrapper zawsze przekazuje jej ziarno.
+reset(seed=s) przekazuje grze dokładnie s, więc epizod jest taki sam jak
+Game(difficulty).reset(s) w evaluate.py wydania. reset() bez ziarna losuje ziarno gry
+z self.np_random, które Gymnasium ustawia przy pierwszym reset(seed=...).
+"""
+import importlib
+import importlib.util
+import os
+import sys
+from pathlib import Path
+
+import gymnasium as gym
+import numpy as np
+from gymnasium import spaces
+
+ROOT = Path(__file__).resolve().parent.parent
+RELEASES = ("v0_1", "v0_2", "v0_3", "v0_4", "v0_5")
+GAME_SEED_MAX = 2**31 - 1
+
+# Granice przestrzeni obserwacji. Game.observation() obiecuje wartości „mniej więcej
+# w [-1, 1]”; test rl/tests/test_env.py sprawdza, że epizody się w nich mieszczą.
+OBS_LOW, OBS_HIGH = -1.0, 1.0
+
+_loaded = {}
+
+
+def release_name(release):
+    """Zamienia "v0.3", "0.3", "v0_3" albo 3 na nazwę katalogu "v0_3"."""
+    if isinstance(release, int):
+        name = f"v0_{release}"
+    else:
+        name = "v" + str(release).lstrip("v").replace(".", "_")
+    if name not in RELEASES:
+        raise ValueError(f"nieznane wydanie {release!r}, dostępne: {', '.join(RELEASES)}")
+    return name
+
+
+def load_release(release):
+    """Moduł game z wybranego wydania, załadowany po ścieżce pod unikalną nazwą pakietu."""
+    name = release_name(release)
+    if name in _loaded:
+        return _loaded[name]
+    pkg_dir = ROOT / name / "basketball_dodger"
+    pkg_name = f"basketball_dodger_{name}"
+    spec = importlib.util.spec_from_file_location(
+        pkg_name, pkg_dir / "__init__.py", submodule_search_locations=[str(pkg_dir)])
+    pkg = importlib.util.module_from_spec(spec)
+    sys.modules[pkg_name] = pkg
+    spec.loader.exec_module(pkg)
+    # względne importy w game.py („from . import config”) trafiają teraz do tego pakietu
+    game = importlib.import_module(f"{pkg_name}.game")
+    _loaded[name] = game
+    return game
+
+
+class BasketballDodgerEnv(gym.Env):
+    """Agent widzi wyłącznie Game.observation(), akcja to (ruch 0..8, przycisk 0/1)."""
+
+    metadata = {"render_modes": []}
+
+    def __init__(self, release="v0_5", difficulty=2, crowd_p=0.0, crowd_range=(50.0, 90.0)):
+        self.crowd_p, self.crowd_range = crowd_p, crowd_range
+        self.crowd_t0 = 0.0
+        self.start_stats, self.start_score, self.start_ticks = None, 0, 0
+        self.release = release_name(release)
+        self.game_module = load_release(self.release)
+        self.config = sys.modules[f"basketball_dodger_{self.release}.config"]
+        if difficulty not in self.config.DIFFICULTIES:
+            raise ValueError(f"nieznany poziom trudności {difficulty!r}, "
+                             f"dostępne: {sorted(self.config.DIFFICULTIES)}")
+        self.difficulty = difficulty
+        # SPIKE: warianty nagrody przez zmienne środowiskowe (tylko trening)
+        if os.environ.get("HD_HEART_LOST"):
+            self.config.REWARDS["heart_lost"] = float(os.environ["HD_HEART_LOST"])
+        self.death_penalty = float(os.environ.get("HD_DEATH_PENALTY", "0"))
+        self.obs_names = list(self.game_module.OBS_NAMES)
+        self.observation_space = spaces.Box(
+            OBS_LOW, OBS_HIGH, shape=(self.game_module.OBS_SIZE,), dtype=np.float32)
+        self.action_space = spaces.MultiDiscrete(self.game_module.ACTION_NVEC)
+        # ziarno 0 tylko po to, żeby konstruktor gry nie sięgał po entropię systemu;
+        # właściwy epizod zaczyna się w reset()
+        self.game = self.game_module.Game(difficulty, seed=0)
+        self.game_seed = None
+
+    def reset(self, *, seed=None, options=None):
+        super().reset(seed=seed)
+        if seed is not None:
+            self.game_seed = int(seed)
+        else:
+            self.game_seed = int(self.np_random.integers(0, GAME_SEED_MAX))
+        obs = self.game.reset(self.game_seed)
+        t0 = 0.0
+        if options and options.get("crowd_t0"):
+            t0 = float(options["crowd_t0"])          # ewaluacja: stały t0
+        elif self.crowd_p > 0 and self.np_random.random() < self.crowd_p:
+            t0 = float(self.np_random.uniform(*self.crowd_range))   # trening: losowy start z tłumu
+        self.crowd_t0 = t0
+        if t0 > 0:
+            obs = self._rewind(t0)
+        self.start_stats, self.start_score, self.start_ticks = dict(self.game.stats), self.game.score, self.game.ticks
+        return self._obs(obs), self._info(self.game.info())
+
+    def _rewind(self, t0):
+        """Przewija grę botem do t0 s (nagrody z przewijania nie trafiają do agenta).
+        Bot: plan bez szukania korony (tłum narasta); serca uzupełniane co krok, więc bot nie ginie,
+        a na starcie agent ma pełne serca (3) i 1,2 s nietykalności."""
+        g = self.game
+        bl = importlib.import_module(f"basketball_dodger_{self.release}.baselines")
+        bot = bl.BaitAgent(self.game_seed, plan=True, aim=False, charge_safe=0.0, crown_mode="ignore")
+        obs = g.observation()
+        while g.ticks < t0 * 60:
+            obs, _, te, tr, _ = g.step(bot.act(g))
+            if te or tr:
+                break
+            g.hearts = self.config.HEARTS
+        g.hearts = self.config.HEARTS
+        g.invuln = self.config.INVULN_TIME
+        g.ball = None; g.charging = False; g.charge = 0.0
+        return g.observation()
+
+    def step(self, action):
+        if self.game_seed is None:
+            raise RuntimeError("wywołaj reset() przed step()")
+        obs, reward, terminated, truncated, info = self.game.step(action)
+        if terminated and self.death_penalty:
+            reward -= self.death_penalty
+        return self._obs(obs), float(reward), terminated, truncated, self._info(info)
+
+    def _obs(self, obs):
+        return np.clip(np.asarray(obs, dtype=np.float32), OBS_LOW, OBS_HIGH)
+
+    def _info(self, info):
+        info["game_seed"] = self.game_seed
+        return info

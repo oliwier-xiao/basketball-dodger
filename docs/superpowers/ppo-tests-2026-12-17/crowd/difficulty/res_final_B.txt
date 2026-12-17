@@ -1,0 +1,61 @@
+v0_1 D1 heuristic med=  71.2 ret=  16.96±0.85 died=0.88
+v0_1 D1 evader    med=  28.9 ret=  -3.40±0.02 died=1.00
+v0_1 D1 random    med=  10.2 ret=  -4.28±0.02 died=1.00
+v0_1 D2 heuristic med=  55.8 ret=  12.60±0.73 died=0.86
+v0_1 D2 evader    med=  25.6 ret=  -3.39±0.02 died=1.00
+v0_1 D2 random    med=  10.2 ret=  -4.27±0.02 died=1.00
+v0_1 D3 heuristic med=  43.5 ret=   7.26±0.51 died=0.91
+v0_1 D3 evader    med=  26.3 ret=  -3.43±0.02 died=1.00
+v0_1 D3 random    med=  10.1 ret=  -4.31±0.02 died=1.00
+v0_2 D1 heuristic med=  98.2 ret=  58.89±2.49 died=0.64
+v0_2 D1 evader    med=  28.9 ret=  -3.40±0.02 died=1.00
+v0_2 D1 random    med=  10.2 ret=  -4.01±0.02 died=1.00
+v0_2 D2 heuristic med=  68.4 ret=  38.46±1.68 died=0.97
+v0_2 D2 evader    med=  25.6 ret=  -3.39±0.02 died=1.00
+v0_2 D2 random    med=  10.2 ret=  -4.01±0.02 died=1.00
+v0_2 D3 heuristic med=  48.1 ret=  23.76±0.92 died=0.99
+v0_2 D3 evader    med=  26.3 ret=  -3.43±0.02 died=1.00
+v0_2 D3 random    med=  10.1 ret=  -4.05±0.02 died=1.00
+v0_3 D1 heuristic med=  70.7 ret=  24.81±1.19 died=0.94
+v0_3 D1 evader    med=  31.6 ret=  -3.32±0.02 died=1.00
+v0_3 D1 random    med=  10.2 ret=  -4.01±0.02 died=1.00
+v0_3 D2 heuristic med=  54.6 ret=  15.99±0.79 died=0.99
+v0_3 D2 evader    med=  27.3 ret=  -3.36±0.02 died=1.00
+v0_3 D2 random    med=  10.2 ret=  -4.00±0.02 died=1.00
+v0_3 D3 heuristic med=  34.8 ret=   9.52±0.51 died=1.00
+v0_3 D3 evader    med=  23.2 ret=  -3.39±0.02 died=1.00
+v0_3 D3 random    med=  10.1 ret=  -4.01±0.02 died=1.00
+v0_4 D1 heuristic med=  74.9 ret=  23.72±1.09 died=0.87
+v0_4 D1 crown     med= 107.1 ret=  32.30±1.20 died=0.59
+v0_4 D1 evader    med=  30.0 ret=  -3.31±0.02 died=1.00
+v0_4 D1 random    med=  10.2 ret=  -4.01±0.02 died=1.00
+v0_4 D2 heuristic med=  58.8 ret=  16.39±0.85 died=0.98
+v0_4 D2 crown     med=  71.1 ret=  20.11±1.01 died=0.91
+v0_4 D2 evader    med=  26.8 ret=  -3.33±0.02 died=1.00
+v0_4 D2 random    med=  10.2 ret=  -4.01±0.02 died=1.00
+v0_4 D3 heuristic med=  37.3 ret=   8.43±0.46 died=1.00
+v0_4 D3 crown     med=  48.2 ret=  12.46±0.71 died=0.99
+v0_4 D3 evader    med=  24.0 ret=  -3.31±0.02 died=1.00
+v0_4 D3 random    med=  10.1 ret=  -4.01±0.02 died=1.00
+v0_5 D1 heuristic med= 102.5 ret=  40.03±1.60 died=0.65
+v0_5 D1 crown     med= 120.0 ret=  47.34±1.63 died=0.39
+v0_5 D1 evader    med=  31.5 ret=  -3.51±0.03 died=1.00
+v0_5 D1 random    med=   9.9 ret=  -3.83±0.04 died=1.00
+v0_5 D2 heuristic med=  62.2 ret=  23.03±1.24 died=0.99
+v0_5 D2 crown     med=  75.2 ret=  28.08±1.49 died=0.87
+v0_5 D2 evader    med=  27.4 ret=  -3.41±0.03 died=1.00
+v0_5 D2 random    med=   9.8 ret=  -3.70±0.06 died=1.00
+v0_5 D3 heuristic med=  38.3 ret=  13.71±0.88 died=1.00
+v0_5 D3 crown     med=  52.8 ret=  18.41±1.14 died=0.99
+v0_5 D3 evader    med=  23.8 ret=  -3.45±0.03 died=1.00
+v0_5 D3 random    med=  10.0 ret=  -3.68±0.06 died=1.00
+CROWN v0_4 [2214] 1:-0.34±0.21(N=569)  2:+0.53±0.26(N=408)  3:+1.28±0.29(N=309)  4:+1.50±0.28(N=289)  5:+1.39±0.37(N=175)  6:+1.53±0.44(N=124)  7:+1.57±0.51(N=80)  8-9:+3.19±0.45(N=87)  10-99:+3.39±0.63(N=61)
+CROWN v0_5 [2642] 1:-2.15±0.28(N=776)  2:+0.40±0.39(N=470)  3:+1.93±0.36(N=343)  4:+1.52±0.37(N=259)  5:+1.18±0.40(N=166)  6:+2.03±0.54(N=120)  7:+3.89±0.56(N=98)  8-9:+3.25±0.63(N=96)  10-99:+4.22±0.56(N=119)
+[SWISH v0_2] forks=1187 swish-safe dRet=+0.02±0.06 swishes/fork=1.27 dHearts=+0.32
+   n110: 0: +0.24±0.08(N=251)  1: +0.18±0.13(N=274)  2: +0.01±0.12(N=265)  3+: -0.23±0.11(N=397)  | nearest: 0-70: -0.26±0.08(N=677)  70-110: +0.55±0.12(N=259)  110-150: +0.37±0.20(N=72)  150-inf: +0.18±0.09(N=179)  
+[SWISH v0_3] forks=1165 swish-safe dRet=+0.10±0.05 swishes/fork=0.91 dHearts=+0.31
+   n110: 0: +0.19±0.09(N=243)  1: +0.29±0.11(N=265)  2: +0.23±0.11(N=245)  3+: -0.14±0.09(N=412)  | nearest: 0-70: -0.09±0.07(N=686)  70-110: +0.57±0.09(N=236)  110-150: +0.38±0.19(N=71)  150-inf: +0.11±0.10(N=172)  
+[SWISH v0_4] forks=1180 swish-safe dRet=+0.09±0.05 swishes/fork=0.89 dHearts=+0.31
+   n110: 0: +0.44±0.08(N=257)  1: +0.25±0.10(N=259)  2: +0.13±0.11(N=252)  3+: -0.24±0.09(N=412)  | nearest: 0-70: -0.15±0.07(N=691)  70-110: +0.44±0.10(N=232)  110-150: +0.61±0.18(N=75)  150-inf: +0.37±0.09(N=182)  
+[SWISH v0_5] forks=1182 swish-safe dRet=+0.14±0.06 swishes/fork=0.95 dHearts=+0.28
+   n110: 0: +0.20±0.11(N=268)  1: +0.35±0.13(N=261)  2: +0.17±0.12(N=265)  3+: -0.07±0.12(N=388)  | nearest: 0-70: +0.09±0.09(N=663)  70-110: +0.20±0.13(N=251)  110-150: +0.10±0.24(N=83)  150-inf: +0.24±0.13(N=185)  

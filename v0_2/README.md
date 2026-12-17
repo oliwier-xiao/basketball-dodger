@@ -6,12 +6,17 @@
 
 ## Co nowego
 - Trzymanie przycisku ładuje zasięg z 80 do 230 px w 1 s; puszczenie rzuca
-- Ładując, gracz idzie z 45% prędkości
+- Ładując, gracz idzie z 75% prędkości
 - Trafienie zza 80 px to 3 pkt (+1,5 nagrody)
+- Swish: ładowany rzut (ładunek co najmniej 0,1) za 3 pkt, puszczony z zapasem zasięgu `reach − d` od 0 do 25 px, daje +0,3. Jeśli w poprzednim kroku agenta gracz szedł, okno ma 15 px, więc przed rzutem warto stanąć
+- Swish zbija najbliższego mooka w promieniu 110 px (+0,2). Zwykły kosz nikogo nie zbija
+- Rim out: przeładowany rzut (zapas zasięgu powyżej 60 px) obija obręcz, to pudło z karą −0,05
+- Tłum rośnie: sufit mooków startuje od `chasers` i rośnie o 1 co `grow` s (najwyżej 25), a odstęp spawnu maleje liniowo do `ramp_min` × `spawn_every` w `ramp_t` s. Czas nie jest karany: presję daje rosnący tłum
 - Nowa cecha obserwacji: `charge`
 
 **Zmienione względem v0.1:**
 - Przycisk zmienia znaczenie: 1 = ładuj, przejście 1 → 0 = rzut
+- Bonk wraca w innej formie: tylko przy swishu i tylko najbliższy mook (w v0.1 kosz nie bonkuje wcale)
 
 ## Uruchomienie
 
@@ -30,7 +35,7 @@ Sama symulacja (`basketball_dodger/game.py`) nie potrzebuje żadnych bibliotek, 
 | klawisz | działanie |
 |---|---|
 | strzałki / WASD | ruch (8 kierunków) |
-| spacja | trzymaj 1, żeby ładować; przejście na 0 rzuca |
+| spacja | trzymaj, żeby ładować; puszczenie rzuca (swish: zapas zasięgu 0–25 px, po ruchu 0–15 px) |
 | R | restart (następne ziarno, jeśli podano `--seed`) |
 | 1, 2, 3 | trudność D1–D3 |
 | TAB | przełącz autopilota: człowiek → `random`, `evader`, `heuristic` |
@@ -54,7 +59,9 @@ while not done:
     obs, reward, terminated, truncated, info = game.step(action)
     done = terminated or truncated
 # info["reward_parts"]: suma każdego składnika nagrody w epizodzie (do analizy reward hackingu)
-# info["stats"]: trafienia, trójki, blokady, korony, serie...
+# info["stats"]: rzuty, trafienia, trójki, airballe, wygaśnięcia, utracone serca, bonki, swishe,
+#   rim outy i `charged` (rzuty z ładunkiem co najmniej 0,1); klucze `blocked`, `crowns`, `outs`,
+#   `max_streak`, `outs_wave`, `outs_king`, `outs_new` są w v0.2 zawsze 0 (wspólny układ kolumn CSV)
 ```
 
 Akcja jest trzymana przez 4 ticki po 1/60 s (15 decyzji na sekundę). Niepoprawna akcja rzuca `ValueError`, krok po końcu epizodu rzuca `RuntimeError`.
@@ -92,43 +99,48 @@ Każde wydanie dopisuje swoje cechy na końcu, więc obserwację tego wydania da
 |---|---|---|
 | `make_2` | +1 | trafienie za 2 pkt (z ≤ 80 px) |
 | `make_3` | +1.5 | trafienie za 3 pkt (zza 80 px) |
-| `bonk` | +0.2 | każdy mook odepchnięty trafionym rzutem |
+| `bonk` | +0.2 | mook zbity swishem (najbliższy w promieniu 110 px) |
+| `swish` | +0.3 | swish: ładowany rzut za 3 pkt, zapas zasięgu 0–25 px (po ruchu 0–15 px) |
+| `rim_out` | -0.05 | przeładowany rzut (zapas zasięgu powyżej 60 px) obija obręcz |
 | `heart_lost` | -1 | utrata serca |
-| `hoop_expired` | -0.5 | wygaśnięcie obręczy |
+| `hoop_expired` | -0.1 | wygaśnięcie obręczy |
 | `airball` | -0.05 | niecelny rzut (poza zasięgiem) |
-| `per_tick` | -0.001 | presja czasu, za każdy tick |
+| `per_tick` | 0 | bez kary za czas (składnik zostaje w tabeli, żeby nagroda miała ten sam układ we wszystkich wydaniach) |
 | `shaping` | +0.5 | shaping: współczynnik × (zbliżenie do obręczy) / przekątna, za tick |
 
 Shaping jest różnicą potencjału (−odległość do obręczy), pomijaną w ticku, w którym obręcz się zmienia.
 
 ## Poziomy trudności (`config.DIFFICULTIES`)
 
-| poziom | chasers | spawn_every | fast_share | hoop_time |
-|---|---|---|---|---|
-| D1 | 2 | 3.6 | 0 | 7 |
-| D2 | 3 | 3 | 0.2 | 6 |
-| D3 | 5 | 2.4 | 0.35 | 5 |
+| poziom | chasers | spawn_every | fast_share | hoop_time | grow | ramp_min | ramp_t |
+|---|---|---|---|---|---|---|---|
+| D1 | 4 | 8 | 0 | 7 | 15 | 0,6 | 90 |
+| D2 | 6 | 5,5 | 0 | 6 | 15 | 0,5 | 90 |
+| D3 | 7 | 4,5 | 0,1 | 5 | 8 | 0,3 | 60 |
+
+Sufit mooków w czasie t: `min(25, chasers + ⌊t / grow⌋)`, np. na D2 jest 6 do 15 s, 7 od 15 s, a 25 po 285 s. Odstęp spawnu w czasie t: `spawn_every × (1 − (1 − ramp_min) × min(1, t / ramp_t))`, np. na D2 maleje z 5,5 s do 2,75 s po 90 s. Timer spawnu odnawia się po każdym okresie, także gdy sufit blokuje pojawienie się mooka. Tabela jest taka sama we wszystkich wydaniach, `hoop_time` zostaje stały.
 
 ## Agenci bazowi (30 epizodów, ziarna 5000–5029)
 
-| agent | trudność | zwrot | punkty | przeżycie [s] | utracone serca |
-|---|---|---|---|---|---|
-| random | D1 | -4.9 ± 0.3 | 0 ± 0 | 10 ± 1 | 3.0 |
-| random | D2 | -4.9 ± 0.2 | 0 ± 0 | 9 ± 1 | 3.0 |
-| random | D3 | -5.0 ± 0.4 | 0 ± 0 | 9 ± 1 | 3.0 |
-| evader | D1 | -6.5 ± 1.7 | 0 ± 0 | 28 ± 14 | 3.0 |
-| evader | D2 | -7.6 ± 3.9 | 0 ± 0 | 39 ± 37 | 2.7 |
-| evader | D3 | -8.7 ± 5.5 | 0 ± 0 | 42 ± 43 | 2.6 |
-| heuristic | D1 | 75.9 ± 20.9 | 150 ± 38 | 110 ± 23 | 1.3 |
-| heuristic | D2 | 46.2 ± 23.6 | 95 ± 44 | 75 ± 32 | 2.8 |
-| heuristic | D3 | 27.3 ± 20.5 | 58 ± 37 | 48 ± 26 | 3.0 |
+| agent | trudność | zwrot | punkty | przeżycie [s] | trafienia | swishe | rim outy | utracone serca |
+|---|---|---|---|---|---|---|---|---|
+| random | D1 | -4.0 ± 0.1 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 3.0 |
+| random | D2 | -4.0 ± 0.1 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 3.0 |
+| random | D3 | -4.0 ± 0.2 | 0 ± 0 | 10 ± 1 | 0.0 | 0.0 | 0.0 | 3.0 |
+| evader | D1 | -3.4 ± 0.2 | 0 ± 0 | 31 ± 13 | 0.0 | 0.0 | 0.0 | 3.0 |
+| evader | D2 | -3.4 ± 0.2 | 0 ± 0 | 29 ± 11 | 0.0 | 0.0 | 0.0 | 3.0 |
+| evader | D3 | -3.5 ± 0.2 | 0 ± 0 | 25 ± 7 | 0.0 | 0.0 | 0.0 | 3.0 |
+| heuristic | D1 | 60.7 ± 24.8 | 106 ± 39 | 96 ± 28 | 35.2 | 17.0 | 0.6 | 2.1 |
+| heuristic | D2 | 36.4 ± 13.5 | 66 ± 21 | 72 ± 21 | 21.9 | 11.7 | 0.5 | 2.9 |
+| heuristic | D3 | 23.0 ± 9.7 | 43 ± 15 | 47 ± 16 | 14.6 | 7.9 | 0.6 | 3.0 |
 
-`random` losuje akcję, `evader` tylko ucieka i nigdy nie rzuca (kontrola), `heuristic` to ręcznie napisana strategia. Agent RL powinien pobić heurystykę; jeśli nie pobija nawet uciekiniera, coś jest nie tak z nagrodą.
+`random` losuje akcję, `evader` tylko ucieka i nigdy nie rzuca (kontrola), `heuristic` to ręcznie napisana strategia: podchodzi na 165 px, ładuje, puszcza rzut z zapasem zasięgu co najmniej 10 px, a po ruchu w poprzednim kroku staje przed swishem. Agent RL powinien pobić heurystykę; jeśli nie pobija nawet uciekiniera, coś jest nie tak z nagrodą.
 
 ## Na co patrzeć w eksperymentach
 - wykres: ładunek przy zwolnieniu a odległość od obręczy (czy agent znalazł optymalne c*(d))
-- udział trójek wśród trafień
-- airballe, czyli rzuty ładowane za krótko
+- udział trójek wśród trafień i swishy wśród trójek (`swishes`, `charged`)
+- czy agent staje przed swishem (okno 25 px zamiast 15 px po ruchu)
+- rim outy i airballe, czyli rzuty ładowane za mało albo za bardzo
 
 ## Pliki
 

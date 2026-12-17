@@ -1,0 +1,69 @@
+--- v0_5/hoopdodger/game.py	2026-12-17 11:57:24.269172458 +0100
++++ ../../crowd/v0_5/hoopdodger/game.py	2026-12-17 12:24:03.041615294 +0100
+@@ -402,6 +402,21 @@
+             return True
+         return False
+ 
++    def wave_r(self):
++        """Promien fali: R_WAVE + WAVE_PER * (liczba mookow w chwili zlapania), do WAVE_CAP."""
++        r = C.R_WAVE
++        if C.WAVE_PER:
++            r = min(C.WAVE_CAP, r + C.WAVE_PER * max(0, len(self.chasers) - C.WAVE_N0))
++        return r
++
++    def wave_hit(self):
++        """Mooki zbijane falą. WAVE_NEAR=N: N najblizszych w promieniu WAVE_NEAR_R; inaczej wszystkie w wave_r()."""
++        if C.WAVE_NEAR:
++            ds = sorted((dist(e.x, e.y, self.px, self.py), i, e) for i, e in enumerate(self.chasers))
++            return [e for d, i, e in ds[:C.WAVE_NEAR] if d < C.WAVE_NEAR_R]
++        r = self.wave_r()
++        return [e for e in self.chasers if dist(e.x, e.y, self.px, self.py) < r]
++
+     def _crown_point(self):
+         """Korona: >= CROWN_MIN_DIST od gracza i >= CROWN_HOOP_DIST od obręczy (objazd kosztuje rzut)."""
+         best = None
+@@ -431,8 +446,9 @@
+                 self.combo_left = 0.0
+             # fala: wyautowuje mooki w promieniu R_WAVE (obrońców nie rusza)
+             keep = []
++            hit = set(map(id, self.wave_hit()))
+             for e in self.chasers:
+-                if dist(e.x, e.y, self.px, self.py) < C.R_WAVE:
++                if id(e) in hit:
+                     self._add("out", C.REWARDS["out"])
+                     self.stats["outs"] += 1
+                     self.stats["outs_wave"] += 1
+@@ -440,7 +456,7 @@
+                 else:
+                     keep.append(e)
+             self.chasers = keep
+-            self.events.append(("wave", self.px, self.py, C.R_WAVE))
++            self.events.append(("wave", self.px, self.py, self.wave_r()))
+             self.events.append(("king", self.px, self.py, None))
+             self.crown = None
+             self.crown_timer = C.CROWN_EVERY
+--- v0_5/hoopdodger/config.py	2026-12-17 11:57:24.269227903 +0100
++++ ../../crowd/v0_5/hoopdodger/config.py	2026-12-17 12:24:03.041802967 +0100
+@@ -64,6 +64,11 @@
+ R_WAVE = 70.0            # fala przy zlapaniu korony
+ CROWN_HOOP_DIST = 300.0     # min. odleglosc korony od obreczy
+ CROWN_BREAKS_STREAK = False   # zlapanie korony zrywa serie (v0.5)
++WAVE_PER = 0.0          # EKSPERYMENT: fala rosnie z liczba mookow: R_WAVE + WAVE_PER*n, do WAVE_CAP
++WAVE_CAP = 170.0
++WAVE_N0 = 0             # fala rosnie dopiero powyzej N0 mookow
++WAVE_NEAR = 0           # EKSPERYMENT: >0: fala zbija N najblizszych (w WAVE_NEAR_R)
++WAVE_NEAR_R = 200.0
+ KING_SPEEDUP = 1.15
+ FLEE_SPEED = 70.0
+ FLEE_FAST_SPEED = 110.0
+--- v0_5/hoopdodger/baselines.py	2026-12-17 11:57:24.269282806 +0100
++++ ../../crowd/v0_5/hoopdodger/baselines.py	2026-12-17 12:11:30.625918490 +0100
+@@ -213,7 +213,7 @@
+         dc = dist(c.x, c.y, g.px, g.py) or 1.0
+         vx, vy = (c.x - g.px) / dc, (c.y - g.py) / dc
+         if self.mode == "bait" and dc <= 40.0:
+-            cnt = sum(1 for e in g.chasers if dist(e.x, e.y, g.px, g.py) < C.R_WAVE)
++            cnt = len(g.wave_hit())
+             if cnt >= self.m or dn < self.safe or c.time < 1.0 or self.waited > self.max_wait():
+                 pass  # lap: ruszaj do korony
+             else:

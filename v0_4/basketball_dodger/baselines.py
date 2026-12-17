@@ -36,10 +36,8 @@ class RandomAgent:
 
 
 def _threats(g):
-    """Wszystko, co może zabrać serce."""
-    out = list(g.chasers)
-    out += [o for o in g.orbiters if o.chasing and o.stun <= 0]
-    return out
+    """Wszystko, co może zabrać serce: mooki i obrońcy w przerwie bez obręczy."""
+    return list(g.chasers) + [o for o in g.orbiters if o.chasing and o.stun <= 0]
 
 
 def _flee(g, threats, radius=115.0, weight=3.2):
@@ -79,11 +77,20 @@ class EvaderAgent:
 
 
 class HeuristicAgent:
-    """Ręcznie napisana strategia: podejdź na dobry dystans, rzucaj, uciekaj przed zagrożeniem."""
+    """Ręcznie napisana strategia: podejdź na dobry dystans, ładuj rzut, uciekaj przed mookami.
+
+    Obchodzi obrońcę, który stoi na linii rzutu, i nie puszcza rzutu przez blok. Puszcza rzut,
+    gdy zapas zasięgu (reach - d) wynosi co najmniej 10 px. Jeśli w poprzednim kroku szedł,
+    a rzut jest blisko gotowy, staje w miejscu i dalej ładuje: swish ma wtedy pełne okno 25 px.
+    W trybie KING poluje na najbliższego mooka, a po koronę idzie, gdy jest blisko i starcza czasu
+    (use_crown=False wyłącza tę drugą regułę).
+    """
     name = "heuristic"
 
-    def __init__(self, plan=False):
-        self.plan = plan
+    WANT = 165.0   # px: dystans, na który podchodzi do obręczy przed rzutem
+
+    def __init__(self, use_crown=True):
+        self.use_crown = use_crown
 
     def act(self, g):
         h = g.hoop
@@ -91,69 +98,97 @@ class HeuristicAgent:
         near = min(threats, key=lambda e: dist(e.x, e.y, g.px, g.py), default=None)
         dn = dist(near.x, near.y, g.px, g.py) if near else math.inf
         d = g.hoop_dist()
-        max_range, want = C.SHOT_RANGE, 58.0
-        max_range, want = C.CHARGE_RANGE_MAX, 165.0
-        blocked = king = go_crown = hunt = False
-        in_combo = False
         blocked = g.line_blocked()
-        king = g.king > 0
-        spot = None
-        sd = dist(g.px, g.py, spot[0], spot[1]) if spot else 0.0
+        hunt = go_crown = False
         vx = vy = 0.0
         chasers = g.nearest_chasers(1)
-        if king and chasers and dist(chasers[0].x, chasers[0].y, g.px, g.py) < 320:
+        if g.king > 0 and chasers and dist(chasers[0].x, chasers[0].y, g.px, g.py) < 320:
             # tryb KING: poluj na najbliższego goniącego
             hunt = True
             c0 = chasers[0]
             dc = dist(c0.x, c0.y, g.px, g.py) or 1.0
             vx, vy = (c0.x - g.px) / dc, (c0.y - g.py) / dc
         if not hunt:
-            cr = g.crown
+            cr = g.crown if self.use_crown else None
             if cr is not None:
                 dc = dist(cr.x, cr.y, g.px, g.py) or 1.0
                 hoop_time = h.time if h is not None else math.inf
-                if dc < 260 and cr.time > dc / C.SPEED + 0.35 and hoop_time > dc / C.SPEED + 1.2 and not in_combo:
+                if dc < 260 and cr.time > dc / C.SPEED + 0.35 and hoop_time > dc / C.SPEED + 1.2:
                     go_crown = True
                     vx, vy = (cr.x - g.px) / dc, (cr.y - g.py) / dc
             if not go_crown:
-                if spot is not None and sd > 16:
-                    vx, vy = (spot[0] - g.px) / sd, (spot[1] - g.py) / sd
-                elif h is None:
+                if h is None:
                     # przerwa bez obręczy: odejdź w stronę środka, z dala od rogów
                     vx, vy = (C.W / 2 - g.px) / C.W * 1.5, (C.H / 2 - g.py) / C.H * 1.5
-                elif spot is None and h is not None:
+                else:
                     tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
-                    if d > want:
+                    if d > self.WANT:
                         vx, vy = tx, ty
-                    elif d < want - 60:
+                    elif d < self.WANT - 60:
                         vx, vy = -tx * 0.6, -ty * 0.6
-                if blocked and g.orbiters:
-                    # obejdź obrońcę bokiem
-                    tx, ty = (h.x - g.px) / (d or 1.0), (h.y - g.py) / (d or 1.0)
-                    o = g.orbiters[0]
-                    side = (o.x - g.px) * -ty + (o.y - g.py) * tx
-                    sg = -1 if side > 0 else 1
-                    vx += -ty * sg * 1.1
-                    vy += tx * sg * 1.1
-            if not king:
+                    if blocked and g.orbiters:
+                        # obejdź obrońcę bokiem
+                        o = g.orbiters[0]
+                        side = (o.x - g.px) * -ty + (o.y - g.py) * tx
+                        sg = -1 if side > 0 else 1
+                        vx += -ty * sg * 1.1
+                        vy += tx * sg * 1.1
+            if g.king <= 0:
                 fx, fy = _flee(g, threats)
                 vx, vy = vx + fx, vy + fy
         vx, vy = _walls(g, vx, vy)
 
         button = 0
-        here = spot is None or sd < 55 or dn < 90 or (h is not None and h.time < 2.2)
-        if h is not None and g.cooldown <= 0 and g.ball is None and d <= max_range - 6:
-            rn = g.reach()
-            ok = rn >= d + 10 and not blocked and dn > 46 and here
+        if h is not None and g.cooldown <= 0 and g.ball is None and d <= C.CHARGE_RANGE_MAX - 6:
+            reach = g.reach()
             if g.charging:
-                button = 0 if (ok or (h.time < 1.1 and rn >= d and not blocked)) else 1
-            elif not go_crown and not (hunt and h.time > 2.5) and (spot is None or sd < 110 or h.time < 2.4 or in_combo):
+                urgent = h.time < 1.1 and reach >= d and not blocked
+                if g.last_move != 0 and not urgent and not blocked and dn > 46 and reach >= d - 5:
+                    return 0, 1      # stań przed swishem: okno swisha po ruchu jest węższe
+                button = 0 if ((reach >= d + 10 and not blocked and dn > 46) or urgent) else 1
+            elif not go_crown and not (hunt and h.time > 2.5):
                 button = 1
         return dir_index(vx, vy), button
+
+
+class CrownAgent:
+    """Heuristic z regułą korony: zwabia mooki pod koronę i łapie ją, gdy fala jest warta rzutu.
+
+    Gdy korona leży, a mooków jest co najmniej K, idzie do korony (uciekając przed mookami w
+    promieniu 70 px). Stoi przy niej (do 40 px) i czeka, aż fala trafi co najmniej M mooków,
+    najbliższe zagrożenie będzie bliżej niż SAFE px albo korona będzie żyć krócej niż 1 s. Wtedy łapie.
+    Poza tą regułą gra jak HeuristicAgent, który nie goni korony sam z siebie.
+    """
+    name = "crown3"
+
+    K = 3        # od tylu mooków na planszy warto iść po koronę
+    M = 3        # tylu mooków w fali, żeby złapać
+    SAFE = 60.0  # px: bliżej niż to nie czekamy
+
+    def __init__(self):
+        self.base = HeuristicAgent(use_crown=False)
+
+    def act(self, g):
+        c = g.crown
+        if c is not None and g.king <= 0 and len(g.chasers) >= self.K:
+            return self._crown(g, c)
+        return self.base.act(g)
+
+    def _crown(self, g, c):
+        threats = _threats(g)
+        dn = min((dist(e.x, e.y, g.px, g.py) for e in threats), default=math.inf)
+        dc = dist(c.x, c.y, g.px, g.py) or 1.0
+        vx, vy = (c.x - g.px) / dc, (c.y - g.py) / dc
+        if dc <= 40.0 and len(g.wave_hit()) < self.M and dn >= self.SAFE and c.time >= 1.0:
+            return 0, 0     # czekaj na mooki w fali
+        fx, fy = _flee(g, threats, radius=70.0)
+        vx, vy = _walls(g, vx + fx * 0.5, vy + fy * 0.5)
+        return dir_index(vx, vy), 0
 
 
 AGENTS = {
     "random": lambda seed=None: RandomAgent(seed),
     "evader": lambda seed=None: EvaderAgent(),
     "heuristic": lambda seed=None: HeuristicAgent(),
+    "crown3": lambda seed=None: CrownAgent(),
 }

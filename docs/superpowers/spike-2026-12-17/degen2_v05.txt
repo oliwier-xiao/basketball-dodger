@@ -1,0 +1,14 @@
+D2 random                     ret=  -3.73±0.57 sec med= 10 makes= 0.22±0.41 crowns= 0.00±0.00 outs=  0.00±0.00 (wave 0.0 king 0.0) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D2 evader                     ret=  -3.47±0.23 sec med= 25 makes= 0.00±0.00 crowns= 0.23±0.50 outs=  0.00±0.00 (wave 0.0 king 0.0) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D2 heur                       ret= 26.94±13.75 sec med= 51 makes=13.73±5.88 crowns= 1.10±0.99 outs=  1.13±1.58 (wave 0.1 king 1.0) outs_new=0.03/ep = 2.9% of outs; hearts=3.00±0.00
+D2 bait                       ret=  15.48±8.60 sec med= 66 makes= 9.03±4.00 crowns= 3.77±2.13 outs=  9.78±6.43 (wave 4.2 king 5.6) outs_new=0.02/ep = 0.2% of outs; hearts=2.87±0.43
+D2 only-crowns                ret=  -2.21±0.73 sec med= 74 makes= 0.00±0.00 crowns= 4.83±1.78 outs= 12.13±5.97 (wave 6.0 king 6.2) outs_new=0.03/ep = 0.3% of outs; hearts=2.93±0.25
+D2 only-shots(ignore crown)   ret=  10.33±7.82 sec med= 40 makes= 6.97±3.95 crowns= 0.37±0.55 outs=  0.90±1.76 (wave 0.0 king 0.9) outs_new=0.02/ep = 1.9% of outs; hearts=3.00±0.00
+D2 always-catch               ret=  14.19±7.71 sec med= 76 makes= 8.97±3.84 crowns= 5.00±2.18 outs=  5.55±4.05 (wave 0.8 king 4.8) outs_new=0.05/ep = 0.9% of outs; hearts=2.73±0.54
+D3 random                     ret=  -3.72±0.59 sec med= 10 makes= 0.22±0.41 crowns= 0.00±0.00 outs=  0.00±0.00 (wave 0.0 king 0.0) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D3 evader                     ret=  -3.47±0.24 sec med= 22 makes= 0.00±0.00 crowns= 0.13±0.34 outs=  0.00±0.00 (wave 0.0 king 0.0) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D3 heur                       ret=  14.14±9.56 sec med= 28 makes= 7.85±3.85 crowns= 0.35±0.70 outs=  0.55±1.38 (wave 0.2 king 0.4) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D3 bait                       ret=   8.51±5.80 sec med= 39 makes= 5.62±2.44 crowns= 2.72±1.60 outs=  7.23±5.71 (wave 3.3 king 3.9) outs_new=0.02/ep = 0.2% of outs; hearts=3.00±0.00
+D3 only-crowns                ret=  -2.73±0.44 sec med= 38 makes= 0.00±0.00 crowns= 2.48±1.24 outs=  6.52±4.64 (wave 3.3 king 3.2) outs_new=0.03/ep = 0.5% of outs; hearts=3.00±0.00
+D3 only-shots(ignore crown)   ret=   5.44±5.16 sec med= 27 makes= 4.33±2.26 crowns= 0.30±0.49 outs=  0.63±1.48 (wave 0.1 king 0.5) outs_new=0.00/ep = 0.0% of outs; hearts=3.00±0.00
+D3 always-catch               ret=   7.76±7.06 sec med= 41 makes= 5.62±3.53 crowns= 2.83±2.18 outs=  4.22±4.40 (wave 0.9 king 3.3) outs_new=0.05/ep = 1.2% of outs; hearts=2.95±0.22

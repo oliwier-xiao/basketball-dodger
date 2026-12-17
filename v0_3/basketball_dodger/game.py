@@ -49,9 +49,10 @@ class Hoop:
 
 
 class Ball:
-    """Piłka w locie. hoop=None oznacza rzut za krótki (spadnie przed obręczą)."""
+    """Piłka w locie. hoop=None: rzut za krótki (airball) albo rim out (rim=True)."""
 
-    def __init__(self, x0, y0, x1, y1, hoop, points):
+    def __init__(self, x0, y0, x1, y1, hoop, points, swish=False, rim=False):
+        self.swish, self.rim = swish, rim
         self.x0, self.y0, self.x1, self.y1 = x0, y0, x1, y1
         self.x, self.y = x0, y0
         self.hoop, self.points = hoop, points
@@ -60,8 +61,9 @@ class Ball:
 
 
 class Chaser:
-    def __init__(self, x, y, fast):
+    def __init__(self, x, y, fast, born=0):
         self.x, self.y, self.fast = x, y, fast
+        self.born = born        # tick, w którym mook się pojawił
 
 
 class Orbiter:
@@ -91,6 +93,8 @@ class Game:
         self.cooldown = 0.0
         self.charge = 0.0
         self.charging = False
+        self.last_move = 0      # ruch z ostatnio wykonanego kroku agenta
+        self.prev_move = 0      # ruch z kroku przed bieżącym; od niego zależy okno swisha
         self.slowed = 0.0
         self.gap_left = 0.0
         self.orbiters = []
@@ -102,8 +106,10 @@ class Game:
         self.terminated = False
         self.truncated = False
         self.events = []        # zdarzenia dla renderera: (rodzaj, x, y, dane)
+        # klucze od korony i fali (crowns, outs*, max_streak) są w v0.3 zawsze 0: wspólny układ kolumn
         self.stats = dict(shots=0, makes=0, threes=0, airballs=0, blocked=0, expired=0,
-                          hearts_lost=0, bonks=0, crowns=0, outs=0, max_streak=0)
+                          hearts_lost=0, bonks=0, crowns=0, outs=0, max_streak=0,
+                          swishes=0, charged=0, rim_outs=0, outs_wave=0, outs_king=0, outs_new=0)
         self.reward_parts = {k: 0.0 for k in C.REWARDS}
         self.hoop = None
         self.ball = None
@@ -122,6 +128,7 @@ class Game:
         if self.terminated or self.truncated:
             raise RuntimeError("epizod się skończył, wywołaj reset()")
         self.events.clear()
+        self.prev_move, self.last_move = self.last_move, move
         total = 0.0
         for _ in range(C.FRAME_SKIP):
             total += self.tick(move, button)
@@ -218,19 +225,23 @@ class Game:
 
     def _shot(self, button, d):
         """Puszczenie rzutu wypuszcza piłkę; wynik rozstrzyga się, gdy piłka doleci (_update_ball)."""
-        shoot, shot_range = False, C.SHOT_RANGE
+        shoot, shot_range, rel_charge = False, C.SHOT_RANGE, 0.0
         ready = self.cooldown <= 0 and self.ball is None
         if button and ready:
             self.charging = True
             self.charge = min(1.0, self.charge + C.DT / C.CHARGE_TIME)
         elif self.charging:
             shoot, shot_range = True, self.reach()
+            rel_charge = self.charge
             self.charging = False
             self.charge = 0.0
         if not shoot:
             return
         self.cooldown = C.SHOT_COOLDOWN
         self.stats["shots"] += 1
+        charged = rel_charge >= C.SWISH_MIN_CHARGE
+        if charged:
+            self.stats["charged"] += 1
         if d > shot_range:
             # za krótki rzut: piłka spada na granicy zasięgu, w stronę obręczy
             if self.hoop is not None:
@@ -242,7 +253,13 @@ class Game:
         points = 2
         if d > C.SHOT_RANGE:
             points = 3
-        self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, self.hoop, points)
+        if charged and shot_range - d > C.RIM_MAX:
+            # przeładowanie: piłka obija obręcz
+            self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, None, 0, rim=True)
+            return
+        window = C.W_SWISH_MOVE if self.prev_move != 0 else C.W_SWISH
+        swish = charged and points == 3 and 0.0 <= shot_range - d <= window
+        self.ball = Ball(self.px, self.py, self.hoop.x, self.hoop.y, self.hoop, points, swish)
 
     def _update_ball(self):
         """Lot piłki. Zwraca True, jeśli piłka wpadła i obręcz zniknęła."""
@@ -265,6 +282,11 @@ class Game:
         if k < 1.0:
             return False
         self.ball = None
+        if b.rim:
+            self._add("rim_out", C.REWARDS["rim_out"])
+            self.stats["rim_outs"] += 1
+            self.events.append(("rim", b.x, b.y, None))
+            return False
         if b.hoop is None:
             self._add("airball", C.REWARDS["airball"])
             self.stats["airballs"] += 1
@@ -274,29 +296,30 @@ class Game:
             # obręcz wygasła, zanim piłka doleciała (kara za wygaśnięcie już naliczona)
             self.events.append(("miss", b.x, b.y, None))
             return False
-        self._score(b.points)
+        self._score(b.points, b.swish)
         return True
 
-    def _score(self, points):
+    def _score(self, points, swish):
         """Piłka wpadła do obręczy."""
         part = "make_2"
         if points == 3:
             part = "make_3"
             self.stats["threes"] += 1
-        mult = 1.0
-        self._add(part, C.REWARDS[part] * mult)
-        self.score += int(points * mult + 0.5)
+        self._add(part, C.REWARDS[part])
+        self.score += points
         self.stats["makes"] += 1
-        self.events.append(("make", self.hoop.x, self.hoop.y, (points, mult)))
-        keep = []
-        for e in self.chasers:
-            if dist(e.x, e.y, self.px, self.py) < C.BONK_RADIUS:
-                self._add("bonk", C.REWARDS["bonk"])
-                self.stats["bonks"] += 1
-                self.events.append(("bonk", e.x, e.y, None))
-            else:
-                keep.append(e)
-        self.chasers = keep
+        self.events.append(("make", self.hoop.x, self.hoop.y, points))
+        if swish:
+            self._add("swish", C.REWARDS["swish"])
+            self.stats["swishes"] += 1
+            self.events.append(("swish", self.hoop.x, self.hoop.y, None))
+            # swish zbija najbliższego mooka, jeśli jest w BONK_RADIUS
+            for e in self.nearest_chasers(1):
+                if dist(e.x, e.y, self.px, self.py) < C.BONK_RADIUS:
+                    self._add("bonk", C.REWARDS["bonk"])
+                    self.stats["bonks"] += 1
+                    self.events.append(("bonk", e.x, e.y, None))
+                    self.chasers.remove(e)
         for o in self.orbiters:
             if dist(o.x, o.y, self.px, self.py) < C.BONK_RADIUS:
                 o.stun = C.ORB_STUN_TIME
@@ -358,6 +381,15 @@ class Game:
             alive.append(e)
         self.chasers = alive
 
+    def ceiling(self):
+        """Sufit liczby mooków: chasers + 1 co grow sekund, najwyżej CEIL_MAX."""
+        return min(C.CEIL_MAX, self.diff["chasers"] + int(self.ticks * C.DT / self.diff["grow"]))
+
+    def spawn_interval(self):
+        """Odstęp spawnu maleje liniowo do ramp_min * spawn_every w ciągu ramp_t sekund."""
+        k = min(1.0, self.ticks * C.DT / self.diff["ramp_t"])
+        return self.diff["spawn_every"] * (1.0 - (1.0 - self.diff["ramp_min"]) * k)
+
     def _update_orbiters(self):
         t = self.ticks * C.DT
         for o in self.orbiters:
@@ -388,14 +420,17 @@ class Game:
                 s = min(od, C.ORB_SPEED * C.DT)
                 o.x += ox / od * s
                 o.y += oy / od * s
-            can_press = True
-            if can_press and self.slowed <= 0 and dist(o.x, o.y, self.px, self.py) < C.R_PLAYER + C.R_ENEMY + 2:
+            if self.slowed <= 0 and dist(o.x, o.y, self.px, self.py) < C.R_PLAYER + C.R_ENEMY + 2:
                 self.slowed = C.ORB_SLOW_TIME
                 self.events.append(("press", self.px, self.py, None))
 
     def _spawn_chasers(self):
         self.spawn_timer -= C.DT
-        if self.spawn_timer > 0 or len(self.chasers) >= self.diff["chasers"]:
+        if self.spawn_timer > 0:
+            return
+        # timer odnawia się po każdym okresie, także gdy sufit blokuje spawn
+        self.spawn_timer = self.spawn_interval()
+        if len(self.chasers) >= self.ceiling():
             return
         side = int(self.rng.random() * 4)
         if side == 0:
@@ -406,8 +441,7 @@ class Game:
             x, y = self.rng.random() * C.W, C.H + 10.0
         else:
             x, y = -10.0, self.rng.random() * C.H
-        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"]))
-        self.spawn_timer = self.diff["spawn_every"]
+        self.chasers.append(Chaser(x, y, self.rng.random() < self.diff["fast_share"], self.ticks))
 
     # -------------------------------------------------------------- obserwacja
 

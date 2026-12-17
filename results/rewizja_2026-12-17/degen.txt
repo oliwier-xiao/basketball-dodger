@@ -1,0 +1,8 @@
+v0_4 D2 tylko korony         zwrot    -1.58±0.13
+v0_4 D2 tylko kosze          zwrot     7.41±0.50
+v0_4 D2 zawsze łap od razu   zwrot     9.32±0.64
+v0_4 D2 crown3               zwrot    21.04±0.96
+v0_5 D2 tylko korony         zwrot    -1.54±0.12
+v0_5 D2 tylko kosze          zwrot     8.36±0.51
+v0_5 D2 zawsze łap od razu   zwrot    11.47±0.72
+v0_5 D2 crown3               zwrot    27.03±1.05

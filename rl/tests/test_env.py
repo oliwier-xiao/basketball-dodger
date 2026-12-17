@@ -102,7 +102,7 @@ def _out_of_range(env, obs):
 def test_releases_load_side_by_side():
     """Pakiety o tej samej nazwie z różnych wydań nie nadpisują się nawzajem."""
     sizes = {r: BasketballDodgerEnv(r).observation_space.shape[0] for r in RELEASES}
-    assert sizes == {"v0_1": 19, "v0_2": 20, "v0_3": 30, "v0_4": 35, "v0_5": 39}
+    assert sizes == {"v0_1": 19, "v0_2": 20, "v0_3": 30, "v0_4": 38, "v0_5": 42}
     assert load_release("v0_1").C.RELEASE == "v0.1"
     assert load_release("v0_5").C.RELEASE == "v0.5"
     assert load_release("v0_3").__name__ == "basketball_dodger_v0_3.game"

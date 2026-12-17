@@ -159,7 +159,7 @@ Jeden krok interakcji wygląda tak:
     \item środowisko zwraca nową obserwację, nagrodę i znaczniki końca epizodu.
 \end{enumerate}
 
-Przy tym samym ziarnie epizod jest deterministyczny: losowe są tylko pozycje
+Przy tym samym ziarnie epizod jest deterministyczny, bo losowe są tylko pozycje
 obręczy i korony oraz miejsca pojawiania się przeciwników. Bez ziarna gra bierze
 stan generatora z entropii systemu, dlatego wrapper Gymnasium (\kod{rl/env.py})
 zawsze przekazuje jej ziarno.
@@ -251,7 +251,7 @@ Rim out (od v0.2) & Zapas zasięgu powyżej 60 px (przeładowanie) obija obręcz
 
 Akcja spoza tego zbioru kończy się wyjątkiem \kod{ValueError}. Rzut poza
 zasięgiem jest dozwolony i kończy się niecelną piłką. Spowolnienie podczas
-ładowania sprawia, że swish ma koszt: każda sekunda ładowania to sekunda
+ładowania sprawia, że swish ma koszt, bo każda sekunda ładowania to sekunda
 wolniejszej ucieczki.
 
 \subsection{Funkcja nagrody}
@@ -294,7 +294,7 @@ kosztuje tyle samo, a przy tym skraca epizod, więc faktyczna kara jest większa
 Niecelny rzut i rim out mają małe kary, żeby agent nie rzucał bez sensu.
 Wygaśnięcie obręczy kosztuje $-\dec{0}{1}$. Przed rewizją środowiska kara
 wynosiła $-\dec{0}{5}$ (podrozdział~\ref{sec:strojenie}).
-Składnik kształtujący jest mały: zbliżenie się do obręczy o 400 px daje około
+Składnik kształtujący jest mały. Zbliżenie się do obręczy o 400 px daje około
 \dec{0}{26}, czyli dużo mniej niż trafienie. Za samo złapanie korony nagroda
 wynosi 0. Agent dostaje punkty dopiero za mooki, które korona wyrzuci, więc
 koronę opłaca się brać wtedy, gdy jest co wymiatać.
@@ -467,14 +467,14 @@ po stronie wzorca przeliczam wzorem ze specyfikacji, tak jak w kodzie rund PPO.
 
 \subsection{Agent bazowy}
 
-Agenci bazowi czytają stan gry wprost, a nie obserwację. Są dwojakiego rodzaju.
-Dwaj pierwsi to kontrole, a trzej kolejni to coraz bardziej rozbudowane
+Agenci bazowi korzystają bezpośrednio ze stanu gry, bez wektora obserwacji.
+Dwaj pierwsi to kontrole, trzej kolejni to coraz bardziej rozbudowane
 strategie ręczne.
 
 \begin{itemize}
     \item \kod{random} losuje akcję w każdym kroku.
     \item \kod{evader} tylko ucieka przed mookami i nigdy nie rzuca. To kontrola
-          nagrody: gdyby wygrywał z agentem rzucającym, nagroda premiowałaby
+          nagrody. Gdyby wygrywał z agentem rzucającym, nagroda premiowałaby
           unikanie gry.
     \item \kod{heuristic} to ręcznie napisana strategia. Podchodzi do obręczy na
           165 px, obchodzi obrońcę stojącego na linii rzutu, ładuje rzut i puszcza
@@ -490,8 +490,8 @@ strategie ręczne.
           albo korona żyje krócej niż 1 s).
 \end{itemize}
 
-Agent \kod{crown3} pełni dwie role: jest najsilniejszym punktem odniesienia dla
-agenta uczącego się, a jego reguła jest demonstracją przy starcie z
+Agent \kod{crown3} jest najsilniejszym punktem odniesienia dla
+agenta uczącego się, a jego reguła służy za demonstrację przy starcie z
 demonstracji (podrozdział~\ref{sec:agent-rl}). Tabela~\ref{tab:baseline} podaje wyniki agentów bazowych
 w wydaniu v0.5 na ziarnach 5000--5029.
 
@@ -659,8 +659,7 @@ PPO & \dec{24}{1} & 22 & \dec{8}{5} & \dec{0}{00} \\
 \label{tab:stara}
 \end{table}
 
-Wniosek z tego stanu był prosty: zanim zacznę mierzyć koszt strojenia
-agenta, muszę naprawić grę.
+Zanim zacznę mierzyć koszt strojenia agenta, muszę więc naprawić grę.
 
 \subsubsection{Zasady, według których poprawiałem grę}
 
@@ -678,7 +677,7 @@ Przyjąłem trzy zasady.
           w żadnym parametrze łagodniejszy od D2, a D2 od D1.
 \end{enumerate}
 
-Teza projektowa dla korony brzmi: korona to narzędzie późnej gry. Na początku
+Zakładam, że korona to narzędzie późnej gry. Na początku
 epizodu, przy 1--3 mookach, nic nie zmienia albo kosztuje (objazd po koronę
 zabiera obręcz i serię). Gdy presja rośnie i agent nie może dobiec do kosza,
 korona czyści drogę i znacząco pomaga.
@@ -779,8 +778,7 @@ pełna ocena PPO, więc nie ma jej na rysunku~\ref{fig:ewolucja}.
 
 \subsubsection{Presja i tłum}
 
-Zasadniczą zmianą jest rosnąca presja. Sufit mooków nie jest stały, tylko
-rośnie z czasem, a odstęp między pojawieniami maleje. Dzięki temu w pewnym
+Zasadniczą zmianą jest rosnąca presja. Sufit mooków rośnie z czasem, a odstęp między pojawieniami maleje. Dzięki temu w pewnym
 momencie epizodu nie da się już dobiec do kosza i pojawia się stan, w którym
 korona ma sens. Rysunek~\ref{fig:presja} porównuje liczbę mooków na planszy
 w starej i nowej grze dla tego samego agenta.
@@ -841,7 +839,7 @@ $R = 70 + 20 \cdot \max(0, n - 2)$ px (najwyżej 350 px, $n$ to liczba mooków
 na planszy), która wyrzuca wszystkie mooki w promieniu, a potem przez 2 s
 trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
 pokazuje, że wartość korony zależy od stanu. Na forkach z ziaren 7000 i dalszych,
-poziom D2, v0.5: korona kosztuje $-\dec{2}{75}\pm\dec{0}{33}$ przy jednym
+poziom D2, v0.5, korona kosztuje $-\dec{2}{75}\pm\dec{0}{33}$ przy jednym
 mooku i $-\dec{0}{43}\pm\dec{0}{30}$ przy dwóch, daje $+\dec{1}{68}\pm\dec{0}{34}$ przy trzech,
 a przy dziesięciu i więcej $+\dec{5}{17}\pm\dec{0}{53}$. Średnio przy $n \le 2$ jest to
 $-\dec{1}{54}\pm\dec{0}{22}$, przy $n = 3$--4 jest $+\dec{1}{14}\pm\dec{0}{25}$, a przy
@@ -871,7 +869,7 @@ zwrot \dec{18}{3} wobec \dec{6}{7}. W teście sparowanym w tłumie CR bije BC+RL
 $+\dec{11}{6}\pm\dec{1}{3}$ zwrotu i o $+\dec{17}{7}\pm\dec{2}{0}$ s przeżycia.
 Na początku gry (1--2 mooki) agent CR idzie po koronę rzadko (\dec{0}{29} i
 \dec{0}{38}), a przy $n \ge 3$ częściej (\dec{0}{60} przy $n = 3$), ale zachowanie na początku gry jest bliskie poziomu
-tła około 0,3, bo agent i tak biega po planszy. Ograniczenie: ocena opiera się
+tła około 0,3, bo agent i tak biega po planszy. Ograniczeniem jest to, że ocena opiera się
 na dwóch ziarnach treningu, a stany tłumu generuje bot \kod{plan}.
 
 Rysunek~\ref{fig:ewolucja} zestawia wyniki PPO z kolejnych rund z agentami bazowymi.
@@ -946,19 +944,19 @@ $-\dec{0}{20}\pm\dec{0}{05}$ w v0.4). W v0.5 różnica przy 3 i więcej mookach 
 $-\dec{0}{01}\pm\dec{0}{06}$, czyli w v0.5 swish nigdzie nie jest istotnie ujemny
 (także według odległości do najbliższego mooka najniżej schodzi do
 $-\dec{0}{02}\pm\dec{0}{05}$). W tym
-wydaniu swish jest więc słabą, neutralną opcją, a nie wyraźnym dylematem,
-i traktuję to jako ograniczenie środowiska, które uwzględnię przy interpretacji
+wydaniu swish jest więc słabą, neutralną opcją i nie stawia wyraźnego dylematu.
+Traktuję to jako ograniczenie środowiska, które uwzględnię przy interpretacji
 wyników v0.5. Pełne tabele są w \kod{results/rewizja\_2026-12-17/akceptacja.md}.
 
 \subsection{Wnioski ze strojenia środowiska}
 \label{sec:wnioski-strojenie}
 
-Najważniejszy wniosek z tego etapu jest taki, że dotychczas ustawienie
+Dotychczas ustawienie
 mechaniki gry zajęło więcej pracy niż strojenie hiperparametrów agenta. Gra w pierwszej wersji
 działała i dawała się wytrenować: PPO nauczyło się celnie rzucać i budować serię.
 Mimo to nie stawiała agentowi żadnej prawdziwej decyzji, więc pytanie o koszt
 strojenia agenta przy dodawaniu mechanik nie miało na czym się oprzeć.
-Konkretnie:
+Wynikało to z czterech cech pierwszej wersji:
 
 \begin{itemize}
     \item kosz był strategią dominującą, bo jeden rzut dawał punkty i bonk wszystkich
@@ -986,15 +984,15 @@ mechaniki zajęło dotąd więcej rund i decyzji niż strojenie hiperparametrów
 agenta, na które złożyły się jedna siatka 23 ustawień na dwóch ziarnach i trzy
 treningi końcowe.
 
-Efekt jest mierzalny. Wartość korony zmienia znak ze stanem (od
+Wartość korony zmienia znak ze stanem (od
 $-\dec{2}{75}$ przy jednym mooku do $+\dec{5}{17}$ przy dziesięciu i więcej),
 swish w wydaniach v0.2--v0.4 ma dylemat statystycznie istotny na 1000
 ziarnach, a agent uczący się wybiera koronę częściej w tłumie niż na początku
 gry. Środowisko nie jest idealne (akceptacja 7 z 11 kryteriów, swish w v0.5
 jest opcją neutralną, a PPO od zera nadal gra sprintem i potrzebuje demonstracji
 i treningu na stanach tłumu, żeby brać koronę). Te cechy
-wchodzą do wyników jako część odpowiedzi na pytanie badawcze, a nie jako
-usterka do usunięcia. Mechanika działa i zachowanie agenta zależy od stanu gry, więc
+wchodzą do wyników jako część odpowiedzi na pytanie badawcze i ich nie poprawiam.
+Mechanika działa i zachowanie agenta zależy od stanu gry, więc
 mogę przejść do eksperymentów z rozdziału~5.
 
 %% ------------------------------------------------------------------ 5
@@ -1005,9 +1003,9 @@ przestały obowiązywać (inna nagroda, inny tłum, inne obserwacje), więc
 wszystkie treningi policzę od nowa na wydaniach z repozytorium. Poniższe liczby
 kroków i ziaren są propozycją do potwierdzenia po pierwszych przebiegach.
 
-Plan służy odpowiedzi na pytanie badawcze: ile strojenia potrzebuje agent
-uczący się, gdy do gry dochodzą kolejne mechaniki. Wynik ma postać wyniku
-agenta na każdym wydaniu oraz listy tego, co trzeba było dodać (zmiana
+Plan ma odpowiedzieć na pytanie badawcze, czyli ile strojenia potrzebuje agent
+uczący się, gdy do gry dochodzą kolejne mechaniki. Odpowiedzią będzie wynik
+agenta na każdym wydaniu oraz lista tego, co trzeba było dodać (zmiana
 hiperparametrów, demonstracje, trening na stanach tłumu), żeby ten wynik
 osiągnąć.
 
@@ -1035,7 +1033,7 @@ E3 & start z tłumu w treningu (połowa epizodów od 50--90 s) na v0.4--v0.5, od
 \label{tab:eksperymenty}
 \end{table}
 
-W tej sekcji planuję następujące ustalenia.
+Poniżej opisuję ustalenia planu.
 
 \begin{itemize}
     \item Liczba epizodów uczenia. Epizod trwa do 1800 kroków, więc budżet

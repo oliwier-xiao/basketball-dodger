@@ -44,8 +44,21 @@ Hooping}, koszykarskiej gry typu survivors-like. Gracz steruje kółkiem na aren
 $640 \times 400$ px. Na arenie jest jedna obręcz z odliczanym czasem. Żeby
 zdobyć punkty, trzeba podejść na odległość rzutu i rzucić. Piłka leci do obręczy
 ułamek sekundy, a kosz liczy się dopiero wtedy, gdy do niej wpadnie. Po arenie
-biegają przeciwnicy, którzy gonią gracza, a każdy kontakt odbiera jedno
-z trzech serc. Epizod kończy się po utracie ostatniego serca albo po 120 s.
+biegają przeciwnicy (mooki), którzy gonią gracza, a każdy kontakt odbiera jedno
+z trzech serc. Tłum przeciwników rośnie z czasem. Epizod kończy się po utracie
+ostatniego serca albo po 120 s. Rysunek~\ref{fig:scr-start} pokazuje grę na
+początku epizodu.
+
+\begin{figure}[htb]
+\centering
+\includegraphics[width=0.62\textwidth]{fig/scr_v0_1_start.png}
+\caption{Wydanie v0.1, poziom D2, ziarno 5000, trzecia sekunda epizodu, agent
+\kod{heuristic}. Żółte kółko to gracz, czerwone to mooki, pomarańczowy pierścień
+to obręcz z zegarem (zielony łuk to pozostały czas). Przerywany okrąg wokół
+obręczy to zasięg rzutu (80 px). Pasek u dołu pokazuje wynik, serca i zegar
+obręczy.}
+\label{fig:scr-start}
+\end{figure}
 
 Pełna gra ma kilkaset kart, bossów i postęp między biegami, więc na projekt
 semestralny jest za duża. Zostawiłem z niej ruch, rzut i unikanie przeciwników.
@@ -56,8 +69,8 @@ oryginału.
 
 Agent ma zdobyć jak najwięcej punktów i jak najdłużej przeżyć w ciągu 120 s.
 Za sukces uznam sytuację, w której wytrenowany agent zdobywa na nowych ziarnach
-losowania więcej punktów i żyje dłużej niż prosty agent oparty na ręcznych
-regułach.
+losowania więcej punktów i żyje dłużej niż agent oparty na ręcznych regułach
+(\kod{heuristic}, opisany w rozdziale~4).
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
 
@@ -65,8 +78,9 @@ regułach.
     \item Decyzje są sekwencyjne: agent wybiera akcję 15 razy na sekundę, do 1800
           razy w epizodzie.
     \item Decyzje zmieniają przyszły stan. Pozycja gracza decyduje o tym, czy
-          obręcz jest w zasięgu rzutu i jak daleko są przeciwnicy, a trafiony
-          rzut odpycha tych, którzy stoją blisko.
+          obręcz jest w zasięgu rzutu i jak daleko są przeciwnicy. Czysty rzut
+          zbija najbliższego mooka, a złapana korona wymiata tłum w promieniu,
+          który zależy od liczby przeciwników.
     \item Liczy się wynik długoterminowy. Nagroda za rzut przychodzi dopiero po
           locie piłki, a utrata serca skraca epizod i odbiera przyszłe punkty.
           Agent musi godzić zdobywanie punktów z ucieczką, a obręcze
@@ -81,28 +95,42 @@ regułach.
 
 Główne pytanie projektu: \emph{jak bardzo trzeba stroić agenta uczącego się, gdy
 do gry dodajemy kolejne mechaniki?} Gra ma pięć wydań. Każde dopisuje jedną
-mechanikę do poprzedniego.
+mechanikę do poprzedniego, a wspólna część (nagroda, tabela poziomów trudności,
+rosnąca presja) ma we wszystkich wydaniach ten sam kod i te same wartości.
+Tabela~\ref{tab:wydania} wylicza wydania i długość obserwacji.
 
 \begin{table}[htb]
 \centering
 \tabfont
-\begin{tabular}{@{}lL{0.52\textwidth}r@{}}
+\begin{tabular}{@{}lL{0.46\textwidth}r@{}}
 \toprule
 Wydanie & Nowa mechanika & Cechy obserwacji \\
 \midrule
-v0.1 & obręcz, rzut z bliska, goniący przeciwnicy & 19 \\
-v0.2 & ładowany rzut, trójki & 20 \\
+v0.1 & obręcz, rzut z bliska, goniący przeciwnicy, rosnący tłum & 19 \\
+v0.2 & ładowany rzut, trójki, swish z bonkiem, rim out & 20 \\
 v0.3 & obrońcy kosza, przerwa po trafieniu & 30 \\
-v0.4 & korona i tryb KING & 35 \\
-v0.5 & podgląd następnej obręczy, seria trafień & 39 \\
+v0.4 & korona z falą na tłum i tryb KING & 38 \\
+v0.5 & podgląd następnej obręczy, seria trafień & 42 \\
 \bottomrule
 \end{tabular}
 \caption{Wydania gry używane w badaniu.}
+\label{tab:wydania}
 \end{table}
 
-Na każdym wydaniu wytrenuję agenta tym samym algorytmem i porównam, ile
-strojenia (hiperparametry, nagroda) potrzeba, żeby osiągnął dobry wynik.
-Algorytm wybiorę w etapie E2, rozważam PPO i DQN.
+Przed pierwszym treningiem okazało się, że pytanie ma założenie, którego gra
+nie spełniała. Żeby porównywać koszt strojenia agenta, każda dodana mechanika
+musi stawiać przed nim prawdziwą decyzję, czyli taką, w której obie opcje mają
+zysk i koszt, a lepsza zależy od stanu gry. W pierwszej wersji gry tak nie było:
+kosz wygrywał zawsze, korona niczego nie zmieniała, tłum przeciwników nie
+powstawał, a kara za czas premiowała szybką śmierć (szczegóły w
+podrozdziale~\ref{sec:strojenie}). Przed treningiem trzeba było więc dostroić
+samą mechanikę. To strojenie okazało się trudniejsze niż strojenie agenta, i
+wniosek z niego opisuję w podrozdziale~\ref{sec:wnioski-strojenie}.
+
+Na każdym wydaniu wytrenuję agenta tym samym algorytmem (PPO z biblioteki
+stable-baselines3) i porównam, ile strojenia (hiperparametry, nagroda, start
+treningu) potrzeba, żeby osiągnął dobry wynik.
+
 
 %% ------------------------------------------------------------------ 3
 \section{Formalizacja problemu RL/MDP}

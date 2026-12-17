@@ -2,7 +2,7 @@
 
     python -m analysis.figures [--out Raport/fig] [--episodes 50]
 
-korona_decyzja.pdf: z lewej wartość korony z forków (zwab minus ignoruj, D2, ziarna 7000+) wg liczby
+korona_decyzja.pdf: z lewej wartość korony z forków (zwab minus ignoruj, D2, ziarna 11000+) wg liczby
 mooków, v0.4 i v0.5, średnia i SEM; z prawej P(agent idzie po koronę | n) dla PPO CR (trening
 z tłumu) i PPO BC+RL z rundy 4, z ocen w tłumie (start w 70 s) i od początku gry, ze wzorem z
 docs/.../round5/analyze_gen.py (n obcięte od góry do 10).

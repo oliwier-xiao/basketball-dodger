@@ -222,7 +222,6 @@ class Renderer:
         u = s   # strefy i linie podglądu rysujemy na parkiecie, przed postaciami
         h = g.hoop
         p = (g.px, g.py)
-        king = False
         king = g.king > 0
 
         if h is not None:
@@ -319,9 +318,11 @@ class Renderer:
         for (kind, x, y, data), a in self.fx:
             fade = 255 * (1 - a / 0.9)
             if kind == "make":
-                pts, mult = data
-                txt = f"+{pts}" + (f" ×{mult:.2f}" if mult > 1 else "")
-                self._text(s, txt, x, y - 40 - a * 30, self.f_big, GOLD if pts == 3 else WHITE, fade, True)
+                self._text(s, f"+{data}", x, y - 40 - a * 30, self.f_big, GOLD if data == 3 else WHITE, fade, True)
+            elif kind == "swish":
+                self._text(s, "SWISH!", x, y - 66 - a * 30, self.f_big, GREEN, fade, True)
+            elif kind == "rim":
+                self._text(s, "RIM", x, y - 16, self.f_mid, ORANGE, fade, True)
             elif kind == "miss":
                 self._text(s, "AIRBALL", x, y - 16, self.f_mid, (255, 180, 180), fade, True)
             elif kind == "block":

@@ -2,7 +2,8 @@
 
 Każda próba to osobny proces rl.train, po którym model jest oceniany na ziarnach walidacyjnych
 (9000..9019 przy domyślnych 20 epizodach, inne niż 5000.. z evaluate.py, żeby nie stroić na zbiorze raportowym).
-Wiersze trafiają do pliku CSV, kolejne uruchomienia go dopisują.
+Wiersze trafiają do pliku CSV, kolejne uruchomienia go dopisują. Wyniki strojenia starej gry
+(przed rewizją 2026-12-17) leżą w results/stara_gra/tuning/, nowe próby trafiają do results/tuning/.
 
     python -m rl.tune --grid gamma=0.98,0.99,0.995,0.999 --steps 300000 --seeds 0,1 --tag gamma
 """

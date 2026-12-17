@@ -597,7 +597,8 @@ def test_crown3_czeka_na_wabienie():
 def respawn_at(g, px, py, old=(200.0, 300.0), preview_set=False):
     """Gracz stoi w (px, py), obręcz stoi w old i znika. Zwraca pozycję nowej obręczy po jej pojawieniu się.
 
-    W v0.5 podgląd (g.next_hoop) zostaje, jaki jest; jeśli go nie ma w teście, losuję go jak gra, 240 px od old.
+    Bez preview_set podgląd (g.next_hoop) losuję jak gra, 240 px od old. Z preview_set podgląd ustawiony
+    przez test zostaje, jaki jest, a _hoop_done przelosuje go tylko wtedy, gdy leży < 330 px od gracza.
     """
     g.spawn_timer = 1e9
     g.chasers.clear()
@@ -697,6 +698,32 @@ def test_spawned_hoop_equals_preview_after_redraw():
             g.tick(0, 0)
         assert (g.hoop.x, g.hoop.y) == redrawn
         assert math.hypot(g.next_hoop[0] - g.hoop.x, g.next_hoop[1] - g.hoop.y) >= C.NEXT_MIN_DIST
+
+
+def test_hoop_expiring_through_tick_applies_preview_rule():
+    """Obręcz wygasa w ticku (nie trafienie): podgląd < 330 px od gracza jest przelosowany, daleki zostaje."""
+    for preview, redrawn in (((100.0, 100.0), True), ((C.W - 60.0, C.H - 60.0), False)):
+        for seed in range(30):
+            g = Game(2, seed=seed)
+            g.next_hoop = preview
+            g.spawn_timer = 1e9
+            g.chasers.clear()
+            g.invuln = 1e9
+            g.px, g.py = 60.0, 60.0
+            g.hoop = Hoop(200.0, 300.0, C.DT / 2)          # wygaśnie w najbliższym ticku
+            g.tick(0, 0)
+            assert g.stats["expired"] == 1
+            assert (g.next_hoop != preview) is redrawn
+            want = g.next_hoop
+            if redrawn:
+                assert math.hypot(g.next_hoop[0] - 60.0, g.next_hoop[1] - 60.0) >= C.HOOP_PLAYER_DIST
+                assert math.hypot(g.next_hoop[0] - 200.0, g.next_hoop[1] - 300.0) >= C.NEXT_MIN_DIST
+            for _ in range(300):
+                if g.hoop is not None:
+                    break
+                g.tick(0, 0)
+            assert (g.hoop.x, g.hoop.y) == want
+            assert math.hypot(g.hoop.x - 60.0, g.hoop.y - 60.0) >= C.HOOP_PLAYER_DIST
 
 
 if __name__ == "__main__":

@@ -94,7 +94,7 @@ losowania więcej punktów i żyje dłużej niż agent oparty na ręcznych regu�
 \subsection{Pytanie badawcze}
 
 Główne pytanie projektu: \emph{jak bardzo trzeba stroić agenta uczącego się, gdy
-do gry dodajemy kolejne mechaniki?} Gra ma pięć wydań. Każde dopisuje jedną
+do gry dochodzą kolejne mechaniki?} Gra ma pięć wydań. Każde dopisuje jedną
 mechanikę do poprzedniego, a wspólna część (nagroda, tabela poziomów trudności,
 rosnąca presja) ma we wszystkich wydaniach ten sam kod i te same wartości.
 Tabela~\ref{tab:wydania} wylicza wydania i długość obserwacji.
@@ -124,8 +124,8 @@ zysk i koszt, a lepsza zależy od stanu gry. W pierwszej wersji gry tak nie był
 kosz wygrywał zawsze, korona niczego nie zmieniała, tłum przeciwników nie
 powstawał, a kara za czas premiowała szybką śmierć (szczegóły w
 podrozdziale~\ref{sec:strojenie}). Przed treningiem trzeba było więc dostroić
-samą mechanikę. To strojenie okazało się trudniejsze niż strojenie agenta, i
-wniosek z niego opisuję w podrozdziale~\ref{sec:wnioski-strojenie}.
+samą mechanikę. Jak dotąd to strojenie okazało się trudniejsze niż strojenie
+hiperparametrów agenta, i wniosek z niego opisuję w podrozdziale~\ref{sec:wnioski-strojenie}.
 
 Na każdym wydaniu wytrenuję agenta tym samym algorytmem (PPO z biblioteki
 stable-baselines3) i porównam, ile strojenia (hiperparametry, nagroda, start
@@ -174,11 +174,14 @@ i heurystycznego mieszczą się w tych granicach we wszystkich wydaniach i na
 wszystkich poziomach trudności.
 Pozycje innych obiektów są względne wobec gracza i podzielone przez wymiary
 areny, a brakujący obiekt zastępują wartości $(0, 0, 1)$. Agent widzi trzech
-najbliższych przeciwników i obrońców kosza, a o reszcie tłumu informuje go
+najbliższych mooków i dwóch obrońców kosza, a o reszcie tłumu informuje go
 jedna liczba, czyli odsetek zapełnienia (\kod{chasers\_frac}). Nie widzi też,
-czy przeciwnik jest szybki. Obserwację traktuję jak stan, bo obserwacja
-zawiera czasy, serię i ładunek, czyli to, co z historii jest potrzebne do
-decyzji.
+czy przeciwnik jest szybki. Obserwację traktuję jak stan z jednym wyjątkiem: okno swisha (25 albo
+15 px) zależy od tego, czy gracz szedł w poprzednim kroku agenta, a tej
+informacji w obserwacji nie ma, więc agent bez pamięci jej nie widzi.
+Planowanym środkiem zaradczym jest stos klatek (\kod{-{}-frame-stack}). W
+pomiarach rozpoznawczych pamięć czterech klatek dała jednak gorszy wynik
+(\dec{33}{4} wobec \dec{46}{8}), więc sprawdzę ją osobno.
 
 Każde wydanie dopisuje swoje cechy na końcu poprzedniego układu, a
 obserwacja v0.4 jest prefiksem obserwacji v0.5. Dzięki temu obserwację
@@ -457,9 +460,10 @@ skrypt \kod{analysis/reference.py}. Uruchamia on ten sam epizod w wydaniu
 z repozytorium i w kodzie wzorca i porównuje liczbę ticków, wynik, serca,
 statystyki, zwrot oraz obserwacje co 30 kroków. Dla wszystkich pięciu wydań,
 na ziarnach 5000--5029 i wszystkich trzech poziomach trudności, skrypt
-zgłasza zgodność. To jest gwarancja powtarzalności: pomiary z podrozdziału
-\ref{sec:strojenie}, wykonane na kodzie wzorca, obowiązują dla wydań z
-repozytorium.
+zgłasza zgodność. Dzięki temu pomiary z podrozdziału
+\ref{sec:strojenie}, wykonane na kodzie wzorca, można przenosić na wydania z
+repozytorium. Jest jeden udokumentowany wyjątek: cechę \kod{wave\_chasers}
+po stronie wzorca przeliczam wzorem ze specyfikacji, tak jak w kodzie rund PPO.
 
 \subsection{Agent bazowy}
 
@@ -585,8 +589,8 @@ dopisują pracę do strojenia agenta.
 \end{itemize}
 
 Modele z rozpoznawczych treningów PPO opisanych w podrozdziale~\ref{sec:strojenie}
-powstały na układzie obserwacji, w którym cechy korony stały na końcu
-wektora. Wydania w repozytorium mają układ zachowujący prefiks, więc tamte
+powstały na układzie obserwacji, w którym cechy \kod{chasers\_frac}, \kod{wave\_chasers} i \kod{crown\_eta}
+stały na końcu wektora, za cechami v0.5. Wydania w repozytorium mają układ zachowujący prefiks, więc tamte
 modele nie pasują do obecnego kodu. Traktuję je jako rozpoznanie, a
 wyniki w rozdziale~6 policzę od nowa.
 
@@ -682,8 +686,9 @@ korona czyści drogę i znacząco pomaga.
 \subsubsection{Rundy strojenia}
 
 Tabela~\ref{tab:rundy} streszcza kolejne rundy. Pierwsze cztery wiersze
-to pomiary na agentach bazowych (forki), pozostałe to treningi PPO na wydaniu v0.5,
-D2, z dwoma ziarnami treningu na wariant.
+to pomiary na agentach bazowych (forki), kolejne pięć to treningi PPO na wydaniu
+v0.5, D2, z dwoma ziarnami treningu na wariant, a ostatni to przeniesienie na
+wydania v0.1--v0.4 (pomiary na agentach bazowych).
 
 {\footnotesize
 \setlength{\tabcolsep}{4pt}
@@ -794,8 +799,9 @@ liczba mooków zostaje na poziomie 2--2,5, w nowej rośnie do około 6.}
 
 \subsubsection{Swish i bonk}
 
-Swish stawia agentowi decyzję: rzut ładowany zbija najbliższego mooka i daje
-$+\dec{0}{3}$ i $+\dec{0}{2}$ za bonk, ale ładowanie spowalnia gracza do 75\%
+Swish stawia agentowi decyzję: swish daje $+\dec{0}{3}$ i zbija najbliższego
+mooka w promieniu 110 px ($+\dec{0}{2}$ za bonk), a zwykły kosz nikogo nie zbija.
+Kosztem jest to, że ładowanie spowalnia gracza do 75\%
 i wymaga celności w oknie 25 px (15 px w ruchu). Zgodnie z celem projektowym swish ma się opłacać przy luzie wokół gracza i
 nie opłacać, gdy w promieniu 110 px są co najmniej 3 mooki. Rysunek~\ref{fig:swish}
 pokazuje to na forkach, a rysunek~\ref{fig:scr-swish} pokazuje samą mechanikę.
@@ -804,7 +810,7 @@ pokazuje to na forkach, a rysunek~\ref{fig:scr-swish} pokazuje samą mechanikę.
 \centering
 \includegraphics[width=\textwidth]{fig/swish_decyzja.pdf}
 \caption{Wartość swisha względem zwykłego rzutu (swish minus tap, zwrot z 75
-kroków, czyli 5 s) w forkach na poziomie D2. Po około 3970 stanów na wydanie,
+kroków, czyli 5 s) w forkach na poziomie D2. Od 3929 do 3974 stanów na wydanie,
 1000 ziaren od 7000. Lewy panel: według liczby mooków w promieniu 110 px,
 prawy: według odległości do najbliższego mooka. Słupki to $\pm$ błąd
 standardowy. W v0.2--v0.4 przy 3 i więcej mookach różnica jest ujemna, w v0.5
@@ -919,7 +925,8 @@ oraz brak polityki zdegenerowanej bijącej \kod{crown3}. W v0.5, D2:
 \kod{crown3} \dec{31}{9}, zawsze łap od razu \dec{15}{6}, tylko kosze \dec{10}{9}, tylko korony
 $-\dec{2}{3}$.
 
-Niespełnione są dwa kryteria.
+Niespełnione są cztery kryteria: mediany przeżycia oraz swish w v0.2, v0.4 i v0.5.
+Poniższe punkty wyjaśniają, skąd te wyniki.
 
 \begin{itemize}
     \item Mediany przeżycia mają mieścić się w 10\% od wartości ze specyfikacji
@@ -936,7 +943,9 @@ Dlatego policzyłem swish jeszcze raz na 1000 ziarnach, wyłącznie jako dodatek
 przy 0--1 mooku w promieniu 110 px i ujemny przy 3 i więcej
 ($-\dec{0}{17}\pm\dec{0}{06}$ w v0.2, $-\dec{0}{23}\pm\dec{0}{05}$ w v0.3,
 $-\dec{0}{20}\pm\dec{0}{05}$ w v0.4). W v0.5 różnica przy 3 i więcej mookach to
-$-\dec{0}{01}\pm\dec{0}{06}$, czyli swish nigdy nie wychodzi ujemny. W tym
+$-\dec{0}{01}\pm\dec{0}{06}$, czyli w v0.5 swish nigdzie nie jest istotnie ujemny
+(także według odległości do najbliższego mooka najniżej schodzi do
+$-\dec{0}{02}\pm\dec{0}{05}$). W tym
 wydaniu swish jest więc słabą, neutralną opcją, a nie wyraźnym dylematem,
 i traktuję to jako ograniczenie środowiska, które uwzględnię przy interpretacji
 wyników v0.5. Pełne tabele są w \kod{results/rewizja\_2026-12-17/akceptacja.md}.
@@ -944,8 +953,8 @@ wyników v0.5. Pełne tabele są w \kod{results/rewizja\_2026-12-17/akceptacja.m
 \subsection{Wnioski ze strojenia środowiska}
 \label{sec:wnioski-strojenie}
 
-Najważniejszy wniosek z tego etapu jest taki, że ustawienie mechaniki gry
-okazało się trudniejsze niż strojenie agenta. Gra w pierwszej wersji
+Najważniejszy wniosek z tego etapu jest taki, że dotychczas ustawienie
+mechaniki gry zajęło więcej pracy niż strojenie hiperparametrów agenta. Gra w pierwszej wersji
 działała i dawała się wytrenować: PPO nauczyło się celnie rzucać i budować serię.
 Mimo to nie stawiała agentowi żadnej prawdziwej decyzji, więc pytanie o koszt
 strojenia agenta przy dodawaniu mechanik nie miało na czym się oprzeć.
@@ -969,10 +978,13 @@ rosnącej presji, bonka ograniczonego do swisha, fali korony zależnej od liczby
 mooków i nagrody za wyrzucone mooki zamiast za samo podniesienie korony.
 Pojedyncze zmiany nie wystarczały. Sam rosnący sufit nie działał, bo swishe
 zbijały około 14 mooków na epizod, a fala o stałym promieniu 70 px dawała
-płaską krzywą wartości korony przy $n \ge 3$. Praca nad mechaniką obejmowała
-cztery rundy pomiarów na agentach bazowych i pięć rund treningów PPO po 2--10
-mln kroków, a strojenie samego agenta jedną siatkę 23 ustawień na dwóch
-ziarnach i trzy treningi końcowe.
+płaską krzywą wartości korony przy $n \ge 3$. Mechanikę mierzyłem w czterech rundach
+na agentach bazowych. Pięć rund treningów PPO po 2--10 mln kroków służyło
+sprawdzeniu, czy mechanika stawia agentowi prawdziwą decyzję, więc nie
+przypisuję ich w całości pracy nad mechaniką. Mimo to samo ustawienie
+mechaniki zajęło dotąd więcej rund i decyzji niż strojenie hiperparametrów
+agenta, na które złożyły się jedna siatka 23 ustawień na dwóch ziarnach i trzy
+treningi końcowe.
 
 Efekt jest mierzalny. Wartość korony zmienia znak ze stanem (od
 $-\dec{2}{75}$ przy jednym mooku do $+\dec{5}{17}$ przy dziesięciu i więcej),
@@ -986,12 +998,12 @@ usterka do usunięcia. Mechanika działa i zachowanie agenta zależy od stanu gr
 mogę przejść do eksperymentów z rozdziału~5.
 
 %% ------------------------------------------------------------------ 5
-\section{Plan eksperymentów}
+\section{Plan eksperymentów (wstępny)}
 
 Ten rozdział jest wstępnym planem. Wyniki PPO z gry sprzed rewizji środowiska
 przestały obowiązywać (inna nagroda, inny tłum, inne obserwacje), więc
 wszystkie treningi policzę od nowa na wydaniach z repozytorium. Poniższe liczby
-kroków i ziaren mogę skorygować po pierwszych przebiegach.
+kroków i ziaren są propozycją do potwierdzenia po pierwszych przebiegach.
 
 Plan służy odpowiedzi na pytanie badawcze: ile strojenia potrzebuje agent
 uczący się, gdy do gry dochodzą kolejne mechaniki. Wynik ma postać wyniku

@@ -28,6 +28,15 @@ Polityki zdegenerowane (tylko korony, tylko kosze, zawsze łap od razu) i crown3
 
     python -m analysis.degen v0_5 --difficulty 2 --episodes 60 --seed0 7000
 
+## figures.py i screens.py
+
+Rysunki PDF do raportu (korona_decyzja, swish_decyzja, presja, ewolucja_ppo) i zrzuty ekranu wydań
+(scr_*.png, renderer wydania bez okna). Dane bierze z results/rewizja_2026-12-17 i docs/superpowers.
+Rysunek presji gra epizody heurystyki w starej grze (v0_5 z gałęzi main przez git archive) i w nowej.
+
+    python -m analysis.figures --episodes 50
+    python -m analysis.screens
+
 ## Wspólne
 
 `common.py` trzyma agentów `Bait` i `Farmer`, runner epizodu i SEM. Opcja `--workers` (domyślnie 4)

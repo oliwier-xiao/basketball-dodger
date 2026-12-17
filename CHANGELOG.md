@@ -1,5 +1,46 @@
 # Changelog
 
+## 2026-12-17: rewizja środowiska
+
+Rewizja wszystkich pięciu wydań według [specu](docs/superpowers/specs/2026-12-17-decyzje-korona-swish-design.md). Powód i przebieg pomiarów opisuje [dokument ewolucji](docs/superpowers/ewolucja-srodowiska-2026-12-17.md). Wydania nadal są addytywne: część wspólna ma w każdym z nich ten sam kod i te same wartości, a wydanie N+1 to wydanie N plus jego mechanika.
+
+Zmiany wspólne (v0.1 do v0.5)
+- Nagroda: `per_tick` 0 (było −0,001), `hoop_expired` −0,1 (było −0,5). Czas nie jest już karany, presję daje rosnący tłum
+- Poprawka spawnu: licznik odnawia się co okres także przy pełnym suficie, więc mook nie wraca w następnym ticku po czyszczeniu
+- Rosnąca presja: sufit mooków `chasers + floor(t / grow)` do 25, odstęp spawnu maleje liniowo do `ramp_min` × `spawn_every` w `ramp_t` s
+- Nowe poziomy trudności (chasers / spawn_every [s] / fast_share / grow [s] / ramp_min / ramp_t [s]): D1 4 / 8,0 / 0 / 15 / 0,6 / 90, D2 6 / 5,5 / 0 / 15 / 0,5 / 90, D3 7 / 4,5 / 0,10 / 8 / 0,3 / 60. `hoop_time` i obrońcy bez zmian
+- v0.1 nie ma bonka: trafiony kosz daje tylko punkty
+- Nowe statystyki: `rim_outs`, `swishes`, `charged`, `outs_wave`, `outs_king`, `outs_new` (tam, gdzie istnieje mechanika)
+
+v0.2 do v0.5
+- Ładowanie spowalnia do 75% prędkości (było 45%)
+- Swish: rzut ładowany (ładunek co najmniej 0,1) za 3 pkt, puszczony z zapasem zasięgu od 0 do 25 px (15 px, jeśli w poprzednim kroku agenta gracz szedł), daje +0,3
+- Bonk zbija tylko najbliższego mooka w 110 px i tylko przy swishu (+0,2); zwykły kosz nikogo nie zbija
+- Rim out: zapas zasięgu powyżej 60 px obija obręcz, pudło z karą −0,05
+- Agenci bazowi stają przed swishem, a pętla `play.py` i renderer znają ruch z poprzedniego kroku, SWISH! i RIM
+
+v0.3
+- Poza zmianami wspólnymi bez zmian w obrońcach kosza
+
+v0.4
+- Korona jako narzędzie późnej gry: pierwsza po 8 s, kolejna 9,5 s po złapaniu (9 s po zniknięciu), żyje 9 s, leży co najmniej 330 px od gracza i 300 px od obręczy
+- Złapana korona rzuca falę o promieniu `70 + 20 · max(0, n − 2)` px, najwyżej 350 px, gdzie n to liczba mooków na planszy; fala nie rusza obrońców, a renderer rysuje jej pierścień
+- KING trwa 2 s (było 6 s). Nagroda: za koronę 0, za każdy OUT (falą i w KING) +0,2
+- Agent bazowy `crown3` z regułą korony: zwabia mooki i łapie, gdy fala trafi co najmniej 3
+- Obserwacja 35 → 38 cech: dopisane `chasers_frac`, `wave_chasers`, `crown_eta`
+- Decyzja o pozycji korony: fallback zostaje jak we wzorcu (60 losowań, a gdy żadne nie spełnia warunku odległości od obręczy, ostatnie losowanie). Propozycja ze specu §6.4 (punkt maksymalizujący mniejszy z dwóch dystansów) nie jest wdrożona, bo wyniki pomiarów policzono na zachowaniu wzorca i zmiana unieważniłaby je
+- `wave_chasers` liczy `len(wave_hit()) / 10` (przycięte do 1), czyli wzór ze specu, tak jak w kodzie rund PPO
+
+v0.5
+- Mechaniki wspólne, korona i fala jak w v0.4; seria i podgląd następnej obręczy bez zmian
+- Obserwacja 39 → 42 cech. Zmiana kolejności: cechy 35 do 37 to te same trzy co w v0.4 (`chasers_frac`, `wave_chasers`, `crown_eta`), a cechy v0.5 (`next_dx`, `next_dy`, `streak`, `combo_left`) mają indeksy 38 do 41. Dzięki temu obserwacja v0.4 jest prefiksem obserwacji v0.5. W eksperymentach spike'a cechy korony stały na końcu, więc modele z tamtych treningów nie pasują do obecnego układu
+
+Narzędzia i wyniki
+- `analysis/`: porównanie z kodem wzorca, forki kontrfaktyczne korony i swisha, polityki zdegenerowane, skrypt akceptacji, rysunki i zrzuty ekranu do raportu
+- `rl/`: wrapper z obserwacją 38 i 42 cech, start z tłumu (`crowd_t0`, `crowd_p`) i start PPO z demonstracji (`rl/bc.py`)
+- Wyniki starej gry są w `results/stara_gra/` i nie dają się porównać z wynikami obecnej
+- Akceptacja na ziarnach 7000+ (300 ziaren w forkach swisha, 100 epizodów w pozostałych pomiarach): 7 z 11 kryteriów PASS. FAIL dostały mediany przeżycia (4 z 21 komórek poza 10%) i znaki forków swisha w v0.2, v0.4 i v0.5. Pomiar uzupełniający na 1000 ziarnach pokazuje istotny dylemat swisha (dodatni przy 0 do 1 mooków w 110 px, ujemny przy 3 i więcej) w v0.2 do v0.4, a w v0.5 różnica swish minus tap przy 3 i więcej mookach to −0,01 ± 0,06, czyli swish nigdy nie wychodzi ujemny. Tabele i odczytanie kryteriów: [results/rewizja_2026-12-17/akceptacja.md](results/rewizja_2026-12-17/akceptacja.md)
+
 ## v0.5: Planowanie trasy
 
 - Podgląd następnej obręczy (duch NEXT z linią od obecnej)

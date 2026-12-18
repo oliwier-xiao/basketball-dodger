@@ -333,6 +333,55 @@ def ppo_evolution():
     return fig
 
 
+# ------------------------------------------------------------------ zrzuty z opisami
+
+HUD_TOP = 600    # od tego wiersza (z 664) zaczyna się pasek HUD zrzutu, w rysunku go nie pokazuję
+
+# plik, tytuł panelu, opisy (tekst, punkt na zrzucie, pozycja tekstu); współrzędne w pikselach zrzutu 960 x 664
+SCREEN_NOTES = [
+    ("scr_v0_2_swish.png", "(a) v0.2, D2: rzut ładowany i swish", [
+        ("swish: trafienie za 3 pkt", (812, 150), (560, 40)),
+        ("BONK: swish zbił mooka", (835, 500), (590, 565)),
+        ("zasięg rzutu z bliska 80 px (2 pkt)", (362, 190), (30, 300)),
+    ]),
+    ("scr_v0_3_obroncy.png", "(b) v0.3, D3: obrońcy kryją kosz", [
+        ("obrońca kryje kosz", (452, 182), (560, 50)),
+        ("obrońca kryje kosz", (562, 335), (620, 440)),
+        ("obręcz", (528, 250), (690, 250)),
+    ]),
+    ("scr_v0_5_podglad.png", "(c) v0.5, D2: seria trafień i podgląd", [
+        ("seria: mnożnik ×1,25", (262, 60), (290, 60)),
+        ("NEXT: podgląd\nnastępnej obręczy", (755, 165), (420, 150)),
+        ("korona", (868, 140), (850, 200)),
+        ("gracz ładuje rzut", (400, 440), (470, 520)),
+        ("obecna obręcz", (110, 490), (40, 555)),
+    ]),
+    ("scr_v0_5_fala.png", "(d) v0.5, D2: fala po złapaniu korony", [
+        ("gracz z koroną\n(tryb KING, 2 s)", (727, 285), (330, 205)),
+        ("fala korony:\npromień 70 + 20(n \u2212 2) px", (545, 88), (40, 70)),
+        ("OUT!: mooki wyrzucone", (492, 392), (60, 440)),
+        ("mooki uciekają", (440, 415), (140, 540)),
+    ]),
+]
+
+
+def annotated_screens():
+    """Cztery zrzuty z gry z opisanymi elementami (strzałki), do podrozdziału o zmianach mechaniki."""
+    import matplotlib.image as mpimg
+
+    fig = Figure(figsize=(6.3, 4.5), layout="constrained")
+    axes = fig.subplots(2, 2)
+    for ax, (name, title, notes) in zip(axes.flat, SCREEN_NOTES):
+        ax.imshow(mpimg.imread(ROOT / "Raport" / "fig" / name)[:HUD_TOP])
+        ax.set_axis_off()
+        ax.set_title(title, fontsize=7.5, loc="left")
+        for text, xy, xytext in notes:
+            ax.annotate(text, xy=xy, xytext=xytext, fontsize=6.5, ha="left", va="center", color="#111111",
+                        bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#333333", lw=0.5, alpha=0.93),
+                        arrowprops=dict(arrowstyle="->", color="#111111", lw=0.9, shrinkA=0, shrinkB=2))
+    return fig
+
+
 # ------------------------------------------------------------------ CLI
 
 def main(argv=None):
@@ -344,7 +393,8 @@ def main(argv=None):
     out.mkdir(parents=True, exist_ok=True)
     matplotlib.rcParams["pdf.fonttype"] = 42
     figures = {"korona_decyzja.pdf": crown_decision, "swish_decyzja.pdf": swish_decision,
-               "presja.pdf": lambda: pressure(args.episodes), "ewolucja_ppo.pdf": ppo_evolution}
+               "presja.pdf": lambda: pressure(args.episodes), "ewolucja_ppo.pdf": ppo_evolution,
+               "mechaniki_zrzuty.pdf": annotated_screens}
     for filename, draw in figures.items():
         draw().savefig(out / filename, metadata={"CreationDate": None})
         print(out / filename)

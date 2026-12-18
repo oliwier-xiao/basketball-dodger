@@ -3,10 +3,12 @@
 % rytm akapitów, nagłówki, tabele i podpisy.
 
 \usepackage{microtype}
-\usepackage{titlesec}
+\usepackage[nobottomtitles*]{titlesec}
+\usepackage{upquote}
 \usepackage{caption}
 \usepackage{subcaption}
 \usepackage{placeins}
+\usepackage{needspace}
 \usepackage{etoolbox}
 \usepackage{tabularx}
 \usepackage{xltabular}
@@ -28,7 +30,9 @@
 \predisplaypenalty=10000
 \brokenpenalty=10000
 % Rysunki nie uciekają poza rozdział, w którym są omawiane.
-\pretocmd{\section}{\FloatBarrier}{}{}
+% Rozdział zaczyna się dopiero, gdy na stronie zostaje miejsce na nagłówek
+% i kilka wierszy (bez samotnego nagłówka na dole strony).
+\pretocmd{\section}{\FloatBarrier\Needspace{6\baselineskip}}{}{}
 
 % Nagłówki: jedna rodzina bezszeryfowa, kolor z szablonu, trzy wyraźne stopnie.
 \titleformat{\section}
@@ -40,6 +44,10 @@
 \titlespacing*{\section}{0pt}{3.2ex plus 0.6ex minus 0.4ex}{1.4ex plus 0.2ex}
 \titlespacing*{\subsection}{0pt}{2.6ex plus 0.5ex minus 0.3ex}{1.0ex plus 0.2ex}
 \titlespacing*{\subsubsection}{0pt}{2.2ex plus 0.4ex minus 0.2ex}{0.8ex plus 0.2ex}
+\titleformat{\paragraph}[runin]
+  {\sffamily\normalsize\bfseries\color{RLTextDark}}{}{0pt}{}[.\ ]
+\titlespacing*{\paragraph}{0pt}{1.2ex plus 0.3ex}{0.6em}
+\renewcommand{\bottomtitlespace}{0.12\textheight}
 
 % Spis treści: tylko rozdziały, żeby mieścił się na stronie tytułowej.
 \setcounter{tocdepth}{1}
@@ -51,15 +59,23 @@
 \renewcommand{\topfraction}{0.85}
 \renewcommand{\bottomfraction}{0.6}
 \renewcommand{\textfraction}{0.10}
-\renewcommand{\floatpagefraction}{0.75}
+\renewcommand{\floatpagefraction}{0.9}
 \setcounter{totalnumber}{4}
+\setlength{\floatsep}{1.0em plus 0.2em minus 0.3em}
+\setlength{\textfloatsep}{1.5em plus 0.2em minus 0.3em}
+\setlength{\intextsep}{1.0em plus 0.2em minus 0.3em}
 
-% Tabele: mniejszy krój, większy odstęp między wierszami.
+% Tabele: booktabs bez linii pionowych, podpis nad tabelą, jeden odstęp kolumn
+% (\tabcolsep) i jedna interlinia (\arraystretch) w całym dokumencie.
+% \tabfont to krój zwykłych tabel, \tabfontdense gęstych (długa tabela AI).
 \renewcommand{\arraystretch}{1.22}
+\setlength{\tabcolsep}{5pt}
 \newcommand{\tabfont}{\small}
+\newcommand{\tabfontdense}{\footnotesize}
 \captionsetup{font=small,labelfont={bf,color=WEIIPrimaryDark},labelsep=period,
               justification=raggedright,singlelinecheck=false}
-\captionsetup[table]{position=above,aboveskip=0.6em,belowskip=0.4em}
+\captionsetup[table]{position=above,aboveskip=0pt,belowskip=0.6em}
+\captionsetup[figure]{position=below,aboveskip=0.6em,belowskip=0pt}
 \captionsetup[subfigure]{font=small,labelfont={bf,color=WEIIPrimaryDark},labelsep=space,
                          justification=raggedright,singlelinecheck=false,skip=0.4em}
 
@@ -81,12 +97,19 @@
 \newtcolorbox{blokkodu}{colback=RLCodeBg,colframe=WEIIPrimary!35,boxrule=0.4pt,
   left=4pt,right=4pt,top=3pt,bottom=3pt,before skip=0.8em,after skip=0.8em}
 
+% Ramki szablonu (notebox, taskbox, warninghandout): jednakowe odstępy, bez łamania
+% między stronami, tytuł w jednym kroju.
+\tcbset{breakable=false,before skip=1.0em plus 0.2em,after skip=1.0em plus 0.2em,
+  boxrule=0.5pt,left=6pt,right=6pt,top=4pt,bottom=4pt,fonttitle=\sffamily\bfseries}
+
 % Wniosek: ramka na końcu podrozdziału, bez nagłówka, nierozrywalna.
 \newtcolorbox{wniosek}{colback=WEIIPrimaryLight,colframe=WEIIPrimary,boxrule=0.5pt,
   left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=0.8em,after skip=0.8em}
 
 % Literatura: nagłówek daje \section{Literatura}, środowisko nie dubluje go.
 \patchcmd{\thebibliography}{\section*{\refname}}{}{}{}
+\AtBeginEnvironment{thebibliography}{\small}
+\apptocmd{\thebibliography}{\setlength{\itemsep}{0pt}\setlength{\parsep}{0pt}}{}{}
 
 % Tytuł: bezszeryfowy, bez ozdób.
 \makeatletter

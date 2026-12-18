@@ -566,50 +566,30 @@ Mediany przeżycia agentów bazowych w~granicach 10\% wartości ze specyfikacji 
 \end{figure}
 
 \paragraph{Zmiany w grze i jak wyglądają}
-Każde wydanie dodaje jedną mechanikę, a~rysunek~\ref{fig:scr-mechaniki} pokazuje
-je na zrzutach z~gry.
+Każde wydanie dodaje jedną mechanikę. Rysunek~\ref{fig:scr-mechaniki} pokazuje je
+na zrzutach z~gry.
 \begin{itemize}[nosep]
-  \item v0.2, swish: trzymanie przycisku ładuje rzut (zasięg od 80 do 230\,px
-        w~1\,s, gracz idzie wtedy z~75\% prędkości). Rzut z~zapasem zasięgu
-        w~oknie 25\,px za obręczą (15\,px w~ruchu) to swish za 3 pkt, który zbija
-        najbliższego mooka w~promieniu 110\,px (napisy SWISH! i~BONK).
-  \item v0.3, obrońcy: dwaj obrońcy krążą wokół obręczy i~mogą zablokować rzut.
-        Po trafieniu obręcz pojawia się po 1\,s przerwy.
+  \item v0.2, rzut ładowany i~swish: trzymanie przycisku ładuje rzut (zasięg od 80
+        do 230\,px w~1\,s, gracz idzie wtedy z~75\% prędkości). Rzut z~zapasem
+        zasięgu w~oknie 25\,px za obręczą (15\,px w~ruchu) to swish za 3 pkt, który
+        zbija najbliższego mooka w~promieniu 110\,px (napisy SWISH! i~BONK).
+  \item v0.3, obrońcy kosza: dwaj obrońcy krążą wokół obręczy, kryją kosz i~mogą
+        zablokować rzut. Po trafieniu obręcz pojawia się po 1\,s przerwy.
   \item v0.4, korona: pojawia się po 8\,s i~leży 9\,s, co najmniej 330\,px od
         gracza i~300\,px od obręczy. Złapana wyrzuca (OUT!) mooki w~promieniu
         $70 + 20 \cdot \max(0, n - 2)$\,px, a~potem przez 2\,s tryb KING każe
-        mookom uciekać. Za sam pickup nie ma nagrody, każdy wyrzucony mook
-        daje $+\dec{0}{2}$.
-  \item v0.5, podgląd: znacznik NEXT pokazuje następną obręcz. Rosnący sufit
-        liczby mooków (po rewizji we wszystkich wydaniach) daje na D2 9 mooków
-        w~72.\,s.
+        mookom uciekać (niebieskie). Za sam pickup nie ma nagrody, każdy
+        wyrzucony mook daje $+\dec{0}{2}$.
+  \item v0.5, podgląd i~seria: znacznik NEXT pokazuje następną obręcz, a~kolejne
+        trafienia z~rzędu podnoszą mnożnik nagrody o~25\% (SERIA, najwyżej ×2).
 \end{itemize}
 
 \begin{figure}[!htbp]
 \centering
-\begin{subfigure}[t]{0.46\textwidth}
-  \centering
-  \includegraphics[width=\linewidth]{fig/scr_v0_2_swish.png}
-  \caption{v0.2: swish (SWISH!) i~zbity mook (BONK).}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.46\textwidth}
-  \centering
-  \includegraphics[width=\linewidth]{fig/scr_v0_3_obroncy.png}
-  \caption{v0.3: dwaj obrońcy (turkusowe kółka) przy obręczy.}
-\end{subfigure}
-
-\medskip
-\begin{subfigure}[t]{0.46\textwidth}
-  \centering
-  \includegraphics[width=\linewidth]{fig/scr_v0_5_tlum.png}
-  \caption{v0.5, D2: tłum 9 mooków w~72.\,s, NEXT pokazuje następną obręcz.}
-\end{subfigure}\hfill
-\begin{subfigure}[t]{0.46\textwidth}
-  \centering
-  \includegraphics[width=\linewidth]{fig/scr_v0_5_fala.png}
-  \caption{v0.5: fala po złapaniu korony (mechanika od v0.4), OUT! to wyrzucone mooki.}
-\end{subfigure}
-\caption{Nowe mechaniki w~kolejnych wydaniach gry. Oznaczenia jak na rysunku~\ref{fig:scr-start}.}
+\includegraphics[width=\textwidth]{fig/mechaniki_zrzuty.pdf}
+\caption{Nowe mechaniki na zrzutach z~gry. Przerywany okrąg wokół obręczy to zasięg
+rzutu z~bliska, zielony łuk to pozostały czas obręczy, a~złoty pierścień w~(d) to
+fala korony. Fala jest pokazana na wydaniu v0.5, ale korona jest od v0.4.}
 \label{fig:scr-mechaniki}
 \end{figure}
 

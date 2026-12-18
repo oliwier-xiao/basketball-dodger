@@ -479,7 +479,8 @@ Pierwszy trening na nowej grze: pięć modeli (ziarna 0--4, po 2\,mln kroków,
 8--19 (rysunek~\ref{fig:krzywa}). Na ziarnach 5000+ średni zwrot PPO na D2 to
 \dec{13}{1}, wobec \dec{15}{4} dla \kod{heuristic} i~\dec{23}{6} dla \kod{plan}
 (tabela~\ref{tab:baseline}). Krzywa pod koniec nadal rośnie, więc 2\,mln kroków nie
-wystarcza do dogonienia \kod{crown3}. Polecenie: \kod{python -m rl.train
+wystarcza do dogonienia \kod{crown3}. Linie odniesienia na rysunku liczono na
+ziarnach walidacyjnych 9000--9019, a~tabelę~\ref{tab:baseline} na ziarnach 5000--5029. Polecenie: \kod{python -m rl.train
 --steps 2000000 --seed S --name ppo\_v0\_5\_d2\_e2\_sS}.
 
 Klony zachowania agentów bazowych na samej obserwacji wypadają wyraźnie słabiej niż
@@ -514,18 +515,19 @@ Dwa narzędzia zmieniają start treningu i~wchodzą do pomiaru kosztu strojenia.
 \subsection{Rewizja mechaniki przed treningiem}
 \label{sec:strojenie}
 
-Pierwsza wersja gry nie stawiała agentowi decyzji zależnej od stanu, więc przed
+Gra przed rewizją nie stawiała agentowi decyzji zależnej od stanu, więc przed
 treningami poprawiłem cztery wady. Od v0.2 każda mechanika ma stawiać taką
 decyzję, a~korona ma być narzędziem późnej gry, kiedy nie da się dobiec do kosza.
 
 Mechaniki mierzyłem na forkach kontrfaktycznych: kopiowałem stan gry w~chwili
-decyzji i~rozgrywałem dalszy ciąg dwiema politykami. Pełny przebieg opisuje
+decyzji i~rozgrywałem dalszy ciąg dwiema politykami, np. raz ze swishem, raz ze zwykłym
+rzutem bez ładowania (tap). Pełny przebieg opisuje
 \nolinkurl{docs/superpowers/ewolucja-srodowiska-2026-12-17.md}, a~pomiary leżą
-w~\nolinkurl{results/rewizja_2026-12-17/}. Tabela~\ref{tab:synteza} zestawia
-wady, zmiany i~skutki, a~rysunki~\ref{fig:presja}--\ref{fig:scr-mechaniki}
-pokazują tłum, wartość swisha i~nowe mechaniki.
+w~\nolinkurl{results/rewizja_2026-12-17/}. Zmiany zestawia
+tabela~\ref{tab:synteza}, dowody pokazują rysunki~\ref{fig:swish} i~\ref{fig:presja}, a~wynik
+akceptacji tabela~\ref{tab:akceptacja}.
 
-\label{sec:wady}Cztery wady pierwszej wersji:
+\label{sec:wady}Wady gry przed rewizją:
 \begin{itemize}[nosep]
   \item W1: kara $-\dec{0}{001}$ w~ticku sumowała się do ok.~$-7$ na epizod, więc uciekinier wypadał gorzej od agenta losowego.
   \item W2: trafiony rzut zbijał mooki wokół gracza, więc kosz był zarazem punktami i~ucieczką.
@@ -533,51 +535,113 @@ pokazują tłum, wartość swisha i~nowe mechaniki.
   \item W4: wyłączenie korony nie zmieniało zwrotu (przy 1--3 mookach korona traciła), więc agent nie miał powodu jej brać.
 \end{itemize}
 
-\begin{figure}[!htbp]
+\paragraph{Zmiany w grze i jak wyglądają}
+Każde wydanie dodaje nowe elementy gry, a~zrzuty z~gry zaraz pod listą
+(rysunek~\ref{fig:scr-mechaniki}) pokazują, jak każda z~nich wygląda na ekranie.
+\begin{itemize}[nosep]
+  \item v0.2, rzut ładowany i~swish: trzymanie przycisku ładuje rzut (zasięg od 80
+        do 230\,px w~1\,s, gracz idzie wtedy z~75\% prędkości). Rzut z~zapasem
+        zasięgu w~oknie 25\,px za obręczą (15\,px w~ruchu) to swish za 3 pkt, który
+        zbija najbliższego mooka w~promieniu 110\,px (napisy SWISH! i~BONK).
+  \item v0.3, obrońcy kosza: dwaj obrońcy krążą wokół obręczy, kryją kosz i~mogą
+        zablokować rzut. Po trafieniu obręcz pojawia się po 1\,s przerwy.
+  \item v0.4, korona: pojawia się po 8\,s i~leży 9\,s, co najmniej 330\,px od
+        gracza i~300\,px od obręczy. Złapana wyrzuca (OUT!) mooki w~promieniu
+        $70 + 20 \cdot \max(0, n - 2)$\,px ($n$ to liczba mooków na planszy w~chwili
+        złapania), a~potem przez 2\,s tryb KING każe mookom uciekać (niebieskie). Za sam pickup nie ma nagrody, każdy
+        wyrzucony mook daje $+\dec{0}{2}$.
+  \item v0.5, podgląd i~seria: znacznik NEXT pokazuje następną obręcz (idea podglądu wg Burguna \cite{burgun}), a~kolejne
+        trafienia z~rzędu podnoszą mnożnik nagrody o~25\% (SERIA, najwyżej ×2).
+\end{itemize}
+
+\begin{figure}[H]
 \centering
-\includegraphics[width=0.55\textwidth]{fig/presja.pdf}
-\caption{Średnia liczba mooków na planszy w~czasie (agent \kod{heuristic}, D2,
-50 epizodów), stara i~nowa gra.}
-\label{fig:presja}
+\includegraphics[width=0.8\textwidth]{fig/mechaniki_zrzuty.pdf}
+\caption{Nowe mechaniki na zrzutach z~gry. Przerywany okrąg wokół obręczy to zasięg
+rzutu z~bliska, zielony łuk to pozostały czas obręczy, a~złoty pierścień w~(d) to
+fala korony. Fala jest pokazana na wydaniu v0.5, ale korona jest od v0.4.}
+\label{fig:scr-mechaniki}
 \end{figure}
 
-\begin{table}[!htbp]
+Tabela~\ref{tab:synteza} zestawia każdą wadę ze zmianą w~grze i~jej zmierzonym skutkiem.
+
+\begin{table}[H]
 \centering
 \tabfontdense
-\caption{Wady pierwszej wersji gry, zmiany i~ich skutek.}
+\caption{Wady gry przed rewizją, zmiany i~ich skutek.}
 \label{tab:synteza}
-\begin{tabular}{@{}L{0.29\textwidth}L{0.31\textwidth}L{0.33\textwidth}@{}}
+\begin{tabular}{@{}L{0.17\textwidth}L{0.34\textwidth}L{0.43\textwidth}@{}}
 \toprule
 Wada & Zmiana & Efekt \\
 \midrule
 W1 kara za czas
   & kara za czas usunięta ($0$ w~ticku)
-  & uciekinier ok.~$-\dec{3}{3}$ wobec losowego ok.~$-\dec{4}{0}$ (przed zmianą
-    ok.~$-\dec{6}{1}$ wobec ok.~$-\dec{4}{8}$; D2, 30 epizodów) \\
+  & uciekinier ok.~$-\dec{3}{3}$ wobec losowego ok.~$-\dec{4}{0}$. Przed zmianą było
+    ok.~$-\dec{6}{1}$ wobec ok.~$-\dec{4}{8}$ (D2, 30 epizodów) \\
+\addlinespace[3pt]
 W2 swish jako ucieczka
-  & swish $+\dec{0}{3}$, bonk tylko za swish; w~v0.5 podgląd obręczy bliższy niż
-    330\,px od gracza losowany od nowa (interpretacja podglądu wg Burguna
-    \cite{burgun})
+  & swish $+\dec{0}{3}$, bonk tylko za swish (tabela~\ref{tab:nagroda}); w~v0.5
+    podgląd obręczy bliższy niż 330\,px od gracza jest losowany od nowa
   & swish minus zwykły rzut przy 3 i~więcej mookach w~v0.5: z~ok.~$+\dec{0}{1}$
     na ok.~$-\dec{0}{2}$ (D2, 1000 ziaren) \\
+\addlinespace[3pt]
 W3 brak presji tłumu
   & sufit mooków rośnie z~czasem (tabela~\ref{tab:trudnosc}), mooki pojawiają się
     coraz szybciej
   & średnia liczba mooków: ok.~2 w~starej grze (do 48.\,s) wobec ok.~7 w~nowej
     (60.--70.\,s; \kod{heuristic}, D2) \\
+\addlinespace[3pt]
 W4 korona bez znaczenia
   & fala o~promieniu $70 + 20 \cdot \max(0, n - 2)$\,px, KING 2\,s, nagroda
     $+\dec{0}{2}$ za każdego wyrzuconego mooka
-  & wartość korony (zwab minus ignoruj) w~v0.5: ok.~$-\dec{2}{2}$ przy jednym
+  & wartość korony (zwrot po zwabieniu mooków koroną minus po jej zignorowaniu) w~v0.5: ok.~$-\dec{2}{2}$ przy jednym
     mooku, ok.~$+\dec{4}{2}$ przy dziesięciu i~więcej (D2) \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\begin{table}[!htbp]
+Pierwszy dowód dotyczy W2. Rysunek~\ref{fig:swish} mierzy, ile swish daje ponad
+zwykły rzut (tap) z~tego samego stanu forka: oś pionowa to różnica zwrotu z~5\,s
+po swishu i~po zwykłym rzucie. Lewy panel dzieli forki według liczby mooków
+w~promieniu 110\,px od gracza, prawy według odległości do najbliższego mooka.
+Poniżej zera swish się nie opłaca. Przy 3 i~więcej mookach różnica jest ujemna
+(w~v0.5 ok.~$-\dec{0}{2}$, tabela~\ref{tab:synteza}), a~prawy panel pokazuje
+wartości bliskie zera lub ujemne, gdy najbliższy mook jest bliżej niż 70\,px.
+Swish opłaca się więc tylko wtedy, gdy wokół gracza jest mało mooków i~żaden nie
+stoi tuż obok.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{fig/swish_decyzja.pdf}
+\caption{Swish minus zwykły rzut (zwrot z~5\,s, oś pionowa) w~forkach D2, wydania
+v0.2--v0.5. Lewy panel: liczba mooków w~promieniu 110\,px, prawy: odległość do
+najbliższego mooka. Słupki to niepewność średniej, liczba stanów w~legendzie to
+liczba forków. Poniżej zera swish się nie opłaca: dotyczy to 3 i~więcej mooków
+w~pobliżu, a~w~prawym panelu mooka bliżej niż 70\,px.}
+\label{fig:swish}
+\end{figure}
+
+Drugi dowód dotyczy W3. Rysunek~\ref{fig:presja} pokazuje średnią liczbę
+mooków na planszy w~czasie dla agenta \kod{heuristic} na D2 w~starej i~nowej grze.
+Po rewizji tłum rośnie do ok.~7 mooków, a~w~starej grze zostawał na ok.~2.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.68\textwidth]{fig/presja.pdf}
+\caption{Średnia liczba mooków na planszy (oś pionowa) w~czasie (oś pozioma),
+agent \kod{heuristic}, D2, 50 epizodów. Przerywana linia to sufit starej gry
+(3 mooki), a~linia starej gry kończy się w~48.\,s.}
+\label{fig:presja}
+\end{figure}
+
+\Needspace{14\baselineskip}
+Tabela~\ref{tab:akceptacja} podaje wynik akceptacji rewizji na niezależnych ziarnach.
+
+\begin{table}[H]
 \centering
 \tabfont
-\caption{Akceptacja rewizji na niezależnych ziarnach (7000+): 11 kryteriów, 7 spełnionych.
+\caption{Akceptacja rewizji na niezależnych ziarnach (7000+). Kryteria korony i~swisha
+liczę osobno dla wydań, więc 6 wierszy to 11 kryteriów, z~czego 7 spełnionych.
 Szczegóły są w~\kod{results/rewizja\_2026-12-17/akceptacja.md}.}
 \label{tab:akceptacja}
 \begin{tabular}{@{}L{0.58\textwidth}L{0.30\textwidth}@{}}
@@ -595,52 +659,15 @@ Mediany przeżycia agentów bazowych w~granicach 10\% wartości ze specyfikacji 
 \end{tabular}
 \end{table}
 
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=0.55\textwidth]{fig/swish_decyzja.pdf}
-\caption{Swish minus zwykły rzut w~forkach D2 według liczby mooków w~promieniu
-110\,px (lewy panel) i~odległości do najbliższego mooka (prawy), wydania v0.2--v0.5.}
-\label{fig:swish}
-\end{figure}
-
-\paragraph{Zmiany w grze i jak wyglądają}
-Każde wydanie dodaje jedną mechanikę. Rysunek~\ref{fig:scr-mechaniki} pokazuje je
-na zrzutach z~gry.
-\begin{itemize}[nosep]
-  \item v0.2, rzut ładowany i~swish: trzymanie przycisku ładuje rzut (zasięg od 80
-        do 230\,px w~1\,s, gracz idzie wtedy z~75\% prędkości). Rzut z~zapasem
-        zasięgu w~oknie 25\,px za obręczą (15\,px w~ruchu) to swish za 3 pkt, który
-        zbija najbliższego mooka w~promieniu 110\,px (napisy SWISH! i~BONK).
-  \item v0.3, obrońcy kosza: dwaj obrońcy krążą wokół obręczy, kryją kosz i~mogą
-        zablokować rzut. Po trafieniu obręcz pojawia się po 1\,s przerwy.
-  \item v0.4, korona: pojawia się po 8\,s i~leży 9\,s, co najmniej 330\,px od
-        gracza i~300\,px od obręczy. Złapana wyrzuca (OUT!) mooki w~promieniu
-        $70 + 20 \cdot \max(0, n - 2)$\,px, a~potem przez 2\,s tryb KING każe
-        mookom uciekać (niebieskie). Za sam pickup nie ma nagrody, każdy
-        wyrzucony mook daje $+\dec{0}{2}$.
-  \item v0.5, podgląd i~seria: znacznik NEXT pokazuje następną obręcz, a~kolejne
-        trafienia z~rzędu podnoszą mnożnik nagrody o~25\% (SERIA, najwyżej ×2).
-\end{itemize}
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{fig/mechaniki_zrzuty.pdf}
-\caption{Nowe mechaniki na zrzutach z~gry. Przerywany okrąg wokół obręczy to zasięg
-rzutu z~bliska, zielony łuk to pozostały czas obręczy, a~złoty pierścień w~(d) to
-fala korony. Fala jest pokazana na wydaniu v0.5, ale korona jest od v0.4.}
-\label{fig:scr-mechaniki}
-\end{figure}
-
 \begin{notebox}{Wniosek z rewizji}
-Po czterech zmianach swish opłaca się tylko przy luzie wokół gracza, a~korona
-dopiero w~tłumie, więc na tej grze ma sens mierzenie kosztu strojenia agenta.
+Po czterech zmianach swish opłaca się tylko wtedy, gdy wokół gracza jest mało
+mooków, a~korona dopiero w~tłumie, więc na tej grze ma sens mierzenie kosztu strojenia agenta.
 
 \medskip
 Ograniczenia: akceptacja na niezależnych ziarnach spełnia 7 z~11 kryteriów
 (tabela~\ref{tab:akceptacja}).
 Nie przechodzą mediany przeżycia oraz test swisha w~v0.2, v0.4 i~v0.5; w~v0.4
-swish stawia tylko słaby dylemat (ok.~$-\dec{0}{1}$). Kryteria i~wyniki
-są w~\kod{results/rewizja\_2026-12-17/akceptacja.md}.
+swish stawia tylko słaby dylemat (ok.~$-\dec{0}{1}$).
 \end{notebox}
 
 %% ------------------------------------------------------------------ 5
@@ -758,7 +785,7 @@ Korzystałem z~Claude (Sonnet, Opus) w~Claude Code oraz z~Exa MCP przy wyborze t
 
 %% Wymaga \usepackage{xltabular} w preambule (raport_style.tex).
 {\tabfontdense\renewcommand{\arraystretch}{1.08}
-\begin{xltabular}{\textwidth}{@{}L{1.9cm}>{\hsize=.95\hsize\raggedright\arraybackslash}X>{\hsize=1.05\hsize\raggedright\arraybackslash}XL{2.5cm}@{}}
+\begin{xltabular}{\textwidth}{@{}L{2.3cm}>{\hsize=.95\hsize\raggedright\arraybackslash}X>{\hsize=1.05\hsize\raggedright\arraybackslash}XL{2.5cm}@{}}
 \toprule
 Data i~narzędzie & Cel i~zakres & Decyzje i~sprawdzenia (wg transkryptu) & Transkrypt (\kod{plik.md}) \\
 \midrule
@@ -807,13 +834,14 @@ transkryptu. &
 dodam w~\kod{Raport/\allowbreak transkrypty/} \\
 \addlinespace
 \mbox{2026-12-18} Claude Code, Sonnet 5.5 (podagenci Sonnet) &
-Przebudowa raportu pod E2 (z~32 do 15 stron), 5 treningów PPO, klony agentów bazowych i~krzywa uczenia. &
+Przebudowa raportu pod E2 (z~32 do 17 stron), 5 treningów PPO, klony agentów bazowych i~krzywa uczenia. &
 Wymagania z~promptów: filtr pięciu pytań, limity stron, sekcje 6--8 bez zmian.
 Agent przywrócił listę wad w~4.5 i~dopisał do ramki niespełnione kryteria swisha. &
 \kod{2026-12-18\_\allowbreak przebudowa-\allowbreak raportu-\allowbreak e2.md} \\
 \end{xltabular}}
 
 
+\Needspace{18\baselineskip}
 \section{Literatura}
 
 \begin{thebibliography}{9}

@@ -119,7 +119,8 @@ Liczby pochodzą z~pliku \kod{v0\_5/\allowbreak basketball\_dodger/\allowbreak c
 \subsection{Agent i~środowisko}
 
 Środowiskiem jest klasa \kod{Game} z~modułu \kod{basketball\_dodger.game}
-o~interfejsie takim jak w~Gymnasium: \kod{reset(seed)} zwraca obserwację
+o~interfejsie takim jak w~Gymnasium \cite{towers} (pętla agent--środowisko wg
+Suttona i~Barto \cite{sutton_barto}): \kod{reset(seed)} zwraca obserwację
 początkową, a~\kod{step(action)} zwraca obserwację, nagrodę, znaczniki
 \kod{terminated} i~\kod{truncated} oraz słownik \kod{info}.
 
@@ -339,7 +340,7 @@ bez reszty repozytorium), a~różnicę między wydaniami pokazuje
 
 \subsection{Środowisko}
 
-Klasa \kod{BasketballDodgerEnv} (\kod{rl/env.py}, Gymnasium) opakowuje \kod{Game}
+Klasa \kod{BasketballDodgerEnv} (\kod{rl/env.py}, Gymnasium \cite{towers}) opakowuje \kod{Game}
 wybranego wydania (\kod{v0\_1}--\kod{v0\_5}) i~poziomu trudności (1--3).
 Obserwacja to \kod{Box(-1, 1)}, a~akcja ma postać z~tabeli~\ref{tab:akcje}.
 
@@ -418,7 +419,7 @@ PPO, 2\,mln kroków & \dec{16}{3} / 35 & \dec{13}{1} / 30 & \dec{8}{9} / 23 \\
 \subsection{Agent uczący się}
 \label{sec:agent-rl}
 
-Agentem uczącym się jest PPO z~biblioteki stable-baselines3 z~dwiema głowami
+Agentem uczącym się jest PPO \cite{schulman} z~biblioteki stable-baselines3 \cite{raffin} z~dwiema głowami
 kategorialnymi (ruch i~przycisk). Trening uruchamia \kod{python -m rl.train}.
 
 \begin{table}[!htbp]
@@ -791,6 +792,15 @@ R. Agarwal, M. Schwarzer, P. S. Castro, A. Courville, M. G. Bellemare, \textit{D
 
 \bibitem{burgun}
 K. Burgun, \textit{Game Design Theory: A New Philosophy for Understanding Games}, CRC Press, 2012.
+
+\bibitem{schulman}
+J. Schulman, F. Wolski, P. Dhariwal, A. Radford, O. Klimov, \textit{Proximal Policy Optimization Algorithms}, 2017, \url{https://arxiv.org/abs/1707.06347}.
+
+\bibitem{raffin}
+A. Raffin, A. Hill, A. Gleave, A. Kanervisto, M. Ernestus, N. Dormann, \textit{Stable-Baselines3: Reliable Reinforcement Learning Implementations}, Journal of Machine Learning Research 22(268), 2021.
+
+\bibitem{towers}
+M. Towers i~in., \textit{Gymnasium: A Standard Interface for Reinforcement Learning Environments}, 2024, \url{https://arxiv.org/abs/2407.17032}.
 \end{thebibliography}
 
 \end{document}

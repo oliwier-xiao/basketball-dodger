@@ -396,22 +396,51 @@ tabela~\ref{tab:baseline}.
 \begin{table}[!htbp]
 \centering
 \tabfont
-\caption{Agenci bazowi i~PPO w~wydaniu v0.5: średni zwrot epizodu i~średni czas
-przeżycia w~sekundach, ziarna 5000--5029. Agenci bazowi: 30 epizodów na komórkę
-(\kod{results/baseline\_v0\_5.md}). PPO: średnia z~pięciu modeli trenowanych na D2
-przez 2\,mln kroków, 150 epizodów na komórkę (\kod{results/ppo\_v0\_5\_d2\_e2\_s*/eval.md}).}
+\caption{Agenci w~wydaniu v0.5: średni zwrot epizodu / średni czas przeżycia w~sekundach,
+ziarna 5000--5029. Agenci bazowi: 30 epizodów na komórkę. BC to klony zachowania
+agentów bazowych na samej obserwacji (300 epizodów demonstracji na D2, 30 epizodów
+na komórkę), PPO to średnia z~pięciu modeli po 2\,mln kroków (150 epizodów na komórkę).
+Zestawienie: \kod{results/\allowbreak porownanie\_agentow\_v0\_5.md}.}
 \label{tab:baseline}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Agent & D1 & D2 & D3 \\
 \midrule
-\kod{random}    & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 \\
-\kod{evader}    & $-\dec{3}{3}$ / 30 & $-\dec{3}{3}$ / 28 & $-\dec{3}{3}$ / 25 \\
+\multicolumn{4}{@{}l}{\emph{czytają stan gry}} \\
+\kod{random} & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 & $-\dec{4}{0}$ / 10 \\
+\kod{evader} & $-\dec{3}{3}$ / 30 & $-\dec{3}{3}$ / 28 & $-\dec{3}{3}$ / 25 \\
 \kod{heuristic} & \dec{19}{1} / 67 & \dec{15}{4} / 57 & \dec{8}{1} / 34 \\
-\kod{plan}      & \dec{33}{3} / 90 & \dec{23}{6} / 76 & \dec{11}{1} / 41 \\
-\kod{crown3}    & \dec{41}{4} / 107 & \dec{28}{8} / 96 & \dec{15}{1} / 56 \\
+\kod{plan} & \dec{33}{3} / 90 & \dec{23}{6} / 76 & \dec{11}{1} / 41 \\
+\kod{crown3} & \dec{41}{4} / 107 & \dec{28}{8} / 96 & \dec{15}{1} / 56 \\
 \midrule
+\multicolumn{4}{@{}l}{\emph{widzą tylko obserwację (42 cechy)}} \\
+BC \kod{heuristic} & \dec{8}{2} / 38 & \dec{6}{2} / 31 & \dec{1}{4} / 15 \\
+BC \kod{plan} & \dec{3}{1} / 27 & \dec{2}{1} / 28 & \dec{1}{0} / 17 \\
+BC \kod{crown3} & \dec{1}{2} / 29 & \dec{1}{3} / 34 & $-\dec{2}{4}$ / 19 \\
 PPO, 2\,mln kroków & \dec{16}{3} / 35 & \dec{13}{1} / 30 & \dec{8}{9} / 23 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\tabfontdense
+\caption{Te same agenci na D2, średnie z~epizodu (ziarna 5000--5029).}
+\label{tab:szczegoly}
+\begin{tabular}{@{}lrrrrrrr@{}}
+\toprule
+Agent & zwrot & punkty & czas [s] & traf. & swishe & korony & serca \\
+\midrule
+\kod{random} & $-\dec{4}{0}$ & \dec{0}{0} & \dec{9}{9} & \dec{0}{0} & \dec{0}{0} & \dec{0}{0} & \dec{3}{0} \\
+\kod{evader} & $-\dec{3}{3}$ & \dec{0}{0} & \dec{27}{7} & \dec{0}{0} & \dec{0}{0} & \dec{0}{1} & \dec{3}{0} \\
+\kod{heuristic} & \dec{15}{4} & \dec{29}{6} & \dec{56}{7} & \dec{9}{7} & \dec{5}{3} & \dec{1}{1} & \dec{3}{0} \\
+\kod{plan} & \dec{23}{6} & \dec{43}{0} & \dec{76}{1} & \dec{13}{8} & \dec{9}{1} & \dec{1}{6} & \dec{2}{8} \\
+\kod{crown3} & \dec{28}{8} & \dec{49}{2} & \dec{95}{5} & \dec{15}{5} & \dec{10}{1} & \dec{5}{0} & \dec{2}{4} \\
+\midrule
+BC \kod{heuristic} & \dec{6}{2} & \dec{16}{3} & \dec{31}{2} & \dec{5}{2} & \dec{1}{4} & \dec{0}{4} & \dec{3}{0} \\
+BC \kod{plan} & \dec{2}{1} & \dec{9}{4} & \dec{28}{1} & \dec{3}{0} & \dec{1}{2} & \dec{0}{1} & \dec{3}{0} \\
+BC \kod{crown3} & \dec{1}{3} & \dec{7}{3} & \dec{34}{2} & \dec{2}{3} & \dec{0}{8} & \dec{0}{9} & \dec{3}{0} \\
+PPO, 2\,mln kroków & \dec{13}{1} & \dec{27}{5} & \dec{29}{7} & \dec{8}{3} & \dec{5}{8} & \dec{0}{0} & \dec{3}{0} \\
 \bottomrule
 \end{tabular}
 \end{table}
@@ -446,12 +475,20 @@ Parametry z~tabeli~\ref{tab:ppo} pochodzą ze strojenia na grze sprzed rewizji
 na nowej grze.
 
 Pierwszy trening na nowej grze: pięć modeli (ziarna 0--4, po 2\,mln kroków,
-16--26 minut każdy) podnoszą zwrot walidacyjny z~ok.~$-3$ po 100\,tys. kroków do
+16--26 minut każdy) podnosi zwrot walidacyjny z~ok.~$-3$ po 100\,tys. kroków do
 8--19 (rysunek~\ref{fig:krzywa}). Na ziarnach 5000+ średni zwrot PPO na D2 to
 \dec{13}{1}, wobec \dec{15}{4} dla \kod{heuristic} i~\dec{23}{6} dla \kod{plan}
 (tabela~\ref{tab:baseline}). Krzywa pod koniec nadal rośnie, więc 2\,mln kroków nie
 wystarcza do dogonienia \kod{crown3}. Polecenie: \kod{python -m rl.train
 --steps 2000000 --seed S --name ppo\_v0\_5\_d2\_e2\_sS}.
+
+Klony zachowania agentów bazowych na samej obserwacji wypadają wyraźnie słabiej niż
+oryginały i~niż PPO od zera (tabela~\ref{tab:baseline}): \kod{crown3} ma na D2
+\dec{1}{3} wobec \dec{28}{8}. Przewaga agentów bazowych wynika więc w~dużej mierze
+z~odczytu pełnego stanu gry. Klon z~300 epizodów jest przy tym dolnym oszacowaniem tego,
+co osiągnie agent z~samą obserwacją. Na D2 (tabela~\ref{tab:szczegoly}) PPO zdobywa
+punkty i~swishe jak \kod{heuristic} (\dec{27}{5} pkt wobec \dec{29}{6}), ale żyje
+30\,s wobec 57\,s i~nie łapie koron, a~\kod{crown3} łapie ich 5.
 
 \begin{figure}[!htbp]
 \centering
@@ -661,7 +698,8 @@ E3 & start z~tłumu w~treningu, v0.4--v0.5, od zera i~po dotrenowaniu modelu z~E
           wariantów z~E1--E3.
     \item Porównanie z~agentem bazowym: ocena końcowa na ziarnach 5000+
           (tabela~\ref{tab:ziarna}), tych samych co agenci bazowi, testem
-          sparowanym. Ziarna 5000+ służyły do strojenia środowiska, więc mogą
+          sparowanym, także względem klonów agentów bazowych, które widzą tylko
+          obserwację. Ziarna 5000+ służyły do strojenia środowiska, więc mogą
           minimalnie faworyzować agentów bazowych.
 \end{itemize}
 
@@ -768,7 +806,7 @@ sprawdził (do uzupełnienia przed E3). &
 brak w~repozytorium \\
 \addlinespace
 \mbox{2026-12-18} Claude Code, Sonnet 5.5 (podagenci Sonnet) &
-Przebudowa raportu pod E2 (z~32 do 15 stron), 5 treningów PPO i~krzywa uczenia. &
+Przebudowa raportu pod E2 (z~32 do 15 stron), 5 treningów PPO, klony agentów bazowych i~krzywa uczenia. &
 Wymagania z~promptów: filtr pięciu pytań, limity stron, sekcje 6--8 bez zmian.
 Agent przywrócił listę wad w~4.5 i~dopisał do ramki niespełnione kryteria swisha. &
 \kod{2026-12-18\_\allowbreak przebudowa-\allowbreak raportu-\allowbreak e2.md} \\

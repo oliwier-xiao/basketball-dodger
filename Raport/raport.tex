@@ -40,18 +40,18 @@ Data oddania & \today \\
 \subsection{Opis problemu}
 
 Basketball Dodger to uproszczona gra zręcznościowa na motywach \textit{Last Man
-Hooping}, koszykarskiej gry typu survivors-like. Gracz steruje kółkiem na arenie
+Hooping}, koszykarskiej gry typu \textit{survivors-like}. Gracz steruje kółkiem na arenie
 $640 \times 400$\,px. Na arenie jest jedna obręcz z~odliczanym czasem. Żeby
 zdobyć punkty, trzeba podejść na odległość rzutu i~rzucić. Piłka leci do obręczy
 ułamek sekundy, a~kosz liczy się dopiero wtedy, gdy do niej wpadnie. Po arenie
-biegają przeciwnicy (mooki), którzy gonią gracza, a~każdy kontakt odbiera jedno
+biegają przeciwnicy (\textit{mooki}), którzy gonią gracza, a~każdy kontakt odbiera jedno
 z~trzech serc. Tłum przeciwników rośnie z~czasem. Epizod kończy się po utracie
 ostatniego serca albo po 120\,s. Rysunek~\ref{fig:scr-start} pokazuje grę na
 początku epizodu.
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.8\textwidth]{fig/scr_v0_1_start.png}
+\includegraphics[width=0.85\textwidth]{fig/scr_v0_1_start.png}
 \caption{Wydanie v0.1, poziom D2, ziarno 5000, trzecia sekunda epizodu, agent
 \kod{heuristic}. Żółte kółko to gracz, czerwone to mooki, pomarańczowy pierścień
 to obręcz z~zegarem (zielony łuk to pozostały czas). Przerywany okrąg wokół
@@ -70,7 +70,7 @@ oryginału.
 Agent ma zdobyć jak najwięcej punktów i~jak najdłużej przeżyć w~ciągu 120\,s.
 Za sukces uznam sytuację, w~której wytrenowany agent zdobywa na nowych ziarnach
 losowania więcej punktów i~żyje dłużej niż agent oparty na ręcznych regułach
-(\kod{heuristic}, opisany w~rozdziale~4).
+(\kod{heuristic}, opisany przy tabeli~\ref{tab:baseline}).
 
 \subsection{Uzasadnienie zastosowania uczenia się ze wzmocnieniem}
 
@@ -85,23 +85,25 @@ losowania więcej punktów i~żyje dłużej niż agent oparty na ręcznych regu�
           locie piłki, a~utrata serca skraca epizod i~odbiera przyszłe punkty.
           Agent musi godzić zdobywanie punktów z~ucieczką, a~obręcze
           i~przeciwnicy pojawiają się w~losowych miejscach.
-    \item Uczenie ma sens, bo nie ma gotowego zbioru poprawnych akcji (to nie
-          klasyfikacja), a~wynik zależy od całego ciągu decyzji (to nie
-          jednorazowa optymalizacja). Ręczne reguły trzeba natomiast pisać
+    \item Uczenie ma sens, bo nie ma gotowego zbioru poprawnych akcji, a~wynik
+          zależy od całego ciągu decyzji. Ręczne reguły trzeba natomiast pisać
           od nowa dla każdej nowej mechaniki.
 \end{itemize}
 
 \subsection{Pytanie badawcze}
+\label{sec:pytanie}
 
 Główne pytanie projektu: \emph{jak bardzo trzeba stroić agenta uczącego się, gdy
 do gry dochodzą kolejne mechaniki?} Gra ma pięć wydań. Każde dopisuje jedną
-mechanikę do poprzedniego, a~wspólna część (nagroda, tabela poziomów trudności,
-rosnąca presja) ma we wszystkich wydaniach ten sam kod i~te same wartości.
-Tabela~\ref{tab:wydania} wylicza wydania i~długość obserwacji.
+mechanikę do poprzedniego (zasady addytywności opisuje
+podrozdział~\ref{sec:zalozenia}).
+Tabela~\ref{tab:wydania} podaje wydania i~długość obserwacji.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Wydania gry używane w~badaniu.}
+\label{tab:wydania}
 \begin{tabular}{@{}lL{0.46\textwidth}r@{}}
 \toprule
 Wydanie & Nowa mechanika & Cechy obserwacji \\
@@ -113,18 +115,15 @@ v0.4 & korona z~falą na tłum i~tryb KING & 38 \\
 v0.5 & podgląd następnej obręczy, seria trafień & 42 \\
 \bottomrule
 \end{tabular}
-\caption{Wydania gry używane w~badaniu.}
-\label{tab:wydania}
 \end{table}
 
 Przed pierwszym treningiem okazało się, że pytanie ma założenie, którego gra
 nie spełniała. Żeby porównywać koszt strojenia agenta, każda dodana mechanika
 musi stawiać przed nim prawdziwą decyzję, czyli taką, w~której obie opcje mają
-zysk i~koszt, a~lepsza zależy od stanu gry. W~pierwszej wersji gry tak nie było:
-kosz wygrywał zawsze, korona niczego nie zmieniała, tłum przeciwników nie
-powstawał, a~kara za czas premiowała szybką śmierć (szczegóły w~podrozdziale~\ref{sec:strojenie}). Przed treningiem trzeba było więc dostroić
-samą mechanikę. Jak dotąd to strojenie okazało się trudniejsze niż strojenie
-hiperparametrów agenta, i~wniosek z~niego opisuję w~podrozdziale~\ref{sec:wnioski-strojenie}.
+zysk i~koszt, a~lepsza zależy od stanu gry. Pierwsza wersja gry miała cztery wady,
+które to wykluczały (podrozdział~\ref{sec:wady}), więc przed treningiem
+dostroiłem samą mechanikę. Jak dotąd to strojenie okazało się trudniejsze niż
+strojenie hiperparametrów agenta. Wniosek z~niego opisuję w~podrozdziale~\ref{sec:wnioski-strojenie}.
 
 Na każdym wydaniu wytrenuję agenta tym samym algorytmem (PPO z~biblioteki
 stable-baselines3) i~porównam, ile strojenia (hiperparametry, nagroda, start
@@ -167,26 +166,42 @@ zawsze przekazuje jej ziarno.
 
 Agent nie widzi pełnego stanu, więc środowisko jest częściowo obserwowalne.
 Dostaje wektor 42 liczb o~stałej długości z~przedziału $[-1, 1]$. Wrapper
-deklaruje go jako \kod{Box(-1, 1, (42,), float32)}, a~test w~\kod{rl/tests/test\_env.py} sprawdza, że obserwacje agenta losowego
+deklaruje go jako \kod{Box(-1, 1, (42,), float32)}, a~test
+w~\kod{rl/tests/test\_env.py} sprawdza, że obserwacje agenta losowego
 i~heurystycznego mieszczą się w~tych granicach we wszystkich wydaniach i~na
-wszystkich poziomach trudności.
-Pozycje innych obiektów są względne wobec gracza i~podzielone przez wymiary
-areny, a~brakujący obiekt zastępują wartości $(0, 0, 1)$. Agent widzi trzech
-najbliższych mooków i~dwóch obrońców kosza, a~o~reszcie tłumu informuje go
-jedna liczba, czyli odsetek zapełnienia (\kod{chasers\_frac}). Nie widzi też,
-czy przeciwnik jest szybki. Obserwację traktuję jak stan z~jednym wyjątkiem: okno swisha (25 albo
-15\,px) zależy od tego, czy gracz szedł w~poprzednim kroku agenta, a~tej
-informacji w~obserwacji nie ma, więc agent bez pamięci jej nie widzi.
-Planowanym środkiem zaradczym jest stos klatek (\kod{-{}-frame-stack}). W~pomiarach rozpoznawczych pamięć czterech klatek dała jednak gorszy wynik
-(\dec{33}{4} wobec \dec{46}{8}), więc sprawdzę ją osobno.
+wszystkich poziomach trudności. Pozycje innych obiektów są względne wobec gracza
+i~podzielone przez wymiary areny, a~brakujący obiekt zastępują wartości
+$(0, 0, 1)$.
 
-Każde wydanie dopisuje swoje cechy na końcu poprzedniego układu, a~obserwacja v0.4 jest prefiksem obserwacji v0.5. Dzięki temu obserwację
-starszego wydania da się dopełnić zerami do układu nowszego, co jest potrzebne
-przy uczeniu z~curriculum.
+Obserwacja jest niepełna pod trzema względami:
+\begin{itemize}
+    \item Tłum: agent widzi trzech najbliższych \textit{mooków} i~dwóch
+          obrońców kosza, a~o~reszcie informuje go jedna liczba, odsetek
+          zapełnienia (\kod{chasers\_frac}).
+    \item Szybkość przeciwnika: obserwacja nie mówi, czy przeciwnik jest
+          szybki.
+    \item Ruch z~poprzedniego kroku: obserwację traktuję jak stan
+          z~jednym wyjątkiem. Okno \textit{swisha} (25 albo 15\,px) zależy od
+          tego, czy gracz szedł w~poprzednim kroku agenta, a~tej informacji
+          w~obserwacji nie ma, więc agent bez pamięci jej nie widzi. Planowanym
+          środkiem zaradczym jest stos klatek
+          (\kod{-{}-frame-stack}). W~pomiarach rozpoznawczych pamięć czterech
+          klatek dała jednak gorszy wynik (\dec{33}{4} wobec \dec{46}{8}), więc
+          sprawdzę ją osobno (podrozdział~\ref{sec:strojenie}).
+\end{itemize}
 
-\begin{table}[htb]
+Każde wydanie dopisuje swoje cechy na końcu poprzedniego układu, a~obserwacja
+v0.4 jest prefiksem obserwacji v0.5. Dzięki temu obserwację starszego wydania da
+się dopełnić zerami do układu nowszego, co jest potrzebne przy uczeniu
+z~curriculum.
+
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Obserwacja agenta w~wydaniu v0.5. Sumy cech dla wcześniejszych wydań
+(19, 20, 30 i~38) podaje tabela~\ref{tab:wydania}. Lista wszystkich cech jest
+w~README wydania v0.5.}
+\label{tab:obs}
 \begin{tabular}{@{}L{0.17\textwidth}L{0.46\textwidth}rrr@{}}
 \toprule
 Grupa & Składowe & Liczba & Indeksy & Od \\
@@ -210,32 +225,44 @@ Plan trasy & wektor do następnej obręczy, seria, okno serii & 4 & 38--41 & v0.
 Razem & & 42 & & \\
 \bottomrule
 \end{tabular}
-\caption{Obserwacja agenta w~wydaniu v0.5. Liczby w~grupach sumują się do 19
-(v0.1), 20 (v0.2), 30 (v0.3), 38 (v0.4) i~42 cech (v0.5). Lista wszystkich
-cech jest w~README wydania v0.5.}
-\label{tab:obs}
 \end{table}
 
-Obręcz pojawia się po krótkiej przerwie (od v0.3; w~v0.1 i~v0.2 od razu) w~losowym miejscu areny. W~v0.1--v0.4
-wylosowany punkt leży co najmniej 220\,px od gracza w~chwili pojawienia się
-obręczy. W~v0.5 agent widzi z~wyprzedzeniem, gdzie powstanie następna obręcz
-(podgląd, wektor do niej jest w~grupie „Plan trasy”). Podgląd losuję przy
-pojawieniu się obręczy, co najmniej 240\,px od niej. Gdy obręcz zostaje trafiona
-albo wygasa, a~podgląd leży bliżej niż 330\,px od gracza, losuję go od nowa:
-co najmniej 330\,px od gracza i~co najmniej 240\,px od znikającej obręczy,
-w~80 próbach. Jeśli żaden punkt nie spełnia obu warunków (gdy gracz stoi
-w~środku areny, najdalszy dozwolony punkt leży około 295\,px od niego), biorę
-kandydata z~największym $\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/240)$.
-Po trafieniu podgląd jest już ostateczny. Reguła obowiązuje tylko w~v0.5.
-Powód i~pomiary opisuję w~podrozdziale~\ref{sec:swish05}.
+\paragraph{Losowanie obręczy, podglądu i~korony.}
+Obręcz pojawia się po krótkiej przerwie (od v0.3; w~v0.1 i~v0.2 od razu)
+w~losowym miejscu areny. Miejsce wybierają trzy reguły:
+\begin{itemize}
+    \item v0.1--v0.4, obręcz: wylosowany punkt leży co najmniej
+          220\,px od gracza w~chwili pojawienia się obręczy.
+    \item v0.5, podgląd: agent widzi z~wyprzedzeniem, gdzie powstanie
+          następna obręcz (wektor do niej jest w~grupie ,,Plan trasy''). Podgląd
+          losuję przy pojawieniu się obręczy, co najmniej 240\,px od niej.
+    \item v0.5, przelosowanie: gdy obręcz zostaje trafiona albo wygasa,
+          a~podgląd leży bliżej niż 330\,px od gracza, losuję go od nowa: co
+          najmniej 330\,px od gracza i~co najmniej 240\,px od znikającej
+          obręczy, w~80 próbach. Jeśli żaden punkt nie spełnia obu warunków
+          (gdy gracz stoi w~środku areny, najdalszy dozwolony punkt leży około
+          295\,px od niego), biorę kandydata z~największym
+          $\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/240)$. Po trafieniu
+          podgląd jest już ostateczny.
+\end{itemize}
+Podgląd i~przelosowanie obowiązują tylko w~v0.5. Powód i~pomiary opisuję
+w~podrozdziale~\ref{sec:swish05}.
+
+Pozycję korony (od v0.4) losuję osobno: co najmniej 330\,px od gracza i~co
+najmniej 300\,px od obręczy, w~60 losowaniach. Gdy żaden kandydat nie spełnia obu
+warunków, biorę tego z~największym
+$\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/300)$. Różnicę między tym
+algorytmem a~kodem wzorca opisuje podrozdział~\ref{sec:wzorzec}.
 
 \subsection{Akcje}
 
 Przestrzeń akcji to \kod{MultiDiscrete([9, 2])}, czyli 18 kombinacji.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Akcje agenta i~ich skutki.}
+\label{tab:akcje}
 \begin{tabular}{@{}L{0.18\textwidth}L{0.72\textwidth}@{}}
 \toprule
 Składowa & Opis \\
@@ -254,13 +281,11 @@ Rim out (od v0.2) & Zapas zasięgu powyżej 60\,px (przeładowanie) obija obręc
                     i~kończy się pudłem. \\
 \bottomrule
 \end{tabular}
-\caption{Akcje agenta i~ich skutki.}
-\label{tab:akcje}
 \end{table}
 
 Akcja spoza tego zbioru kończy się wyjątkiem \kod{ValueError}. Rzut poza
 zasięgiem jest dozwolony i~kończy się niecelną piłką. Spowolnienie podczas
-ładowania sprawia, że swish ma koszt, bo każda sekunda ładowania to sekunda
+ładowania sprawia, że \textit{swish} ma koszt, bo każda sekunda ładowania to sekunda
 wolniejszej ucieczki.
 
 \subsection{Funkcja nagrody}
@@ -272,9 +297,12 @@ gracza od obręczy, a~$D \approx 755$\,px to przekątna areny. Dzięki niemu
 zbliżanie się do obręczy jest lekko nagradzane. Kary za sam upływ czasu nie ma
 (\kod{per\_tick} wynosi 0).
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Składniki nagrody. Mnożnik serii $m = \min(2,\ 1 + \dec{0}{25}(k-1))$,
+gdzie $k$ to długość serii (od v0.5, wcześniej $m = 1$).}
+\label{tab:nagroda}
 \begin{tabular}{@{}L{0.20\textwidth}rL{0.50\textwidth}r@{}}
 \toprule
 Składnik & Wartość & Kiedy & Od \\
@@ -293,27 +321,28 @@ Składnik & Wartość & Kiedy & Od \\
 \kod{per\_tick} & $0$ & upływ czasu & v0.1 \\
 \bottomrule
 \end{tabular}
-\caption{Składniki nagrody. Mnożnik serii $m = \min(2,\ 1 + \dec{0}{25}(k-1))$,
-gdzie $k$ to długość serii (od v0.5, wcześniej $m = 1$).}
-\label{tab:nagroda}
 \end{table}
 
-Trafienie za 2 punkty ma wartość 1 i~jest punktem odniesienia. Utrata serca
-kosztuje tyle samo, a~przy tym skraca epizod, więc faktyczna kara jest większa.
-Niecelny rzut i~rim out mają małe kary, żeby agent nie rzucał bez sensu.
-Wygaśnięcie obręczy kosztuje $-\dec{0}{1}$. Przed rewizją środowiska kara
-wynosiła $-\dec{0}{5}$ (podrozdział~\ref{sec:strojenie}).
-Składnik kształtujący jest mały. Zbliżenie się do obręczy o~400\,px daje około
-\dec{0}{26}, czyli dużo mniej niż trafienie. Za samo złapanie korony nagroda
-wynosi 0. Agent dostaje punkty dopiero za mooki, które korona wyrzuci, więc
-koronę opłaca się brać wtedy, gdy jest co wymiatać.
+Punktem odniesienia jest trafienie za 2 punkty (wartość 1). Utrata serca kosztuje
+tyle samo, a~przy tym skraca epizod, więc faktyczna kara jest większa. Niecelny
+rzut i~rim out mają małe kary, żeby agent nie rzucał bez sensu. Wygaśnięcie
+obręczy kosztuje $-\dec{0}{1}$ (przed rewizją środowiska $-\dec{0}{5}$,
+podrozdział~\ref{sec:strojenie}). Składnik kształtujący jest mały: zbliżenie się
+do obręczy o~400\,px daje około \dec{0}{26}, czyli dużo mniej niż trafienie.
+Złapana korona nie daje nagrody, a~punkty agent dostaje za \textit{mooki}, które
+wyrzuci, więc opłaca się ją brać wtedy, gdy jest co wymiatać.
 
-Zachowania, które będę sprawdzał pod kątem nadużywania nagrody, to zbieranie
-samych koron, rzucanie samych swishy z~pominięciem ucieczki i~bierne
-przeżywanie bez rzucania. Środowisko zapisuje sumę każdego składnika osobno
+Pod kątem nadużywania nagrody będę sprawdzał trzy zachowania:
+\begin{itemize}
+    \item zbieranie samych koron,
+    \item rzucanie samych \textit{swishy} z~pominięciem ucieczki,
+    \item bierne przeżywanie bez rzucania.
+\end{itemize}
+Środowisko zapisuje sumę każdego składnika osobno
 (\kod{info["reward\_parts"]}), więc da się to wykryć w~logach. Polityki
 skrajne (tylko korony, tylko kosze, zawsze łap koronę od razu) policzyłem
-dla wydań v0.4 i~v0.5 i~żadna nie bije agenta \kod{crown3} (podrozdział~\ref{sec:akceptacja}).
+dla wydań v0.4 i~v0.5 i~żadna nie bije agenta \kod{crown3}
+(podrozdział~\ref{sec:akceptacja}).
 
 \subsection{Warunki zakończenia epizodu}
 
@@ -329,40 +358,44 @@ dla wydań v0.4 i~v0.5 i~żadna nie bije agenta \kod{crown3} (podrozdział~\ref{
 
 Trzy poziomy trudności D1--D3 są wspólne dla wszystkich wydań. Poziom
 trudności to punkt startowy (ile przeciwników i~jak często się pojawiają)
-oraz tempo narastania presji. Sufit liczby mooków rośnie z~czasem według wzoru
+oraz tempo narastania presji. Sufit liczby \textit{mooków} rośnie z~czasem według wzoru
 $\min\bigl(25,\ c + \lfloor t / g \rfloor\bigr)$, gdzie $c$ to wartość
 startowa (\kod{chasers}), a~$g$ to okres wzrostu (\kod{grow}). Odstęp między
 pojawieniami się mooków maleje liniowo od $s$ (\kod{spawn\_every}) do
 $\mathit{ramp}_{\min} \cdot s$ w~czasie $\mathit{ramp}_t$ i~dalej się nie
 zmienia. Tabela~\ref{tab:trudnosc} podaje wszystkie parametry.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
-\footnotesize
-\setlength{\tabcolsep}{2.5pt}
-\begin{tabular}{@{}lrrrrrrrr@{}}
-\toprule
-Poziom & chasers & spawn\_every & fast\_share & grow & ramp\_min & ramp\_t
- & hoop\_time & obrońcy \\
-\midrule
-D1 & 4 & \dec{8}{0} & 0 & 15 & \dec{0}{6} & 90 & 7 & 1 \\
-D2 & 6 & \dec{5}{5} & 0 & 15 & \dec{0}{5} & 90 & 6 & 1 \\
-D3 & 7 & \dec{4}{5} & \dec{0}{10} & 8 & \dec{0}{3} & 60 & 5 & 2 \\
-\bottomrule
-\end{tabular}
 \caption{Poziomy trudności (\kod{config.DIFFICULTIES}). Czasy w~sekundach. Obrońcy
 kosza występują od v0.3, pozostałe parametry we wszystkich wydaniach.}
 \label{tab:trudnosc}
+\begin{tabularx}{\textwidth}{@{}>{\ttfamily}l r r r Y@{}}
+\toprule
+\rmfamily Parametr & D1 & D2 & D3 & Znaczenie \\
+\midrule
+chasers      & 4 & 6 & 7 & sufit mooków na starcie (rośnie o~1 co \kod{grow} s) \\
+spawn\_every & \dec{8}{0} & \dec{5}{5} & \dec{4}{5} & odstęp między pojawieniami mooków na starcie \\
+fast\_share  & 0 & 0 & \dec{0}{10} & prawdopodobieństwo, że nowy mook jest szybki (95 zamiast 55\,px/s) \\
+grow         & 15 & 15 & 8 & co ile sekund sufit mooków rośnie o~1 \\
+ramp\_min    & \dec{0}{6} & \dec{0}{5} & \dec{0}{3} & końcowy mnożnik odstępu między pojawieniami \\
+ramp\_t      & 90 & 90 & 60 & czas dojścia do \kod{ramp\_min} \\
+hoop\_time   & 7 & 6 & 5 & czas obręczy od pojawienia do wygaśnięcia \\
+orbiters     & 1 & 1 & 2 & liczba obrońców kosza (od v0.3) \\
+\bottomrule
+\end{tabularx}
 \end{table}
 
 Przykład dla D2: sufit wynosi 6 do 15. sekundy, 7 od 15. sekundy i~14 po 120\,s,
 a~odstęp spawnu spada z~\dec{5}{5} s do \dec{2}{75} s po 90\,s (poziom D3 po 120\,s
 dopuszcza już 22 mooki). Żaden parametr na D3 nie jest łagodniejszy niż na D2
-ani na D2 niż na D1. Zasada addytywności wyklucza też osobne, łagodniejsze poziomy dla wybranych
-wydań. Próbę z~łagodniejszym D2 odrzuciłem (podrozdział~\ref{sec:strojenie}).
+ani na D2 niż na D1. Zasada addytywności (podrozdział~\ref{sec:zalozenia})
+wyklucza też osobne, łagodniejsze poziomy dla wybranych wydań. Próbę
+z~łagodniejszym D2 odrzuciłem (podrozdział~\ref{sec:strojenie}).
 
 \subsection{Założenia i~ograniczenia środowiska}
+\label{sec:zalozenia}
 
 \begin{itemize}
     \item Arena ma stały rozmiar i~nie ma przeszkód. Czas jest dyskretny
@@ -385,13 +418,14 @@ tych zmianach.
 
 %% ------------------------------------------------------------------ 4
 \section{Implementacja}
+\label{sec:implementacja}
 
 \subsection{Struktura repozytorium}
 
 Repozytorium ma jeden katalog na wydanie gry, osobne katalogi na kod uczący
 agenta i~na pomiary środowiska oraz katalog z~wynikami.
 
-{\footnotesize
+\begin{blokkodu}
 \begin{verbatim}
 basketball-dodger/
 |-- v0_1 ... v0_5/        wydania gry, każde samodzielne
@@ -410,12 +444,12 @@ basketball-dodger/
 |   |-- acceptance.py       akceptacja rewizji
 |   `-- figures.py, screens.py   rysunki i zrzuty do raportu
 |-- results/              CSV i krzywe; wyniki starej gry w stara_gra/
-|-- docs/superpowers/     spec, dokument ewolucji, plan, archiwum pomiarów
+|-- docs/superpowers/     spec, ewolucja, plan, archiwum pomiarów
 |-- Raport/               to sprawozdanie (LaTeX)
 |-- CHANGELOG.md
 `-- README.md
 \end{verbatim}
-}
+\end{blokkodu}
 
 Każde wydanie jest kompletną kopią: zmianę wspólną trzeba nanieść w~pięciu
 miejscach, ale wydanie można uruchomić, przetestować i~oceniać bez reszty
@@ -442,47 +476,78 @@ przekazuje akcję do \kod{Game.step} i~zwraca obserwację jako tablicę
 
 Metoda \kod{reset(seed=s)} przekazuje grze dokładnie ziarno $s$, więc epizod
 ewaluacyjny jest identyczny z~epizodem agenta bazowego w~\kod{evaluate.py}
-o~tym samym ziarnie. Metoda \kod{reset()} bez ziarna losuje ziarno gry
-z~generatora \kod{np\_random}, który Gymnasium ustawia przy pierwszym
-\kod{reset(seed=...)}. Cały ciąg epizodów treningowych zależy więc tylko od
-ziarna podanego na początku. Użyte ziarno gry trafia do słownika \kod{info}
-pod kluczem \kod{game\_seed}.
+o~tym samym ziarnie. Metoda \kod{reset()} bez ziarna losuje je z~generatora
+\kod{np\_random}, który Gymnasium ustawia przy pierwszym \kod{reset(seed=...)},
+więc cały ciąg epizodów treningowych zależy tylko od ziarna podanego na
+początku. Użyte ziarno gry trafia do słownika \kod{info} pod kluczem
+\kod{game\_seed}.
 
 Skrypt \kod{rl/evaluate.py} ocenia przez wrapper agenta bazowego albo model
-zapisany przez stable-baselines3. Używa tych samych ziaren co \kod{evaluate.py}
-wydania (5000, 5001, \ldots) i~zapisuje CSV o~tych samych kolumnach. Dla
+zapisany przez stable-baselines3, na tych samych ziarnach co \kod{evaluate.py}
+wydania (5000, 5001, \ldots), i~zapisuje CSV o~tych samych kolumnach. Dla
 wszystkich agentów bazowych pięciu wydań, po 30 epizodów na każdym z~trzech
-poziomów trudności, oba skrypty dają identyczne pliki CSV, co sprawdza też
-test \kod{rl/tests/test\_evaluate.py}. Agent RL jest więc oceniany na tych samych
+poziomów trudności, oba skrypty dają identyczne pliki CSV (sprawdza to test
+\kod{rl/tests/test\_evaluate.py}), więc agent RL jest oceniany na tych samych
 epizodach co agenci bazowi.
 
-Używam pięciu rozłącznych zakresów ziaren: 0--4 to ziarna treningu,
-9000 i~dalsze służą do walidacji w~trakcie treningu, 5000 i~dalsze do
-raportowania wyników (na nich stroiłem środowisko), 7000 i~dalsze do
-akceptacji rewizji środowiska, a~11000 i~dalsze do akceptacji forków korony.
-Ziarna 7000+ służyły wcześniej do stroienia korony na kopii (spike), więc
-dla korony nie są niezależne.
+Ziarna dzielę na rozłączne zakresy (tabela~\ref{tab:ziarna}). Ziarna 7000+
+służyły wcześniej do strojenia korony na kopii (\textit{spike}), więc dla korony
+nie są niezależne.
+
+\begin{table}[!htbp]
+\centering
+\tabfont
+\footnotesize
+\caption{Zakresy ziaren.}
+\label{tab:ziarna}
+\begin{tabular}{@{}lL{0.58\textwidth}L{0.2\textwidth}@{}}
+\toprule
+Zakres & Rola & Użycie \\
+\midrule
+0--4 & ziarna treningu & \ref{sec:agent-rl} \\
+5000+ & raportowanie wyników, stroiłem na nich środowisko (agenci bazowi:
+  5000--5029, 30 epizodów) & tab.~\ref{tab:baseline} \\
+7000+ & akceptacja rewizji (100 epizodów); dla korony niezależne nie są,
+  bo służyły do jej strojenia na kopii & \ref{sec:akceptacja} \\
+9000+ & walidacja w~trakcie treningu, ocena strojenia PPO (9000--9019,
+  20 epizodów) & \ref{sec:agent-rl} \\
+11000+ & akceptacja forków korony & \ref{sec:akceptacja} \\
+20000+ & demonstracje agenta bazowego do startu z~demonstracji (300
+  epizodów) & \ref{sec:agent-rl} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Zgodność z~kodem wzorca}
+\label{sec:wzorzec}
 
 Środowisko było stroione na osobnej kopii (spike) z~nakładanymi nadpisaniami
 stałych. Żeby wyniki tego strojenia dotyczyły kodu, który oddaję, napisałem
 skrypt \kod{analysis/reference.py}. Uruchamia on ten sam epizod w~wydaniu
 z~repozytorium i~w~kodzie wzorca i~porównuje liczbę ticków, wynik, serca,
-statystyki, zwrot oraz obserwacje co 30 kroków. Dla wszystkich pięciu wydań,
+statystyki, zwrot oraz obserwacje co 30 kroków.
+
+Dla wszystkich pięciu wydań,
 na ziarnach 5000--5029 i~wszystkich trzech poziomach trudności, skrypt
-zgłasza zgodność. Dzięki temu pomiary z~podrozdziału
-\ref{sec:strojenie}, wykonane na kodzie wzorca, można przenosić na wydania z~repozytorium. Są trzy udokumentowane wyjątki po stronie wzorca. Cechę \kod{wave\_chasers}
-przeliczam wzorem ze specyfikacji, tak jak w~kodzie rund PPO. Pozycję korony
-losuję algorytmem z~repozytorium (\kod{reference\_crown\_point}): wzorzec,
-gdy żaden z~60 kandydatów nie spełnia obu warunków odległości, bierze ostatnie
-losowanie, a~repozytorium kandydata z~największym
-$\min(d_{\text{gracz}}/330,\ d_{\text{obręcz}}/300)$. Trzeci wyjątek
-(\kod{patch\_reference\_hoops}, tylko v0.5) to reguła obręczy z~podrozdziału
-\ref{sec:swish05}: archiwalny kod nie przelosowuje podglądu przy trafieniu,
-więc nakładam tę regułę na wzorzec.
+zgłasza zgodność, więc pomiary z~podrozdziału~\ref{sec:strojenie}, wykonane
+na kodzie wzorca, można przenosić na wydania z~repozytorium. Są trzy
+udokumentowane wyjątki po stronie wzorca:
+
+\begin{enumerate}
+    \item Cechę \kod{wave\_chasers} przeliczam wzorem ze specyfikacji, tak jak
+          w~kodzie rund PPO.
+    \item Pozycję korony losuję funkcją \kod{reference\_crown\_point}
+          z~repozytorium. Gdy żaden z~60 kandydatów nie spełnia
+          obu warunków odległości, wzorzec bierze ostatnie losowanie, a~repozytorium
+          kandydata o~największej wartości wyrażenia
+          $\min(d_{\text{gracz}}/330,\allowbreak\ d_{\text{obręcz}}/300)$.
+    \item Regułę obręczy z~podrozdziału~\ref{sec:swish05}
+          (\kod{patch\_reference\_hoops}, tylko v0.5) nakładam na wzorzec,
+          bo archiwalny kod nie przelosowuje podglądu przy trafieniu.
+\end{enumerate}
 
 \subsection{Agent bazowy}
+\label{sec:agent-bazowy}
 
 Agenci bazowi korzystają bezpośrednio ze stanu gry, bez wektora obserwacji.
 Dwaj pierwsi to kontrole, trzej kolejni to coraz bardziej rozbudowane
@@ -490,7 +555,7 @@ strategie ręczne.
 
 \begin{itemize}
     \item \kod{random} losuje akcję w~każdym kroku.
-    \item \kod{evader} tylko ucieka przed mookami i~nigdy nie rzuca. To kontrola
+    \item \kod{evader} tylko ucieka przed \textit{mookami} i~nigdy nie rzuca. To kontrola
           nagrody. Gdyby wygrywał z~agentem rzucającym, nagroda premiowałaby
           unikanie gry.
     \item \kod{heuristic} to ręcznie napisana strategia. Podchodzi do obręczy na
@@ -507,13 +572,19 @@ strategie ręczne.
           albo korona żyje krócej niż 1\,s).
 \end{itemize}
 
-Agent \kod{crown3} jest najsilniejszym punktem odniesienia dla
-agenta uczącego się, a~jego reguła służy jako demonstracja przy starcie z~demonstracji (podrozdział~\ref{sec:agent-rl}). Tabela~\ref{tab:baseline} podaje wyniki agentów bazowych
-w~wydaniu v0.5 na ziarnach 5000--5029.
+Agent \kod{crown3} jest najsilniejszym punktem odniesienia dla agenta
+uczącego się, a~jego reguła służy jako demonstracja przy starcie z~demonstracji
+(podrozdział~\ref{sec:agent-rl}). Wyniki agentów bazowych w~wydaniu v0.5
+podaje tabela~\ref{tab:baseline}.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Agenci bazowi w~wydaniu v0.5: średni zwrot epizodu i~średni czas
+przeżycia w~sekundach, 30 epizodów na komórkę, ziarna 5000--5029. Odchylenia
+standardowe zwrotu mieszczą się między 0,1 (\kod{random} na D2 i~\kod{evader} na D3) a~14,1
+(\kod{crown3} na D1) i~są w~pliku \kod{results/baseline\_v0\_5.md}.}
+\label{tab:baseline}
 \begin{tabular}{@{}lccc@{}}
 \toprule
 Agent & D1 & D2 & D3 \\
@@ -525,11 +596,6 @@ Agent & D1 & D2 & D3 \\
 \kod{crown3}    & \dec{41}{4} / 107 & \dec{28}{8} / 96 & \dec{15}{1} / 56 \\
 \bottomrule
 \end{tabular}
-\caption{Agenci bazowi w~wydaniu v0.5: średni zwrot epizodu i~średni czas
-przeżycia w~sekundach, 30 epizodów na komórkę, ziarna 5000--5029. Odchylenia
-standardowe zwrotu mieszczą się między 0,1 (\kod{random} na D2 i~\kod{evader} na D3) a~14,1
-(\kod{crown3} na D1) i~są w~pliku \kod{results/baseline\_v0\_5.md}.}
-\label{tab:baseline}
 \end{table}
 
 \subsection{Agent uczący się}
@@ -543,9 +609,11 @@ dwie sieci w~pełni połączone z~dwiema warstwami po 64 neurony. Trening
 uruchamia \kod{python -m rl.train}, a~wyniki, konfiguracja i~krzywe trafiają do
 katalogu \kod{results/ppo\_<wydanie>\_d<trudność>\_s<ziarno>}.
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Hiperparametry PPO (domyślne wartości w~\kod{rl/train.py}).}
+\label{tab:ppo}
 \begin{tabular}{@{}lr@{\qquad}lr@{}}
 \toprule
 Parametr & Wartość & Parametr & Wartość \\
@@ -558,42 +626,47 @@ learning rate & $3 \cdot 10^{-4}$ & rozmiar paczki & 256 \\
 \texttt{vf\_coef} & \dec{0}{5} & \texttt{max\_grad\_norm} & \dec{0}{5} \\
 \bottomrule
 \end{tabular}
-\caption{Hiperparametry PPO (domyślne wartości w~\kod{rl/train.py}).}
-\label{tab:ppo}
 \end{table}
 
+\paragraph{Strojenie hiperparametrów.}
 Wartości z~tabeli~\ref{tab:ppo} pochodzą ze strojenia na starej grze (wydanie
-v0.5, poziom D2, 500\,tys. kroków na próbę, dwa ziarna treningu, ocena na
-20 epizodach z~ziaren 9000--9019). Przeszukałem 23 ustawienia w~trzech
-rundach: $\gamma$ (0,95--0,998), parę learning rate i~\texttt{ent\_coef} oraz
-rozmiar sieci z~długością rolloutu. Zwrot rósł do $\gamma = \dec{0}{995}$
-(średnia z~dwóch ziaren: \dec{2}{9} dla 0,95, \dec{10}{2} dla 0,98,
-\dec{15}{3} dla 0,99, \dec{16}{3} dla 0,995, \dec{14}{6} dla 0,998). Najlepsza
-para to learning rate $3 \cdot 10^{-4}$ z~\texttt{ent\_coef} \dec{0}{01}
-(\dec{16}{3}), a~przy $10^{-4}$ jedno z~ziaren niemal nic się nie nauczyło.
-Różnice między rozmiarami sieci i~rolloutu mieściły się w~rozrzucie między
-ziarnami (do 9 punktów zwrotu), więc wybrałem najszybszą konfigurację
-$64 \times 64$ z~128 krokami (\dec{17}{5} na obu ziarnach). Dwa ziarna na
-ustawienie wystarczają do odrzucenia skrajnych wartości, ale nie do
+v0.5, poziom D2): 23 ustawienia w~trzech rundach po 500\,tys. kroków, dwa
+ziarna treningu, ocena na 20 epizodach z~ziaren 9000--9019
+(tabela~\ref{tab:ziarna}). Przeszukałem $\gamma$ (0,95--0,998), parę
+\textit{learning rate} i~\texttt{ent\_coef} oraz rozmiar sieci z~długością
+\textit{rolloutu}. Zwrot rósł
+do $\gamma = \dec{0}{995}$ (średnia z~dwóch ziaren: \dec{2}{9} dla 0,95,
+\dec{10}{2} dla 0,98, \dec{15}{3} dla 0,99, \dec{16}{3} dla 0,995, \dec{14}{6}
+dla 0,998).
+
+Najlepsza para to learning rate $3 \cdot 10^{-4}$
+z~\texttt{ent\_coef} \dec{0}{01} (\dec{16}{3}), a~przy $10^{-4}$ jedno z~ziaren
+niemal nic się nie nauczyło. Różnice między rozmiarami sieci i~rolloutu mieściły
+się w~rozrzucie między ziarnami (do 9 punktów zwrotu), więc wybrałem najszybszą
+konfigurację $64 \times 64$ z~128 krokami (\dec{17}{5} na obu ziarnach). Dwa
+ziarna na ustawienie wystarczają do odrzucenia skrajnych wartości, ale nie do
 uszeregowania ustawień różniących się o~mniej niż około 3 punkty zwrotu.
 
-Strojenie dotyczy gry sprzed rewizji. Do nowej gry przenoszę te same
-wartości bez zmian i~sprawdzę w~eksperymencie E1, czy wystarczają. W~pomiarach rozpoznawczych na nowej grze $\gamma = \dec{0}{999}$ dało raz wynik
+\paragraph{Przeniesienie na nową grę.}
+Strojenie dotyczy gry sprzed rewizji. Do nowej gry przenoszę te same wartości
+bez zmian i~sprawdzę w~eksperymencie E1, czy wystarczają. Pomiary rozpoznawcze
+na nowej grze (tabela~\ref{tab:rundy}) dały dla $\gamma = \dec{0}{999}$ raz wynik
 lepszy (+\dec{2}{9} zwrotu po 10\,mln kroków), a~raz gorszy (z~\dec{33}{9} na
 \dec{25}{9} po 2\,mln kroków), więc $\gamma$ zostaje parametrem do zbadania.
-Wcześniejsze wyniki PPO na starej grze (zwrot około 24 po 2\,mln kroków, życie
-około 22\,s wobec 46--60\,s u~agentów bazowych) nie są już ważne i~policzę je od
-nowa.
+Wyniki PPO na starej grze (tabela~\ref{tab:stara}) nie są już ważne i~policzę je
+od nowa.
 
+\paragraph{Narzędzia zmieniające start treningu.}
 Dwa narzędzia zmieniają start treningu i~są częścią pytania badawczego, bo
 dopisują pracę do strojenia agenta.
 
 \begin{itemize}
     \item Start z~demonstracji (\kod{rl/bc.py}). Sieć uczy się naśladować agenta
-          bazowego (\kod{crown3}), który gra 300 epizodów na ziarnach 20000 i~dalszych.
-          Polityka uczy się jego akcji przez entropię krzyżową, a~głowa wartości
-          przewiduje zdyskontowane zwroty. Dziesiąta część próbek służy do
-          pomiaru dokładności. Otrzymany model jest punktem startu dla PPO.
+          bazowego (\kod{crown3}), który gra 300 epizodów na ziarnach 20000+
+          (tabela~\ref{tab:ziarna}). Polityka uczy się jego akcji przez entropię
+          krzyżową, a~głowa wartości przewiduje zdyskontowane zwroty. Dziesiąta
+          część próbek służy do pomiaru dokładności. Otrzymany model jest punktem
+          startu dla PPO.
     \item Start z~tłumu (\kod{reset(options=\{"crowd\_t0": t\})} i~parametr
           \kod{crowd\_p}). Wrapper przewija grę botem bez łapania korony do
           chwili $t_0$, uzupełnia serca i~dopiero wtedy oddaje sterowanie agentowi.
@@ -604,57 +677,71 @@ dopisują pracę do strojenia agenta.
 \end{itemize}
 
 Modele z~rozpoznawczych treningów PPO opisanych w~podrozdziale~\ref{sec:strojenie}
-powstały na układzie obserwacji, w~którym cechy \kod{chasers\_frac}, \kod{wave\_chasers} i~\kod{crown\_eta}
-stały na końcu wektora, za cechami v0.5. Wydania w~repozytorium mają układ zachowujący prefiks, więc tamte
-modele nie pasują do obecnego kodu. Traktuję je jako rozpoznanie, a~wyniki w~rozdziale~6 policzę od nowa.
+powstały na układzie obserwacji, w~którym cechy \kod{chasers\_frac},
+\kod{wave\_chasers} i~\kod{crown\_eta} stały na końcu wektora, za cechami v0.5.
+Wydania w~repozytorium mają układ zachowujący prefiks, więc tamte modele nie
+pasują do obecnego kodu. Traktuję je jako rozpoznanie, a~wyniki w~rozdziale~\ref{sec:wyniki}
+policzę od nowa.
 
 \subsection{Strojenie środowiska}
 \label{sec:strojenie}
 
-Ten podrozdział opisuje, jak pierwsza wersja gry zmieniła się w~obecną, i~dlaczego. Źródłem są pomiary z~dokumentu ewolucji środowiska
+Pomiary pochodzą z~dokumentu ewolucji środowiska
 (\nolinkurl{docs/superpowers/ewolucja-srodowiska-2026-12-17.md}) i~ze specyfikacji
-decyzji w~repozytorium. Wszystkie liczby pochodzą z~symulacji.
+decyzji w~repozytorium, a~wszystkie liczby z~symulacji. Wady pierwszej wersji
+opisuje podrozdział~\ref{sec:wady}, chronologię rund tabela~\ref{tab:rundy},
+a~wyniki akceptacji podrozdział~\ref{sec:akceptacja}.
 
 \subsubsection{Metody pomiaru}
 
-Forki kontrfaktyczne polegają na skopiowaniu stanu gry w~chwili decyzji i~rozegraniu dalszego ciągu dwiema politykami (na przykład „zwab i~złap
-koronę” kontra „zignoruj koronę”). Różnica zwrotów, grupowana po stanie
-(liczba mooków), mówi, ile warta jest decyzja w~tym stanie. Przejście
-tej różnicy przez zero oznacza, że opłacalna opcja zmienia się ze stanem, czyli że
-decyzja jest prawdziwa. Do porównań agentów używam testu sparowanego (te
-same ziarna), a~do wykrywania zachowań zdegenerowanych polityk skrajnych
-(„tylko korony”, „tylko kosze”).
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Forki kontrfaktyczne.] Kopiuję stan gry w~chwili decyzji i~rozgrywam
+          dalszy ciąg dwiema politykami (na przykład ,,zwab i~złap koronę'' kontra
+          ,,zignoruj koronę''). Różnica zwrotów, grupowana po stanie (liczba
+          \textit{mooków}), mówi, ile warta jest decyzja w~tym stanie.
+    \item[Przejście przez zero.] Jeśli ta różnica zmienia znak ze stanem,
+          opłacalna opcja zmienia się ze stanem, czyli decyzja jest prawdziwa.
+    \item[Test sparowany.] Agentów porównuję na tych samych ziarnach.
+    \item[Polityki skrajne.] Wykrywają zachowania zdegenerowane
+          (,,tylko korony'', ,,tylko kosze'').
+\end{description}
 
 \subsubsection{Stan wyjściowy}
+\label{sec:wady}
 
-Pierwsza wersja gry miała cztery wady, które zmierzyłem przeglądem kodu,
-playtestem (60 epizodów na komórkę), forkami i~pierwszym treningiem PPO.
+Pierwszą wersję gry zmierzyłem przeglądem kodu, playtestem (60 epizodów na
+komórkę), forkami i~pierwszym treningiem PPO. Ujawniły cztery wady.
 
-\begin{itemize}
-    \item Kara za czas ($-\dec{0}{001}$ w~ticku) sumowała się do $-\dec{7}{2}$
-          na epizod, czyli więcej niż utrata trzech serc ($-3$). Uciekinier
-          (\kod{evader}) miał zwrot $-\dec{6}{8}$, gorszy od losowego
-          ($-\dec{4}{9}$), więc nagroda premiowała szybką śmierć. Kontrola
-          „czy rzucający agent bije uciekiniera” niczego nie sprawdzała.
-    \item Kosz był strategią dominującą. Trafiony rzut zbijał wszystkie mooki
-          w~promieniu 110\,px, więc rzut był jednocześnie punktami i~ucieczką. Bez
-          tego efektu zwrot heurystyki na D3 spadał o~80\%, a~przeżycie z~29\,s do 19\,s.
-    \item Sufit liczby mooków wynosił 2, 3 i~5 (D1--D3), więc na planszy było
-          średnio 1,5--2,3 mooka. Stan „za dużo przeciwników”, w~którym nie da się
-          dobiec do kosza, w~ogóle nie występował. Do tego błąd spawnu: przy
-          pełnym suficie licznik schodził poniżej zera, więc mook wracał w~następnym ticku po wyczyszczeniu.
-    \item Korona niczego nie zmieniała: jej wyłączenie nie zmieniało zwrotu. W~forkach przy 1--3 mookach korona traciła, a~przy 4--5 dawała remis, czyli
-          nie opłacała się w~żadnym stanie.
-\end{itemize}
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[W1. Kara za czas.] Kara $-\dec{0}{001}$ w~ticku sumowała się do
+          $-\dec{7}{2}$ na epizod, czyli więcej niż utrata trzech serc ($-3$).
+          Uciekinier (\kod{evader}) miał zwrot $-\dec{6}{8}$, gorszy od losowego
+          ($-\dec{4}{9}$), więc nagroda premiowała szybką śmierć. Kontrola ,,czy
+          rzucający agent bije uciekiniera'' niczego nie sprawdzała.
+    \item[W2. Dominujący kosz.] Trafiony rzut zbijał wszystkie \textit{mooki} w~promieniu
+          110\,px, więc był jednocześnie punktami i~ucieczką. Bez tego efektu
+          zwrot heurystyki na D3 spadał o~80\%, a~przeżycie z~29\,s do 19\,s.
+    \item[W3. Brak tłumu.] Sufit liczby mooków wynosił 2, 3 i~5 (D1--D3), więc
+          na planszy było średnio 1,5--2,3 mooka. Stan ,,za dużo przeciwników'',
+          w~którym nie da się dobiec do kosza, nie występował. Do tego błąd
+          spawnu: przy pełnym suficie licznik schodził poniżej zera, więc mook
+          wracał w~następnym ticku po wyczyszczeniu.
+    \item[W4. Korona bez znaczenia.] Wyłączenie korony nie zmieniało zwrotu.
+          W~forkach przy 1--3 mookach korona traciła, a~przy 4--5 dawała remis,
+          więc nie opłacała się w~żadnym stanie.
+\end{description}
 
 PPO wytrenowane na tej grze (wydanie v0.5, D2, trzy ziarna po 2\,mln kroków)
-grało w~sposób, który nazwałem sprintem. Rzucało szybciej niż agenci bazowi
-i~trzymało długą serię, ale ginęło po 22\,s z~trzema utraconymi sercami i~nie
-brało korony (tabela~\ref{tab:stara}).
+grało sprintem: rzucało szybciej niż agenci bazowi i~trzymało długą serię, ale
+ginęło po 22\,s z~trzema utraconymi sercami i~nie brało korony
+(tabela~\ref{tab:stara}).
 
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Stara gra, wydanie v0.5, D2. PPO: trzy ziarna po 2\,mln kroków,
+90 epizodów. Agenci bazowi: ziarna 5000--5029.}
+\label{tab:stara}
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
 Agent & Zwrot & Przeżycie [s] & Seria & Korony \\
@@ -664,49 +751,49 @@ PPO & \dec{24}{1} & 22 & \dec{8}{5} & \dec{0}{00} \\
 \kod{plan} & \dec{28}{9} & 60 & \dec{4}{3} & \dec{0}{37} \\
 \bottomrule
 \end{tabular}
-\caption{Stara gra, wydanie v0.5, D2. PPO: trzy ziarna po 2\,mln kroków,
-90 epizodów. Agenci bazowi: ziarna 5000--5029.}
-\label{tab:stara}
 \end{table}
 
-Zanim zacznę mierzyć koszt strojenia agenta, muszę więc naprawić grę.
+\begin{wniosek}
+Pierwsza wersja gry nie stawiała agentowi żadnej decyzji zależnej od stanu, więc
+zanim zmierzę koszt strojenia agenta, muszę naprawić grę.
+\end{wniosek}
 
 \subsubsection{Zasady, według których poprawiałem grę}
 
 Przyjąłem trzy zasady.
 
 \begin{enumerate}
-    \item Od v0.2 każda mechanika ma stawiać decyzję zależną od stanu: obie opcje mają
-          zysk i~koszt, a~lepsza zależy od sytuacji. Wydanie v0.1 jest rozgrzewką.
-          Sprawdziłem w~nim dwie decyzje (rzucić teraz czy uciekać, gonić obręcz czy
-          odpuścić) i~w~obu jedna opcja dominowała (różnica +2,1 do +3,1), więc
-          zostawiłem je bez dylematu.
-    \item Wydania są addytywne. Każde tylko dokłada mechanikę, a~część wspólna
-          jest identyczna we wszystkich.
-    \item Poziom trudności to punkt startowy plus tempo narastania. D3 nie jest
-          w~żadnym parametrze łagodniejszy od D2, a~D2 od D1.
+    \item Od v0.2 każda mechanika ma stawiać decyzję zależną od stanu: obie
+          opcje mają zysk i~koszt, a~lepsza zależy od sytuacji. Wydanie v0.1 jest
+          rozgrzewką. Sprawdziłem w~nim dwie decyzje (rzucić teraz czy uciekać,
+          gonić obręcz czy odpuścić) i~w~obu jedna opcja dominowała (różnica +2,1
+          do +3,1), więc zostawiłem je bez dylematu.
+    \item Wydania są addytywne (podrozdział~\ref{sec:zalozenia}).
+    \item Poziomy trudności są monotoniczne: D3 nie jest w~żadnym parametrze
+          łagodniejszy od D2, a~D2 od D1 (tabela~\ref{tab:trudnosc}).
 \end{enumerate}
 
-Przyjmuję tezę, że korona to narzędzie późnej gry. Na początku
-epizodu, przy 1--3 mookach, nic nie zmienia albo kosztuje (objazd po koronę
-zabiera obręcz i~serię). Gdy presja rośnie i~agent nie może dobiec do kosza,
-korona czyści drogę i~znacząco pomaga.
+Przyjmuję tezę, że korona to narzędzie późnej gry. Na początku epizodu, przy
+1--3 \textit{mookach}, nic nie zmienia albo kosztuje (objazd po koronę zabiera obręcz
+i~serię). Gdy presja rośnie i~agent nie może dobiec do kosza, korona czyści
+drogę i~znacząco pomaga.
 
 \subsubsection{Rundy strojenia}
 
-Tabela~\ref{tab:rundy} streszcza kolejne rundy. Pierwsze cztery wiersze
+Tabela~\ref{tab:rundy} zapisuje rundy chronologicznie. Pierwsze cztery wiersze
 to pomiary na agentach bazowych (forki), kolejne pięć to treningi PPO na wydaniu
 v0.5, D2, z~dwoma ziarnami treningu na wariant, a~ostatni to przeniesienie na
-wydania v0.1--v0.4 (pomiary na agentach bazowych). Rundy PPO 1--5 policzyłem
-jeszcze na starej pozycji korony (przy braku punktu spełniającego oba warunki
-odległości gra brała ostatnie losowanie, więc korona bywała nawet 5--25\,px od
-obręczy). Zostają tu jako historia strojenia. Pozycję korony poprawiłem później,
-a~akceptację i~pomiary na agentach bazowych przeliczyłem już na nowej.
+wydania v0.1--v0.4. Rundy PPO 1--5 policzyłem jeszcze na starej pozycji korony
+(przy braku punktu spełniającego oba warunki odległości gra brała ostatnie
+losowanie, więc korona bywała nawet 5--25\,px od obręczy). Pozycję korony
+poprawiłem później, a~akceptację i~pomiary na agentach bazowych przeliczyłem
+już na nowej.
 
 {\footnotesize
 \setlength{\tabcolsep}{4pt}
-\begin{longtable}{@{}L{0.22\textwidth}L{0.40\textwidth}L{0.26\textwidth}@{}}
-\caption{Rundy strojenia środowiska.}\label{tab:rundy}\\
+\begin{longtable}{@{}L{0.23\textwidth}L{0.46\textwidth}L{0.24\textwidth}@{}}
+\caption{Rundy strojenia środowiska. Czasy przeżycia są raz średnimi, raz
+medianami, tak jak w~dokumencie ewolucji.}\label{tab:rundy}\\
 \toprule
 Runda & Wynik & Decyzja \\
 \midrule
@@ -715,8 +802,12 @@ Runda & Wynik & Decyzja \\
 Runda & Wynik & Decyzja \\
 \midrule
 \endhead
+\midrule
+\multicolumn{3}{r}{\emph{ciąg dalszy na następnej stronie}}\\
 \bottomrule
 \endfoot
+\bottomrule
+\endlastfoot
 Spike 1: swish, bonk najbliższego, korona z~falą 90 $\to$ 70\,px, nagroda za OUT
 & Farmienie na nowych mookach: 0,2--1,3\% OUT-ów
 & Bez zabezpieczenia przed farmieniem \\
@@ -729,8 +820,9 @@ Spike 3: jeden zestaw korony dla v0.4 i~v0.5
   (n = 3: $+\dec{0}{94}$ przy serii 0--1, $-\dec{1}{43}$ przy $\ge 2$)
 & Korona 330\,px od gracza, 300\,px od obręczy (przy braku takiego punktu najlepszy kompromis z~60 losowań), KING 2\,s, OUT $+\dec{0}{2}$ \\
 Fala na tłum (forki, około 2450 na wariant)
-& Fala 70\,px: n = 1 $-3{,}0$, n = 10+ $+1{,}0$. T20: $-2{,}9 \ldots +3{,}0$.
-  T30: do $+4{,}5$, przy 10+ czyści pół areny. Stały promień 110 i~150\,px nie pomagał
+& Fala 70\,px: n = 1 $-3{,}0$, n = 10+ $+1{,}0$, przy $n \ge 3$ krzywa płaska. T20: $-2{,}9 \ldots +3{,}0$.
+  T30: do $+4{,}5$, przy 10+ czyści pół areny, a~PPO radzi sobie z~nią gorzej niż z~T20.
+  Stały promień 110 i~150\,px nie pomagał, bo mooki są rozproszone po arenie
 & Fala rosnąca z~liczbą mooków (T20) \\
 PPO, runda 1: koszt śmierci (2\,mln kroków)
 & Nowa gra: zwrot \dec{33}{9}, życie 26\,s. $\gamma = \dec{0}{999}$: \dec{25}{9}. Serce
@@ -759,140 +851,144 @@ Przeniesienie na v0.1--v0.4
 \end{longtable}
 }
 
-Czasy przeżycia w~tej tabeli są raz średnimi, raz medianami, tak jak w~dokumencie ewolucji. Rundę 3 przerwałem po 3--5\,mln kroków, zanim powstała
-pełna ocena PPO, więc nie ma jej na rysunku~\ref{fig:ewolucja}.
-
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/ewolucja_ppo.pdf}
 \caption{Zwrot z~epizodu (lewy panel) i~przeżycie (prawy) agentów PPO
 (niebieskie kółka) i~agentów odniesienia (pomarańczowe krzyżyki) w~kolejnych
-rundach strojenia, wydanie v0.5, D2, dwa ziarna treningu na wariant (stara gra:
-trzy). Oś przeżycia miesza średnie i~mediany, tak jak dokument ewolucji
-środowiska. Runda 3 nie ma pełnej oceny PPO, bo runy przerwałem. Dolna
-sekcja to ocena od 70. sekundy gry.}
+rundach strojenia z~tabeli~\ref{tab:rundy}, wydanie v0.5, D2, dwa ziarna treningu
+na wariant (stara gra: trzy). Oś przeżycia miesza średnie i~mediany. Runda 3 nie
+ma oceny PPO, bo przerwałem ją po 3--5\,mln kroków. Dolna sekcja to ocena od
+70. sekundy gry.}
 \label{fig:ewolucja}
 \end{figure}
 
-\subsubsection{Co odrzuciłem i~dlaczego}
+\subsubsection{Koszt czasu (W1)}
 
-\begin{itemize}
-    \item Same parametry (bonk najbliższego, poprawka spawnu, częstsza korona).
-          Korona dalej tylko chroniła przed ranami i~nie stawiała decyzji.
-    \item Korona jako ładunek odpalany przez agenta. Zmienia pytanie badawcze
-          wydania v0.4.
-    \item Korona-wymiatacz 300\,px z~pauzą spawnu. Korona wygrywa wtedy przy
-          każdym $n$, więc dylematu nie ma.
-    \item Korona dopiero przy sufitach mooków rzędu 70\%. Zachęca do hodowania
-          mooków.
-    \item Shaping $\Phi = -\text{liczba wrogów}$. Nagradza też bonk, czyli
-          przywraca dominację kosza.
-    \item Bonk przy każdym koszu i~dwa przy swishu. Swish przestaje być decyzją.
-    \item Fala zbijająca $N$ najbliższych mooków. Przy $n = 2$ korona wygrywa.
-    \item Fala T30. Za mocna (przy 10 mookach czyści około pół areny) i~gorsza
-          dla PPO niż T20.
-    \item Stały, większy promień fali (110 i~150\,px). Mooki są rozproszone po
-          arenie, więc nie pomaga.
-    \item Losowe wartości nagrody. Szum bez zależności od stanu.
-    \item Zmiany kosztu śmierci ($\gamma = \dec{0}{999}$, serce $-2$, kara $-3$).
-          Psują uczenie, a~agent dalej gra kamikaze.
-    \item Osobna, łagodniejsza presja tylko dla v0.3 i~łagodniejsze D2
-          (spawn 6,5\,s, 5\% szybkich). Pierwsza łamie addytywność wydań, druga
-          psuje dylemat korony (przy $n = 2$ wartość korony jest dodatnia).
-\end{itemize}
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Problem.] Kara za czas nagradzała szybką śmierć
+          (podrozdział~\ref{sec:wady}).
+    \item[Interwencja.] Zmniejszyłem karę za czas do zera.
+    \item[Wynik.] Uciekinier ma zwrot $-\dec{3}{3}$, lepszy od losowego
+          ($-\dec{4}{0}$; tabela~\ref{tab:baseline}), więc kontrola nagrody znów
+          coś sprawdza.
+    \item[Decyzja.] Kara za czas zostaje zerowa (tabela~\ref{tab:nagroda}).
+\end{description}
 
-\subsubsection{Presja i~tłum}
+\subsubsection{Swish i~bonk (W2)}
 
-Zasadniczą zmianą jest rosnąca presja. Sufit mooków rośnie z~czasem, a~odstęp między pojawieniami maleje. Dzięki temu w~pewnym
-momencie epizodu nie da się już dobiec do kosza i~pojawia się stan, w~którym
-korona ma sens. Rysunek~\ref{fig:presja} porównuje liczbę mooków na planszy
-w~starej i~nowej grze dla tego samego agenta.
-
-\begin{figure}[!htbp]
-\centering
-\includegraphics[width=\textwidth]{fig/presja.pdf}
-\caption{Liczba mooków na planszy w~czasie. Agent \kod{heuristic}, poziom D2,
-50 epizodów, ziarna 7000 i~dalsze. Pasmo to $\pm$ błąd standardowy liczony po
-epizodach, które w~danej sekundzie jeszcze trwają, więc stara gra kończy się
-około 48. sekundy (potem żyje mniej niż 10 epizodów), a~nowa około 69.
-Przerywana linia to stały sufit starej gry (3 mooki). W~starej grze średnia
-liczba mooków zostaje na poziomie 2--2,5, w~nowej rośnie do około 7.}
-\label{fig:presja}
-\end{figure}
-
-\subsubsection{Swish i~bonk}
-
-Swish stawia agentowi decyzję: swish daje $+\dec{0}{3}$ i~zbija najbliższego
-mooka w~promieniu 110\,px ($+\dec{0}{2}$ za bonk), a~zwykły kosz nikogo nie zbija.
-Kosztem jest to, że ładowanie spowalnia gracza do 75\%
-i~wymaga celności w~oknie 25\,px (15\,px w~ruchu). Zgodnie z~celem projektowym swish ma się opłacać przy luzie wokół gracza i~nie opłacać, gdy w~promieniu 110\,px są co najmniej 3 mooki. Rysunek~\ref{fig:swish}
-pokazuje to na forkach, a~rysunek~\ref{fig:scr-swish} pokazuje samą mechanikę.
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Problem.] Kosz dominował (podrozdział~\ref{sec:wady}).
+    \item[Interwencja.] \textit{Swish} daje $+\dec{0}{3}$ i~zbija najbliższego
+          \textit{mooka} w~promieniu 110\,px ($+\dec{0}{2}$ za \textit{bonk}),
+          a~zwykły kosz nikogo nie zbija. Kosztem jest to, że ładowanie spowalnia
+          gracza do 75\% i~wymaga celności w~oknie 25\,px (15\,px w~ruchu;
+          tabele~\ref{tab:akcje} i~\ref{tab:nagroda}). Cel projektowy: swish ma się
+          opłacać przy luzie wokół gracza i~nie opłacać, gdy w~promieniu 110\,px
+          są co najmniej 3 mooki.
+    \item[Wynik.] Na forkach przy 3 i~więcej mookach różnica swish minus
+          \textit{tap} jest ujemna we wszystkich wydaniach ze swishem
+          (rysunek~\ref{fig:swish}). Mechanikę pokazuje rysunek~\ref{fig:scr-swish}.
+    \item[Decyzja.] Swish zostaje, ale w~v0.5 wymagał poprawki
+          (podrozdział~\ref{sec:swish05}).
+\end{description}
 
 \begin{figure}[!htbp]
 \centering
 \includegraphics[width=\textwidth]{fig/swish_decyzja.pdf}
 \caption{Wartość swisha względem zwykłego rzutu (swish minus tap, zwrot z~75
 kroków, czyli 5\,s) w~forkach na poziomie D2. Od 3929 do 3984 stanów na wydanie,
-1000 ziaren od 7000. Lewy panel: według liczby mooków w~promieniu 110\,px,
-prawy: według odległości do najbliższego mooka. Słupki to $\pm$ błąd
-standardowy. W~v0.2, v0.3 i~v0.5 przy 3 i~więcej mookach różnica jest wyraźnie ujemna,
-a~w~v0.4 lekko ujemna (około 2 błędów standardowych).}
+1000 ziaren od 7000 (pomiar uzupełniający do akceptacji,
+podrozdział~\ref{sec:akceptacja}). Lewy panel: według liczby mooków
+w~promieniu 110\,px, prawy: według odległości do najbliższego mooka. Słupki to
+$\pm$ błąd standardowy. Przy 3 i~więcej mookach różnica wynosi
+$-\dec{0}{17}\pm\dec{0}{06}$ (v0.2), $-\dec{0}{23}\pm\dec{0}{05}$ (v0.3),
+$-\dec{0}{10}\pm\dec{0}{05}$ (v0.4) i~$-\dec{0}{18}\pm\dec{0}{05}$ (v0.5, po poprawce
+z~podrozdziału~\ref{sec:swish05}), czyli w~v0.2, v0.3 i~v0.5 jest wyraźnie ujemna,
+a~w~v0.4 lekko ujemna (około 2 błędów standardowych). Według odległości w~v0.5
+różnica to $-\dec{0}{20}\pm\dec{0}{04}$ przy mooku bliżej niż 70\,px i~od
+$+\dec{0}{30}$ do $+\dec{0}{44}$ dalej.}
 \label{fig:swish}
 \end{figure}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\textwidth]{fig/scr_v0_2_swish.png}\\[0.8em]
-\includegraphics[width=0.85\textwidth]{fig/scr_v0_3_obroncy.png}
-\caption{Lewy: wydanie v0.2, D2, ziarno 5000, krok 295. Napis SWISH! i~$+3$ po trafieniu swishem oraz napis BONK, który oznacza zbicie najbliższego mooka.
-Przerywany okrąg wokół obręczy to zasięg rzutu za 2 pkt (80\,px). Prawy: wydanie v0.3, D3,
-ziarno 5014, krok 300. Dwaj obrońcy (turkusowe kółka) krążą po przeciwnych
-stronach obręczy i~mogą zablokować piłkę.}
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig/scr_v0_2_swish.png}
+  \caption{Wydanie v0.2, D2, ziarno 5000, krok 295. Napis SWISH! i~$+3$ po
+  trafieniu swishem oraz napis BONK, który oznacza zbicie najbliższego mooka.}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig/scr_v0_3_obroncy.png}
+  \caption{Wydanie v0.3, D3, ziarno 5014, krok 300. Dwaj obrońcy (turkusowe
+  kółka) krążą po przeciwnych stronach obręczy i~mogą zablokować piłkę.}
+\end{subfigure}
+\caption{Nowe mechaniki w~wydaniach v0.2 i~v0.3. Przerywany okrąg wokół obręczy
+to zasięg rzutu za 2 pkt (80\,px).}
 \label{fig:scr-swish}
 \end{figure}
 
-\subsubsection{Badanie swisha w~v0.5}
+\subsubsection{Badanie swisha w~v0.5 (W2)}
 \label{sec:swish05}
 
-Przed zmianą swish w~v0.5 nie był dylematem. Przy 3 i~więcej mookach w~promieniu 110\,px różnica
-swish minus tap wynosiła $+\dec{0}{09}\pm\dec{0}{06}$ (1000 ziaren, D2), a~w~v0.2 i~v0.3
-była istotnie ujemna. Szukałem przyczyny, zmieniając po jednej rzeczy na tych samych forkach.
-Wyzerowanie serii w~forku nic nie zmieniło, \kod{plan} i~\kod{heuristic} dały tę samą różnicę,
-a~mnożnik serii przesuwał ją o~około $+\dec{0}{1}$. Różnicę robiła pozycja obrońcy: przy
-3 i~więcej mookach swish wychodził $-\dec{0}{31}\pm\dec{0}{12}$, gdy obrońca stał bliżej niż
-80\,px od obręczy, a~$+\dec{0}{33}\pm\dec{0}{08}$, gdy dalej niż 150\,px. Gdy przywróciłem
-regułę obręczy z~v0.4 (co najmniej 220\,px od gracza, więc podgląd nie zawsze był prawdziwy),
-ujemna wartość wróciła ($-\dec{0}{16}\pm\dec{0}{05}$).
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Problem.] Przed zmianą \textit{swish} w~v0.5 nie był dylematem: przy 3 i~więcej
+          \textit{mookach} w~promieniu 110\,px różnica \textit{swish} minus \textit{tap} wynosiła
+          $+\dec{0}{09}\pm\dec{0}{06}$ (1000 ziaren, D2), a~w~v0.2 i~v0.3 była
+          istotnie ujemna.
 
-Podgląd pozwala agentowi stanąć pod obręczą, zanim wróci obrońca.
-Obrońca potrzebuje na to mediany 1,3--1,7\,s. W~chwili pojawienia się obręczy \kod{plan}
-stał już w~strefie rzutu (80--215\,px) w~68\% przypadków, a~\kod{heuristic} w~v0.4
-w~0\%. Napisałem politykę, która w~przerwie idzie pod podgląd, ładuje rzut i~puszcza
-swisha zaraz po pojawieniu się obręczy. Na D2 bije ona \kod{plan} o~$+\dec{33}{6}\pm\dec{3}{5}$
-zwrotu na epizod (D1 $+\dec{53}{3}\pm\dec{4}{5}$, D3 $+\dec{17}{1}\pm\dec{2}{1}$), także w~tłumie.
-Polityka jest pisana pod swisha, a~jej odpowiednik bez ładowania wypada słabo, więc
-pokazuje ona tylko, że dominująca strategia istnieje.
+          Szukałem przyczyny, zmieniając po jednej rzeczy na tych
+          samych \textit{forkach}. Wyzerowanie serii w~forku nic nie zmieniło, \kod{plan}
+          i~\kod{heuristic} dały tę samą różnicę, a~mnożnik serii przesuwał ją
+          o~około $+\dec{0}{1}$.
 
-Źródło z~projektowania gier idzie w~tym samym kierunku. Burgun \cite{burgun} opisuje, że
-rozbudowany podgląd usuwa niepewność i~sprowadza decyzje do wykonania. Wyciągnąłem z~tego
-dwa pomysły: pokazywać strefę zamiast punktu albo rozstrzygać pozycję w~chwili trafienia.
-Wdrożyłem drugi. To moja interpretacja, bo źródło nie dotyczy tej gry.
+          Różnicę robiła pozycja obrońcy: przy 3 i~więcej
+          mookach swish wychodził $-\dec{0}{31}\pm\dec{0}{12}$, gdy obrońca stał
+          bliżej niż 80\,px od obręczy, a~$+\dec{0}{33}\pm\dec{0}{08}$, gdy dalej
+          niż 150\,px. Po przywróceniu reguły obręczy z~v0.4 (co najmniej 220\,px od
+          gracza, więc podgląd nie zawsze był prawdziwy) ujemna wartość wróciła
+          ($-\dec{0}{16}\pm\dec{0}{05}$).
+\end{description}
 
-Zmierzyłem warianty w~v0.5, każdy z~jedną zmianą poza E1, które łączy A2 z~oknem serii 1,2\,s
-(tabela~\ref{tab:warianty}). Celem było, żeby swish był istotnie ujemny przy 3+ mookach
-(ponad 2 błędy standardowe, czyli około $-\dec{0}{10}$), dodatni przy 0--1 mooku
-i~żeby korona zachowała dotychczasowy kształt. Korona zachowała kształt we
-wszystkich wariantach, więc o~wyborze decydują dwa pierwsze warunki. Warianty B1 i~B2 psują
-wynik przy 0--1 mooku, D też, i~dodatkowo zmienia obrońców z~v0.3. C06 leczy swisha, ale polityka pod podgląd
-dalej bije \kod{plan} o~$+\dec{21}{0}\pm\dec{2}{8}$, więc mechanizm zostaje. Wariant A2
-spełnia warunki i~likwiduje dominację polityki ($-\dec{2}{1}\pm\dec{1}{8}$). Jego koszt to
-korona przy $n = 3$--5 słabsza ($+\dec{2}{35}$ do $+\dec{0}{63}$) i~zwrot \kod{plan} niższy
-o~2,5 ($\dec{24}{8}$ do $\dec{22}{3}$). Przeżycie zostaje w~granicach błędu. Wybrałem A2 zamiast E1, bo różnica między nimi
-($-\dec{0}{18}$ wobec $-\dec{0}{22}$ przy 3+) mieści się w~szumie, a~E1 dokłada drugie pokrętło.
+Podgląd pozwala agentowi stanąć pod obręczą, zanim wróci
+obrońca, któremu zajmuje to medianę 1,3--1,7\,s. W~chwili pojawienia się obręczy
+\kod{plan} stał już w~strefie rzutu (80--215\,px) w~68\% przypadków, a~\kod{heuristic}
+w~v0.4 w~0\%. Napisałem politykę, która w~przerwie idzie pod podgląd, ładuje rzut
+i~puszcza swisha zaraz po pojawieniu się obręczy. Na D2 bije ona \kod{plan}
+o~$+\dec{33}{6}\pm\dec{3}{5}$ zwrotu na epizod (D1 $+\dec{53}{3}\pm\dec{4}{5}$,
+D3 $+\dec{17}{1}\pm\dec{2}{1}$), także w~tłumie. Polityka jest pisana pod swisha,
+a~jej odpowiednik bez ładowania wypada słabo, więc pokazuje tylko, że dominująca
+strategia istnieje.
 
-\begin{table}[htb]
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Interwencja.] Burgun \cite{burgun} opisuje, że rozbudowany podgląd usuwa
+          niepewność i~sprowadza decyzje do wykonania. Wyciągnąłem z~tego dwa
+          pomysły: pokazywać strefę zamiast punktu albo rozstrzygać pozycję
+          w~chwili trafienia. Wdrożyłem drugi (to moja interpretacja, bo źródło
+          nie dotyczy tej gry).
+
+          Zmierzyłem warianty w~v0.5, każdy z~jedną zmianą
+          poza E1, które łączy A2 z~oknem serii 1,2\,s (tabela~\ref{tab:warianty}).
+          Celem było, żeby swish był istotnie ujemny przy 3+ mookach (ponad 2 błędy
+          standardowe, czyli około $-\dec{0}{10}$), dodatni przy 0--1 mooku
+          i~żeby korona zachowała dotychczasowy kształt. Korona zachowała kształt we
+          wszystkich wariantach, więc o~wyborze decydują dwa pierwsze warunki.
+
+          Warianty B1 i~B2 psują wynik przy 0--1 mooku, D też i~dodatkowo zmienia
+          obrońców z~v0.3. C06 leczy swisha, ale polityka pod podgląd dalej bije
+          \kod{plan} o~$+\dec{21}{0}\pm\dec{2}{8}$, więc mechanizm zostaje.
+\end{description}
+
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Warianty poprawki swisha w~v0.5, D2 (swish minus tap, 1000 ziaren od 7000;
+korona zwab minus ignoruj, 200 stanów od 11000). A2 losuje podgląd od nowa, jeśli leży
+bliżej niż 330\,px od gracza; okno serii było 1,8\,s.}
+\label{tab:warianty}
 \setlength{\tabcolsep}{3pt}
 \begin{tabular}{@{}L{0.29\textwidth}rrrr@{}}
 \toprule
@@ -907,40 +1003,98 @@ B2: swish nie przedłuża serii & $-\dec{0}{31}\pm\dec{0}{05}$ & $+\dec{0}{01}\p
 D: obrońca od razu w~pierścieniu & $-\dec{0}{43}\pm\dec{0}{07}$ & $-\dec{0}{22}\pm\dec{0}{05}$ & $-\dec{1}{87}$ & $+\dec{4}{69}$ \\
 \bottomrule
 \end{tabular}
-\caption{Warianty poprawki swisha w~v0.5, D2 (swish minus tap, 1000 ziaren od 7000;
-korona zwab minus ignoruj, 200 stanów od 11000). A2 losuje podgląd od nowa, jeśli leży
-bliżej niż 330\,px od gracza; okno serii było 1,8\,s.}
-\label{tab:warianty}
 \end{table}
 
-Zdecydowałem, że w~v0.5 zostaje A2 i~tylko tam. To reguła własnej mechaniki tego wydania:
-podgląd ma pokazywać miejsce, do którego gracz zdąży dojść przed obrońcą. Wariant dla
-wszystkich wydań zmierzyłem i~odrzuciłem. W~v0.1--v0.4 (bez podglądu) mediany przeżycia
-w~pięciu komórkach spadły o~14--27\% (v0.4 D1 \kod{heuristic} $-\dec{26}{7}$\%), a~korona w~v0.4 straciła
-wczesny koszt: przy $n \le 2$ wartość zmieniła się z~$-\dec{0}{93}$ na $+\dec{0}{04}$.
-Te wydania zostają przy regule z~220\,px.
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Wynik.] Wariant A2 spełnia warunki i~likwiduje dominację polityki
+          ($-\dec{2}{1}\pm\dec{1}{8}$; po zmianie różnica względem \kod{plan} wynosi
+          $-\dec{0}{8}$, $-\dec{2}{1}$ i~$-\dec{1}{4}$ na D1, D2 i~D3). Swish przy
+          3+ mookach to $-\dec{0}{18}\pm\dec{0}{05}$ na 1000 ziarnach
+          (rysunek~\ref{fig:swish}). Koszt A2 to korona przy $n = 3$--5 słabsza
+          ($+\dec{2}{35}$ do $+\dec{0}{63}$) i~zwrot \kod{plan} niższy o~2,5
+          ($\dec{24}{8}$ do $\dec{22}{3}$); przeżycie zostaje w~granicach błędu.
+    \item[Decyzja.] Wybrałem A2 zamiast E1, bo różnica między nimi
+          ($-\dec{0}{18}$ wobec $-\dec{0}{22}$ przy 3+) mieści się w~szumie,
+          a~E1 dokłada drugie pokrętło. A2 zostaje tylko w~v0.5: to reguła własnej
+          mechaniki tego wydania, bo podgląd ma pokazywać miejsce, do którego gracz
+          zdąży dojść przed obrońcą.
 
-Po zmianie polityka pod podgląd przestała bić \kod{plan}: różnica wynosi
-$-\dec{0}{8}$, $-\dec{2}{1}$ i~$-\dec{1}{4}$ na D1, D2 i~D3. Swish przy 3+ mookach to
-$-\dec{0}{18}\pm\dec{0}{05}$ na 1000 ziarnach. Na 300 ziarnach kubełek jest
-ujemny, ale nieistotny ($-\dec{0}{05}\pm\dec{0}{10}$), bo przy tej liczbie ziaren błąd
-standardowy wynosi 0,10.
+          Wariant dla wszystkich wydań zmierzyłem
+          i~odrzuciłem. W~v0.1--v0.4 (bez podglądu) mediany przeżycia w~pięciu
+          komórkach spadły o~14--27\% (v0.4 D1 \kod{heuristic} $-\dec{26}{7}$\%),
+          a~korona w~v0.4 straciła wczesny koszt: przy $n \le 2$ wartość zmieniła
+          się z~$-\dec{0}{93}$ na $+\dec{0}{04}$. Te wydania zostają przy regule
+          z~220\,px.
+\end{description}
 
-\subsubsection{Teza o~koronie}
+\subsubsection{Presja i~tłum (W3)}
 
-Korona (v0.4, v0.5) po złapaniu rzuca falę o~promieniu
-$R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba mooków
-na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem przez 2\,s
-trwa tryb KING. Im większy tłum, tym większa fala. Rysunek~\ref{fig:korona}
-pokazuje, że wartość korony zależy od stanu. Na forkach z~ziaren 11000 i~dalszych,
-poziom D2, v0.5: korona kosztuje $-\dec{2}{17}\pm\dec{0}{26}$ przy jednym
-mooku i~$-\dec{1}{05}\pm\dec{0}{23}$ przy dwóch, przy trzech jest bliska zera
-($+\dec{0}{24}\pm\dec{0}{28}$), a~przy dziesięciu i~więcej daje $+\dec{4}{24}\pm\dec{0}{31}$.
-Średnio przy $n \le 2$ jest to $-\dec{1}{52}\pm\dec{0}{17}$, przy $n = 3$--4 jest
-$+\dec{0}{24}\pm\dec{0}{20}$, a~przy $n \ge 8$ jest $+\dec{3}{74}\pm\dec{0}{23}$.
-W~v0.4 kształt jest ten sam ($-\dec{1}{72}$ przy $n = 1$, $+\dec{3}{20}$
-przy $n \ge 10$), ale korona wcześniej przestaje kosztować: przy $n = 3$--4
-daje $+\dec{1}{15}\pm\dec{0}{20}$.
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Problem.] Stały, niski sufit \textit{mooków} nie dawał tłumu, więc stan, w~którym
+          korona ma sens, nie występował (podrozdział~\ref{sec:wady}).
+    \item[Interwencja.] Sufit mooków rośnie z~czasem, a~odstęp między pojawieniami
+          maleje. Sam rosnący sufit nie wystarczył, więc dołożyłem szybsze
+          pojawianie (tabela~\ref{tab:rundy}, runda 3 PPO).
+    \item[Wynik.] W~pewnym momencie epizodu nie da się już dobiec do kosza.
+          Dla agenta \kod{heuristic} średnia liczba mooków rośnie do około 7,
+          a~w~starej grze zostaje na poziomie 2--2,5 (rysunek~\ref{fig:presja}).
+    \item[Decyzja.] Jedna tabela trudności dla wszystkich wydań
+          (tabela~\ref{tab:trudnosc}), bez osobnej łagodniejszej presji dla v0.3.
+\end{description}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=\textwidth]{fig/presja.pdf}
+\caption{Liczba mooków na planszy w~czasie. Agent \kod{heuristic}, poziom D2,
+50 epizodów, ziarna 7000+. Pasmo to $\pm$ błąd standardowy liczony po
+epizodach, które w~danej sekundzie jeszcze trwają, więc stara gra kończy się
+około 48. sekundy (potem żyje mniej niż 10 epizodów), a~nowa około 69.
+Przerywana linia to stały sufit starej gry (3 mooki). W~starej grze średnia
+liczba mooków zostaje na poziomie 2--2,5, w~nowej rośnie do około 7.}
+\label{fig:presja}
+\end{figure}
+
+\subsubsection{Korona (W4)}
+
+\begin{description}[leftmargin=0pt,font=\sffamily\bfseries]
+    \item[Problem.] Korona nie opłacała się w~żadnym stanie
+          (podrozdział~\ref{sec:wady}), a~przyjęta teza mówi, że ma być narzędziem
+          późnej gry.
+    \item[Interwencja.] Korona (v0.4, v0.5) po złapaniu rzuca falę o~promieniu
+          $R = 70 + 20 \cdot \max(0, n - 2)$\,px (najwyżej 350\,px, $n$ to liczba
+          \textit{mooków} na planszy), która wyrzuca wszystkie mooki w~promieniu, a~potem
+          przez 2\,s trwa tryb KING. Rysunek~\ref{fig:scr-tlum}
+          pokazuje stan, do którego prowadzi presja, i~falę tuż po złapaniu korony.
+    \item[Wynik.] Wartość korony zależy od stanu (tabela~\ref{tab:korona},
+          rysunek~\ref{fig:korona}). W~v0.5 zmienia znak: od $-\dec{2}{17}$ przy
+          jednym mooku do $+\dec{4}{24}$ przy dziesięciu i~więcej. Agent uczący się
+          też potrafi się tej zależności nauczyć, ale dopiero po zmianie treningu
+          (tabela~\ref{tab:korona-ppo}).
+    \item[Decyzja.] Fala T20 rosnąca z~liczbą mooków i~trening ze startem z~tłumu,
+          przy grze bez zmian (tabela~\ref{tab:rundy}).
+\end{description}
+
+\begin{table}[!htbp]
+\centering
+\tabfont
+\caption{Wartość korony (zwab minus ignoruj) w~forkach na poziomie D2, ziarna
+11000+, według liczby mooków $n$ na planszy. W~v0.4 kształt jest ten sam, ale
+korona wcześniej przestaje kosztować. Myślnik oznacza, że wartości tu nie podaję.}
+\label{tab:korona}
+\begin{tabular}{@{}lcc@{}}
+\toprule
+Liczba mooków & v0.5 & v0.4 \\
+\midrule
+$n = 1$ & $-\dec{2}{17}\pm\dec{0}{26}$ & $-\dec{1}{72}$ \\
+$n = 2$ & $-\dec{1}{05}\pm\dec{0}{23}$ & -- \\
+$n = 3$ & $+\dec{0}{24}\pm\dec{0}{28}$ & -- \\
+$n \ge 10$ & $+\dec{4}{24}\pm\dec{0}{31}$ & $+\dec{3}{20}$ \\
+$n \le 2$ (średnio) & $-\dec{1}{52}\pm\dec{0}{17}$ & -- \\
+$n = 3$--4 (średnio) & $+\dec{0}{24}\pm\dec{0}{20}$ & $+\dec{1}{15}\pm\dec{0}{20}$ \\
+$n \ge 8$ (średnio) & $+\dec{3}{74}\pm\dec{0}{23}$ & -- \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[!htbp]
 \centering
@@ -957,57 +1111,137 @@ Słupki to $\pm$ błąd standardowy.}
 \label{fig:korona}
 \end{figure}
 
-Wyniki PPO pokazują, że tę zależność od stanu agent też potrafi się nauczyć,
-ale dopiero po zmianie treningu. W~rundzie 5 PPO ze startem z~tłumu
-(oznaczone CR) w~tłumie idzie po koronę z~prawdopodobieństwem
-\dec{0}{74}, a~agent trenowany bez tłumu (BC+RL) z~\dec{0}{33}. W~tłumie CR zbija
-falą 8,6 mooków na epizod, a~BC+RL 1,1, żyje w~medianie 43\,s wobec 19\,s i~ma
-zwrot \dec{18}{3} wobec \dec{6}{7}. W~teście sparowanym w~tłumie CR bije BC+RL o~$+\dec{11}{6}\pm\dec{1}{3}$ zwrotu i~o~$+\dec{17}{7}\pm\dec{2}{0}$ s przeżycia.
-Na początku gry (1--2 mooki) agent CR idzie po koronę rzadko (\dec{0}{29} i~\dec{0}{38}), a~przy $n \ge 3$ częściej (\dec{0}{60} przy $n = 3$), ale zachowanie na początku gry jest bliskie poziomu
-tła około 0,3, bo agent i~tak biega po planszy. Ograniczeniem jest to, że ocena opiera się
-na dwóch ziarnach treningu, a~stany tłumu generuje bot \kod{plan}.
+W~rundzie 5 PPO ze startem z~tłumu (oznaczone CR) w~tłumie idzie po koronę
+z~prawdopodobieństwem \dec{0}{74}, a~agent trenowany bez tłumu (BC+RL)
+z~\dec{0}{33} (rysunek~\ref{fig:korona}). Tabela~\ref{tab:korona-ppo} porównuje
+ich zachowanie w~tłumie. W~teście sparowanym w~tłumie CR bije BC+RL
+o~$+\dec{11}{6}\pm\dec{1}{3}$ zwrotu i~o~$+\dec{17}{7}\pm\dec{2}{0}$\,s przeżycia.
 
-Rysunek~\ref{fig:ewolucja} zestawia wyniki PPO z~kolejnych rund z~agentami bazowymi.
+Na początku gry (1--2 mooki) agent CR idzie po koronę rzadko (\dec{0}{29}
+i~\dec{0}{38}), a~przy $n \ge 3$ częściej (\dec{0}{60} przy $n = 3$), ale
+zachowanie na początku gry jest bliskie poziomu tła około 0,3, bo agent i~tak
+biega po planszy. Ocena opiera się na dwóch ziarnach treningu, a~stany tłumu
+generuje bot \kod{plan}.
 
-
-\subsubsection{Zrzuty ekranu nowych mechanik}
-
-Rysunek~\ref{fig:scr-tlum} pokazuje stan, do którego prowadzi presja, i~efekt złapania korony.
+\begin{table}[!htbp]
+\centering
+\tabfont
+\caption{Agenci PPO w~tłumie (runda 5), dwa ziarna treningu.}
+\label{tab:korona-ppo}
+\begin{tabular}{@{}lccc@{}}
+\toprule
+Agent w~tłumie & Mooki zbite falą na epizod & Mediana przeżycia [s] & Zwrot \\
+\midrule
+CR (start z~tłumu) & \dec{8}{6} & 43 & \dec{18}{3} \\
+BC+RL (bez tłumu) & \dec{1}{1} & 19 & \dec{6}{7} \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \begin{figure}[!htbp]
 \centering
-\includegraphics[width=0.85\textwidth]{fig/scr_v0_5_tlum.png}\\[0.8em]
-\includegraphics[width=0.85\textwidth]{fig/scr_v0_5_fala.png}
-\caption{Wydanie v0.5, D2. Lewy: agent \kod{plan}, ziarno 7016, krok 1077 (72. sekunda),
-tłum 9 mooków przy jednym sercu. Prawy: heurystyka z~regułą korony i~celowaniem
-w~okno swisha (\kod{Bait} z~\kod{analysis/common.py}), ziarno 7023, krok 1481. Żółty pierścień to fala
-tuż po złapaniu korony, napisy OUT! oznaczają wyrzucone mooki (9 w~tej klatce),
-a~NEXT to podgląd następnej obręczy.}
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig/scr_v0_5_tlum.png}
+  \caption{Agent \kod{plan}, ziarno 7016, krok 1077 (72. sekunda), tłum
+  9 mooków przy jednym sercu.}
+\end{subfigure}
+\par\medskip
+\begin{subfigure}[t]{0.85\textwidth}
+  \centering
+  \includegraphics[width=\linewidth]{fig/scr_v0_5_fala.png}
+  \caption{Heurystyka z~regułą korony i~celowaniem w~okno swisha (\kod{Bait}
+  z~\kod{analysis/common.py}), ziarno 7023, krok 1481. Żółty pierścień to fala
+  tuż po złapaniu korony, napisy OUT! oznaczają wyrzucone mooki (9 w~tej klatce).}
+\end{subfigure}
+\caption{Wydanie v0.5, D2: stan, do którego prowadzi presja (a), i~efekt
+złapania korony (b). NEXT to podgląd następnej obręczy.}
 \label{fig:scr-tlum}
 \end{figure}
+
+\subsubsection{Odrzucone warianty}
+
+Fala T30, stały promień fali (110 i~150\,px) i~zmiany kosztu śmierci są w~tabeli~\ref{tab:rundy}.
+Pozostałe odrzucone warianty zbiera tabela~\ref{tab:odrzucone}.
+
+\begin{table}[!htbp]
+\centering
+\tabfont
+\footnotesize
+\caption{Odrzucone warianty mechaniki.}
+\label{tab:odrzucone}
+\begin{tabular}{@{}L{0.52\textwidth}L{0.42\textwidth}@{}}
+\toprule
+Wariant & Powód odrzucenia \\
+\midrule
+Same parametry (bonk najbliższego, poprawka spawnu, częstsza korona)
+  & korona dalej tylko chroniła przed ranami i~nie stawiała decyzji \\
+Korona jako ładunek odpalany przez agenta
+  & zmienia pytanie badawcze wydania v0.4 \\
+Korona-wymiatacz 300\,px z~pauzą spawnu
+  & korona wygrywa wtedy przy każdym $n$, więc dylematu nie ma \\
+Korona dopiero przy sufitach mooków rzędu 70\%
+  & zachęca do hodowania mooków \\
+Shaping $\Phi = -\text{liczba wrogów}$
+  & nagradza też bonk, czyli przywraca dominację kosza \\
+Bonk przy każdym koszu i~dwa przy swishu
+  & swish przestaje być decyzją \\
+Fala zbijająca $N$ najbliższych mooków
+  & przy $n = 2$ korona wygrywa \\
+Losowe wartości nagrody
+  & szum bez zależności od stanu \\
+Osobna, łagodniejsza presja tylko dla v0.3
+  & łamie addytywność wydań \\
+Łagodniejsze D2 (spawn 6,5\,s, 5\% szybkich)
+  & psuje dylemat korony (przy $n = 2$ wartość korony jest dodatnia) \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsubsection{Akceptacja na niezależnych ziarnach}
 \label{sec:akceptacja}
 
-Po wdrożeniu rewizji sprawdziłem środowisko na ziarnach 7000 i~dalszych,
-niezależnych od ziaren 5000+, na których strojenie było robione. Ziarna 7000+ służyły
-do strojenia korony na kopii (spike), dlatego forki korony liczę na ziarnach
-11000 i~dalszych. Kryteria
-pochodzą ze specyfikacji, parametrów w~trakcie akceptacji nie zmieniałem.
+Po wdrożeniu rewizji sprawdziłem środowisko na ziarnach 7000+, niezależnych od
+ziaren 5000+, na których strojenie było robione (tabela~\ref{tab:ziarna}).
+\textit{Forki} korony liczę na ziarnach 11000+, bo 7000+ służyły do strojenia korony na kopii.
+Kryteria pochodzą ze specyfikacji, parametrów w~trakcie akceptacji nie zmieniałem.
 Wyniki przeliczyłem po poprawce pozycji korony i~po wprowadzeniu reguły obręczy
-w~v0.5 (podrozdział~\ref{sec:swish05}). Nadal jest to 7 z~11 kryteriów
-spełnionych. Wyniki v0.1--v0.4 nie zmieniły się po regule obręczy.
+w~v0.5 (podrozdział~\ref{sec:swish05}); wyniki v0.1--v0.4 nie zmieniły się po
+regule obręczy. Nadal jest to 7 z~11 kryteriów spełnionych
+(tabela~\ref{tab:akceptacja}).
 
-Spełnione są: porządek agentów (\kod{heuristic} nad \kod{evader} o~ponad 20
-błędów standardowych w~każdej z~15 komórek, \kod{evader} nad \kod{random}),
-korona w~v0.4 i~v0.5 (ujemna lub bliska zera przy $n \le 2$, wyraźnie wyżej przy
-$n \ge 8$ niż przy $n = 3$--4, różnica 6,1 i~11,5 błędu standardowego), swish w~v0.3
-oraz brak polityki zdegenerowanej bijącej \kod{crown3}. W~v0.5, D2:
-\kod{crown3} \dec{27}{0}, zawsze łap od razu \dec{11}{5}, tylko kosze \dec{8}{4}, tylko korony
-$-\dec{1}{5}$.
+\begin{table}[!htbp]
+\centering
+\tabfont
+\footnotesize
+\caption{Kryteria akceptacji (ziarna 7000+, forki korony 11000+). SE to błąd
+standardowy. Wartości swisha dotyczą kubełka 3+ mooków na 300 ziarnach, kryterium
+wymaga ponad 2 SE po obu stronach progu.}
+\label{tab:akceptacja}
+\begin{tabular}{@{}L{0.46\textwidth}cL{0.36\textwidth}@{}}
+\toprule
+Kryterium & Wynik & Wartość \\
+\midrule
+Mediany przeżycia w~10\% od specyfikacji & FAIL & 17 z~21 komórek \\
+Porządek: \kod{heuristic}, \kod{evader}, \kod{random} & PASS
+  & ponad 20 SE w~15 komórkach \\
+Korona v0.4: $n \le 2$ ujemna lub bliska zera & PASS & $-\dec{0}{93}$ \\
+Korona v0.4: $n \ge 8$ wyżej niż $n = 3$--4 & PASS & 6,1 SE \\
+Korona v0.5: $n \le 2$ ujemna lub bliska zera & PASS & $-\dec{1}{52}\pm\dec{0}{17}$ \\
+Korona v0.5: $n \ge 8$ wyżej niż $n = 3$--4 & PASS & 11,5 SE \\
+Swish v0.2: znaki i~istotność & FAIL & $-\dec{0}{14}\pm\dec{0}{10}$ \\
+Swish v0.3: znaki i~istotność & PASS & -- \\
+Swish v0.4: znaki i~istotność & FAIL & $-\dec{0}{12}\pm\dec{0}{09}$ \\
+Swish v0.5: znaki i~istotność & FAIL & $-\dec{0}{05}\pm\dec{0}{10}$ \\
+Żaden degenerat nie bije \kod{crown3} & PASS
+  & v0.5 D2: \kod{crown3} \dec{27}{0}, zawsze łap od razu \dec{11}{5}, tylko kosze
+    \dec{8}{4}, tylko korony $-\dec{1}{5}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
 
-Niespełnione są cztery kryteria: mediany przeżycia oraz swish w~v0.2, v0.4 i~v0.5.
-Poniższe punkty wyjaśniają, skąd te wyniki.
+Spełnione jest 7 kryteriów: porządek, cztery kryteria korony, swish w~v0.3
+i~degeneraty. Cztery kryteria nie są spełnione, a~wyjaśniają je dwa punkty.
 
 \begin{itemize}
     \item Mediany przeżycia mają mieścić się w~10\% od wartości ze specyfikacji
@@ -1015,89 +1249,98 @@ Poniższe punkty wyjaśniają, skąd te wyniki.
           cztery: v0.3 D2 \kod{heuristic} ($-\dec{11}{3}$\%), v0.4 D2 \kod{crown3}
           ($-\dec{11}{4}$\%), v0.5 D2 \kod{crown3} ($+\dec{13}{8}$\%)
           i~v0.5 D3 \kod{plan} ($+\dec{11}{0}$\%).
-    \item Swish w~v0.2, v0.4 i~v0.5 nie spełnił kryterium znaków na 300 ziarnach
-          (w~v0.2 i~v0.4 kubełek 3+ jest ujemny, ale nieistotny:
-          $-\dec{0}{14}\pm\dec{0}{10}$ i~$-\dec{0}{12}\pm\dec{0}{09}$, a~w~v0.5 jest
-          $-\dec{0}{05}\pm\dec{0}{10}$, tak samo nieistotny, i~kubełek 1 też jest nieistotny
-          ($+\dec{0}{12}\pm\dec{0}{10}$)).
+    \item Swish w~v0.2, v0.4 i~v0.5 nie spełnił kryterium znaków na 300 ziarnach:
+          kubełek 3+ jest ujemny, ale nieistotny, bo przy tej liczbie ziaren błąd
+          standardowy wynosi 0,10. W~v0.5 także kubełek 1 jest nieistotny
+          ($+\dec{0}{12}\pm\dec{0}{10}$).
 \end{itemize}
 
 Dlatego policzyłem swish jeszcze raz na 1000 ziarnach, wyłącznie jako dodatek
-(rysunek~\ref{fig:swish}). W~v0.2 i~v0.3 dylemat jest istotny: swish minus tap jest dodatni
-przy 0--1 mooku w~promieniu 110\,px i~ujemny przy 3 i~więcej
-($-\dec{0}{17}\pm\dec{0}{06}$ w~v0.2, $-\dec{0}{23}\pm\dec{0}{05}$ w~v0.3).
-W~v0.4 różnica przy 3 i~więcej mookach to $-\dec{0}{10}\pm\dec{0}{05}$, czyli ledwie
-około 2 błędów standardowych, więc dylemat jest tam słaby. W~v0.5 wynosi
-$-\dec{0}{18}\pm\dec{0}{05}$, więc dylemat jest istotny, podobnie jak w~v0.2 i~v0.3. Według
-odległości do najbliższego mooka swish minus tap wynosi $-\dec{0}{20}\pm\dec{0}{04}$
-przy mooku bliżej niż 70\,px i~od $+\dec{0}{30}$ do $+\dec{0}{44}$ dalej. Przed regułą
-obręczy ta różnica w~v0.5 była dodatnia ($+\dec{0}{09}\pm\dec{0}{06}$), więc swish
-był tam opcją neutralną i~dylematu nie stawiał. Pełne tabele są
+(rysunek~\ref{fig:swish}). W~v0.2, v0.3 i~v0.5 dylemat
+jest istotny: swish minus tap jest dodatni przy 0--1 \textit{mooku} w~promieniu 110\,px
+i~ujemny przy 3 i~więcej. W~v0.4 różnica to ledwie około 2 błędów
+standardowych, więc dylemat jest tam słaby. Przed regułą obręczy różnica w~v0.5
+była dodatnia ($+\dec{0}{09}\pm\dec{0}{06}$), więc swish był tam opcją neutralną
+i~dylematu nie stawiał. Pełne tabele są
 w~\kod{results/rewizja\_2026-12-17/akceptacja.md}.
 
 \subsection{Wnioski ze strojenia środowiska}
 \label{sec:wnioski-strojenie}
 
-Dotychczas ustawienie
-mechaniki gry zajęło więcej pracy niż strojenie hiperparametrów agenta. Gra w~pierwszej wersji
-działała i~dawała się wytrenować: PPO nauczyło się celnie rzucać i~budować serię.
-Mimo to nie stawiała agentowi żadnej prawdziwej decyzji, więc pytanie o~koszt
-strojenia agenta przy dodawaniu mechanik nie miało na czym się oprzeć.
-Wynikało to z~czterech cech pierwszej wersji:
+Gra w~pierwszej wersji działała i~dawała się wytrenować: PPO nauczyło się celnie
+rzucać i~budować serię. Nie stawiała jednak agentowi żadnej prawdziwej decyzji,
+więc pytanie o~koszt strojenia agenta przy dodawaniu mechanik nie miało na czym
+się oprzeć. Naprawa wymagała kilku zmian naraz, bo pojedyncze nie wystarczały
+(tabela~\ref{tab:rundy}).
+
+Mechanikę mierzyłem w~czterech rundach na agentach bazowych. Pięć rund treningów PPO po 2--10\,mln kroków służyło sprawdzeniu, czy
+mechanika stawia agentowi prawdziwą decyzję, więc nie przypisuję ich w~całości
+pracy nad mechaniką. Strojenie hiperparametrów to jedna siatka 23 ustawień na
+dwóch ziarnach i~trzy treningi końcowe. Tabela~\ref{tab:synteza} zestawia wady
+z~interwencjami i~skutkami.
+
+\begin{table}[!htbp]
+\centering
+\tabfont
+\footnotesize
+\caption{Wady pierwszej wersji gry, interwencje i~ich skutek.}
+\label{tab:synteza}
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}L{0.17\textwidth}L{0.31\textwidth}L{0.27\textwidth}L{0.17\textwidth}@{}}
+\toprule
+Wada & Interwencja & Efekt (jedna liczba) & Dowód \\
+\midrule
+W1 kara za czas & kara za czas zmniejszona do zera
+  & uciekinier $-\dec{3}{3}$ wobec losowego $-\dec{4}{0}$
+  & tab.~\ref{tab:baseline} \\
+W2 dominujący kosz & swish $+\dec{0}{3}$, bonk tylko za swish, poprawka A2 w~v0.5
+  & swish minus tap przy 3+ mookach w~v0.5: $-\dec{0}{18}\pm\dec{0}{05}$
+  & rys.~\ref{fig:swish}, \ref{sec:swish05} \\
+W3 brak tłumu & rosnąca presja: sufit mooków i~szybsze pojawianie
+  & średnio około 7 mooków zamiast 2--2,5
+  & rys.~\ref{fig:presja} \\
+W4 korona bez znaczenia & fala korony zależna od liczby mooków, nagroda za wyrzucone mooki
+  & wartość korony od $-\dec{2}{17}$ ($n = 1$) do $+\dec{4}{24}$ ($n \ge 10$) w~v0.5
+  & tab.~\ref{tab:korona}, rys.~\ref{fig:korona} \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Agent uczący się wybiera koronę częściej w~tłumie niż na początku gry
+(tabela~\ref{tab:korona-ppo}). Środowisko nie jest idealne. Ograniczenia
+wchodzą do wyników jako część odpowiedzi na pytanie badawcze i~nie traktuję ich
+jako usterek do usunięcia:
 
 \begin{itemize}
-    \item kosz był strategią dominującą, bo jeden rzut dawał punkty i~bonk wszystkich
-          mooków w~110\,px, więc rzut był zarazem ucieczką,
-    \item korona niczego nie zmieniała, bo jej wyłączenie nie ruszało zwrotu, a~w~forkach nie opłacała się w~żadnym stanie,
-    \item tłum nigdy nie powstawał, bo sufit mooków 2/3/5 dawał na planszy średnio
-          1,5--2,3 przeciwnika, więc agent nie trafiał w~stan, w~którym korona
-          mogłaby pomóc,
-    \item kara za czas ($-\dec{7}{2}$ na epizod) nagradzała szybką śmierć:
-          uciekinier wypadał gorzej od losowego, a~PPO grało sprintem i~ginęło po
-          22\,s.
+    \item akceptacja spełnia 7 z~11 kryteriów (tabela~\ref{tab:akceptacja}),
+    \item swish w~v0.4 stawia dylemat tylko słaby (rysunek~\ref{fig:swish}),
+    \item PPO od zera nadal gra sprintem i~potrzebuje demonstracji i~treningu na
+          stanach tłumu, żeby brać koronę.
 \end{itemize}
 
-Naprawa wymagała kilku zmian naraz: zmniejszenia kary za czas do zera,
-rosnącej presji, bonka ograniczonego do swisha, fali korony zależnej od liczby
-mooków i~nagrody za wyrzucone mooki zamiast za samo podniesienie korony.
-Pojedyncze zmiany nie wystarczały. Sam rosnący sufit nie działał, bo swishe
-zbijały około 14 mooków na epizod, a~fala o~stałym promieniu 70\,px dawała
-płaską krzywą wartości korony przy $n \ge 3$. Mechanikę mierzyłem w~czterech rundach
-na agentach bazowych. Pięć rund treningów PPO po 2--10\,mln kroków służyło
-sprawdzeniu, czy mechanika stawia agentowi prawdziwą decyzję, więc nie
-przypisuję ich w~całości pracy nad mechaniką. Mimo to samo ustawienie
-mechaniki zajęło dotąd więcej rund i~decyzji niż strojenie hiperparametrów
-agenta, na które złożyły się jedna siatka 23 ustawień na dwóch ziarnach i~trzy
-treningi końcowe.
+\begin{wniosek}
+Dotychczas dostrojenie mechaniki gry zajęło więcej pracy niż strojenie agenta:
+dopiero po naprawie czterech wad gra stawia decyzje zależne od stanu, więc dopiero
+na niej ma sens mierzenie kosztu strojenia agenta.
+\end{wniosek}
 
-Wartość korony zmienia znak ze stanem (od
-$-\dec{2}{17}$ przy jednym mooku do $+\dec{4}{24}$ przy dziesięciu i~więcej w~v0.5),
-swish w~wydaniach v0.2, v0.3 i~v0.5 ma dylemat statystycznie istotny na 1000
-ziarnach (w~v0.4 jest słaby), a~agent uczący się wybiera koronę częściej w~tłumie niż na początku
-gry. Środowisko nie jest idealne (akceptacja 7 z~11 kryteriów, swish w~v0.4
-stawia dylemat tylko słaby, a~PPO od zera nadal gra sprintem i~potrzebuje demonstracji
-i~treningu na stanach tłumu, żeby brać koronę). Te cechy
-wchodzą do wyników jako część odpowiedzi na pytanie badawcze i~nie traktuję ich jako usterek do usunięcia.
-Mechanika działa i~zachowanie agenta zależy od stanu gry, więc
-mogę przejść do eksperymentów z~rozdziału~5.
+Eksperymenty na tak poprawionej grze opisuje rozdział~\ref{sec:plan}.
 
 %% ------------------------------------------------------------------ 5
 \section{Plan eksperymentów (wstępny)}
+\label{sec:plan}
 
-Ten rozdział jest wstępnym planem. Wyniki PPO z~gry sprzed rewizji środowiska
-przestały obowiązywać (inna nagroda, inny tłum, inne obserwacje), więc
-wszystkie treningi policzę od nowa na wydaniach z~repozytorium. Poniższe liczby
-kroków i~ziaren są propozycją do potwierdzenia po pierwszych przebiegach.
+To jest plan wstępny: liczby kroków i~ziaren są propozycją do potwierdzenia po
+pierwszych przebiegach. Wyniki PPO z~gry sprzed rewizji środowiska przestały
+obowiązywać (inna nagroda, inny tłum, inne obserwacje), więc wszystkie treningi
+policzę od nowa na wydaniach z~repozytorium. Tabela~\ref{tab:eksperymenty}
+zestawia trzy eksperymenty.
 
-Plan ma odpowiedzieć na pytanie badawcze, czyli ile strojenia potrzebuje agent
-uczący się, gdy do gry dochodzą kolejne mechaniki. Odpowiedzią będzie wynik
-agenta na każdym wydaniu oraz lista tego, co trzeba było dodać (zmiana
-hiperparametrów, demonstracje, trening na stanach tłumu), żeby ten wynik
-osiągnąć.
-
-\begin{table}[htb]
+\begin{table}[!htbp]
 \centering
 \tabfont
+\caption{Wstępny plan eksperymentów.}
+\label{tab:eksperymenty}
 \begin{tabular}{@{}L{0.16\textwidth}L{0.30\textwidth}L{0.43\textwidth}@{}}
 \toprule
 Eksperyment & Co jest zmieniane? & Co jest mierzone? \\
@@ -1115,60 +1358,74 @@ E3 & start z~tłumu w~treningu (połowa epizodów od 50--90\,s) na v0.4--v0.5, o
      jak w~E2, osobno na ocenie od startu gry i~na ocenie z~tłumu (od 70. s) \\
 \bottomrule
 \end{tabular}
-\caption{Wstępny plan eksperymentów.}
-\label{tab:eksperymenty}
 \end{table}
 
-Poniżej opisuję ustalenia planu.
-
-\begin{itemize}
-    \item Liczba epizodów uczenia. Epizod trwa do 1800 kroków, więc budżet
-          podaję w~krokach. W~E1 przewiduję 2\,mln kroków na wydanie (co najmniej około 1100
-          epizodów), a~na wydaniach v0.4 i~v0.5 powtórzę trening z~10\,mln kroków,
-          bo tyle kroków miały pomiary rozpoznawcze na tych wydaniach.
-          W~E2 i~E3 przewiduję 10\,mln kroków (dotrenowanie modelu z~E2: 5\,mln).
-    \item Liczba powtórzeń. Każdy wariant trenuję na pięciu ziarnach treningu
-          (0--4). W~pomiarach rozpoznawczych miałem dwa ziarna na wariant. Pięć ziaren
-          to nadal mało. Henderson i~in. \cite{henderson} pokazali, że ten sam hiperparametr
-          z~różnymi ziarnami daje statystycznie różne rozkłady wyników, a~raportowanie
-          mniej niż pięciu prób wprowadza w~błąd. Colas i~in. \cite{colas} szacują, że
-          przy mocy 0,8 efekt względny równy 2 wykrywa się na 5--10 ziarnach, a~efekt
-          równy 0,5 wymaga około 100. Przy pięciu ziarnach wykryję więc tylko duże różnice,
-          a~mniejsze uznam za niepewne, nawet jeśli wyjdą dodatnie. Porównania wariantów policzę
-          testem sparowanym na tych samych ziarnach ewaluacji, ale jednostką analizy
-          będzie ziarno treningu ($n = 5$ na wariant): parowanie na ziarnach ewaluacji
-          zachodzi wewnątrz każdego z~nich. Wyniki podam z~przedziałem
-          ufności i~wielkością efektu, bez progu $p < 0{,}05$, zgodnie z~zaleceniem
-          Agarwala i~in. \cite{agarwal}. Liczbę porównań i~kryterium decyzji ustalę
-          przed treningami, bo wiele testów zwiększa szansę fałszywego trafienia.
-          Te źródła dotyczą porównań algorytmów między ziarnami, a~nie testów sparowanych
-          na forkach tego samego stanu, więc sparowanie jest moim wnioskiem ze statystyki.
-    \item Kontrola swisha. Dla agenta PPO sprawdzę $P(\text{swish} \mid \text{stan})$
-          w~zależności od odległości najbliższego obrońcy od obręczy, bo
-          to ona zmieniała wartość swisha w~badaniu z~podrozdziału~\ref{sec:swish05}.
-    \item Parametry uczenia. Hiperparametry PPO z~tabeli~\ref{tab:ppo}, wybrane
-          na starej grze. Dodatkowo sprawdzę $\gamma = \dec{0}{999}$, bo w~rozpoznaniu wynik zależał od niej w~różnych kierunkach.
-    \item Metryki oceny. Zwrot epizodu, czas przeżycia (średnia i~mediana),
+\begin{description}[leftmargin=1.6em, labelindent=0pt, itemsep=0.5em]
+    \item[Pytanie badawcze.] Odpowiedzią na pytanie z~podrozdziału~\ref{sec:pytanie}
+          będzie wynik agenta na każdym wydaniu oraz lista tego, co trzeba było
+          dodać (zmiana hiperparametrów, demonstracje, trening na stanach tłumu),
+          żeby ten wynik osiągnąć.
+    \item[Budżet kroków.] Epizod trwa do 1800 kroków, więc budżet podaję
+          w~krokach. W~E1 przewiduję 2\,mln kroków na wydanie (co najmniej
+          około 1100 epizodów), a~na wydaniach v0.4 i~v0.5 powtórzę trening
+          z~10\,mln kroków, bo tyle kroków miały pomiary rozpoznawcze na tych
+          wydaniach. W~E2 i~E3 przewiduję 10\,mln kroków (dotrenowanie modelu
+          z~E2: 5\,mln).
+    \item[Liczba powtórzeń.] Każdy wariant trenuję na pięciu ziarnach treningu
+          (0--4). W~pomiarach rozpoznawczych miałem dwa ziarna na wariant, a~pięć
+          to nadal mało.
+          \begin{itemize}
+              \item Henderson i~in. \cite{henderson} pokazali, że ten sam
+                    hiperparametr z~różnymi ziarnami daje statystycznie różne
+                    rozkłady wyników, a~raportowanie mniej niż pięciu prób
+                    wprowadza w~błąd.
+              \item Colas i~in. \cite{colas} szacują, że przy mocy 0,8 efekt
+                    względny równy 2 wykrywa się na 5--10 ziarnach, a~efekt równy
+                    0,5 wymaga około 100. Przy pięciu ziarnach wykryję więc tylko
+                    duże różnice, a~mniejsze uznam za niepewne, nawet jeśli
+                    wyjdą dodatnie.
+              \item Porównania wariantów policzę testem sparowanym na tych
+                    samych ziarnach ewaluacji, ale jednostką analizy będzie
+                    ziarno treningu ($n = 5$ na wariant): parowanie na ziarnach
+                    ewaluacji zachodzi wewnątrz każdego z~nich.
+              \item Wyniki podam z~przedziałem ufności i~wielkością efektu, bez
+                    progu $p < 0{,}05$, zgodnie z~zaleceniem Agarwala i~in.
+                    \cite{agarwal}. Liczbę porównań i~kryterium decyzji ustalę
+                    przed treningami, bo wiele testów zwiększa szansę
+                    fałszywego trafienia.
+              \item Te źródła dotyczą porównań algorytmów między ziarnami, a~nie
+                    testów sparowanych na \textit{forkach} tego samego stanu,
+                    więc sparowanie jest moim wnioskiem ze statystyki.
+          \end{itemize}
+    \item[Kontrola swisha.] Dla agenta PPO sprawdzę
+          $P(\text{swish} \mid \text{stan})$ w~zależności od odległości
+          najbliższego obrońcy od obręczy, bo to ona zmieniała wartość
+          \textit{swisha} w~badaniu z~podrozdziału~\ref{sec:swish05}.
+    \item[Parametry uczenia.] Hiperparametry PPO z~tabeli~\ref{tab:ppo}, wybrane
+          na starej grze. Dodatkowo sprawdzę $\gamma = \dec{0}{999}$, bo
+          w~rozpoznaniu wynik zależał od niej w~różnych kierunkach.
+    \item[Metryki oceny.] Zwrot epizodu, czas przeżycia (średnia i~mediana),
           punkty, trafienia, swishe, utracone serca, składniki nagrody
-          (\kod{reward\_parts}), najdłuższa seria, prawdopodobieństwo pójścia
-          po koronę zależnie od liczby mooków $n$ (P(korona $\mid n$)) oraz liczba
-          mooków wyrzuconych falą.
-    \item Warianty środowiska. Pięć wydań (v0.1--v0.5) i~trzy poziomy trudności.
-          Poziom D2 traktuję jako główny, D1 i~D3 sprawdzam dodatkowo. Dla wybranych
-          wydań zeruję cechy odpowiadające nowej mechanice (na przykład
+          (\kod{reward\_parts}), najdłuższa seria, $P(\text{korona} \mid n)$
+          ($n$ to liczba \textit{mooków}) oraz liczba mooków wyrzuconych falą.
+    \item[Warianty środowiska.] Pięć wydań (v0.1--v0.5) i~trzy poziomy trudności.
+          Poziom D2 traktuję jako główny, D1 i~D3 sprawdzam dodatkowo. Dla
+          wybranych wydań zeruję cechy odpowiadające nowej mechanice (na przykład
           \kod{next\_dx}, \kod{next\_dy} w~v0.5) i~sprawdzam, czy agent z~nich
           korzysta.
-    \item Porównanie z~agentem bazowym. Ocena
-          końcowa używa ziaren 5000 i~dalszych, tych samych co agenci bazowi
-          (\kod{heuristic}, \kod{plan}, \kod{crown3}), z~testem sparowanym (średnia
-          różnic na tych samych ziarnach, z~błędem standardowym). Ocena
-          w~trakcie treningu używa ziaren 9000 i~dalszych. Ziarna 7000 i~dalsze
-          zostają dla akceptacji środowiska, a~11000 i~dalsze dla jej forków korony. Ziarna 5000+ posłużyły do
-          strojenia środowiska, ale nie do strojenia agenta, więc wynik agentów bazowych
-          na nich może być odrobinę korzystniejszy niż na świeżych ziarnach.
-\end{itemize}
+    \item[Porównanie z~agentem bazowym.] Ocena końcowa używa ziaren 5000
+          i~dalszych, tych samych co agenci bazowi (\kod{heuristic},
+          \kod{plan}, \kod{crown3}), z~testem sparowanym (średnia różnic na tych
+          samych ziarnach, z~błędem standardowym). Ocena w~trakcie treningu używa
+          ziaren 9000 i~dalszych, a~ziarna 7000 i~dalsze oraz 11000 i~dalsze
+          zostają dla akceptacji środowiska i~jej forków korony
+          (tabela~\ref{tab:ziarna}). Ziarna 5000+ posłużyły do strojenia
+          środowiska, ale nie do strojenia agenta, więc wynik agentów bazowych na
+          nich może być odrobinę korzystniejszy niż na świeżych ziarnach.
+\end{description}
 
 \section{Wyniki}
+\label{sec:wyniki}
 
 W~tej sekcji należy przedstawić wyniki eksperymentów. Wyniki powinny być pokazane w~postaci tabel, wykresów lub czytelnych zestawień.
 
@@ -1218,110 +1475,120 @@ Należy również wskazać, jak odtworzyć eksperymenty oraz gdzie zapisywane s�
 
 \section{Wsparcie AI}
 
-W~tej sekcji należy obowiązkowo opisać wykorzystanie narzędzi sztucznej inteligencji. Jeżeli student nie korzystał z~takich narzędzi, należy wpisać jednoznaczną informację, że nie korzystano ze wsparcia AI.
+Korzystałem z~narzędzi AI przy wyborze tematu (Claude Sonnet z~wyszukiwaniem Exa MCP)
+i~przy pisaniu kodu agenta RL (Claude Code z~modelami Claude Opus 5.5 i~Claude Sonnet 5.5).
+Transkrypty leżą w~repozytorium w~katalogu \kod{Raport/\allowbreak transkrypty/}, a~spis
+plików w~\kod{Raport/\allowbreak transkrypty/\allowbreak README.md}. Kolumna decyzji
+zawiera wymagania z~moich promptów i~sprawdzenia, które agent opisał w~danej sesji.
 
-{\tabfont
-\begin{longtable}{@{}L{0.14\textwidth}L{0.17\textwidth}L{0.21\textwidth}L{0.32\textwidth}@{}}
+%% Wymaga \usepackage{xltabular} w preambule (raport_style.tex).
+{\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.15}
+\begin{xltabular}{\textwidth}{@{}L{2.0cm}>{\hsize=.75\hsize\raggedright\arraybackslash}X>{\hsize=1.25\hsize\raggedright\arraybackslash}XL{2.6cm}@{}}
 \toprule
-Data & Narzędzie/\allowbreak model & Cel użycia & Transkrypt / link / zakres \\
+Data i~narzędzie & Cel i~zakres & Decyzje i~sprawdzenia (wg transkryptu) & Transkrypt (\kod{plik.md}) \\
 \midrule
 \endhead
-\mbox{2026-10-25} & Claude Sonnet (poziom wysiłku: high), z~wyszukiwaniem Exa MCP &
-konsultacja koncepcji: wykonalność projektu na bazie Last Man Hooping,
-przegląd wariantów, prototyp gry &
-Zakres: wybór tematu (propozycje A--E: siatka, własna gra, most do oryginału,
-wybór kart, walka z~bossem), wybór wariantu B, potem prośba o~prototyp sterowany
-klawiszami WSAD, bez modelu uczącego. Pełny transkrypt do dołączenia. \\
-\mbox{2026-12-15} & Claude Code, model Claude Opus 5.5 &
-wrapper Gymnasium na grę (\kod{rl/\allowbreak env.py}) i~testy wrappera &
-Prompt: ,,Potrzebuję w~rl/env.py wrappera Gymnasium na moją grę, żeby dało się
-na niej trenować stable-baselines3. Ma umieć załadować dowolne wydanie od v0\_1
-do v0\_5 i~dostawać poziom trudności. Uważaj, bo każde wydanie ma pakiet o~tej
-samej nazwie, więc trzeba je ładować po ścieżce. Ważne jest też, że gra bez
-podanego seeda jest niedeterministyczna, więc wrapper zawsze musi jej jakiś
-przekazać. Przy ewaluacji chcę móc podać konkretny seed. Dorzuć do tego testy
-aby sprawdzic ze seed daje ten sam epizod i~test ze obserwacje nie wychodza
-poza zakres''. Zakres: \kod{rl/\allowbreak env.py}, \kod{rl/\allowbreak tests/\allowbreak test\_env.py}, pomiar
-zakresów obserwacji, opis w~rozdziałach 3 i~4.2. Transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-15\_\allowbreak wrapper-\allowbreak gymnasium-\allowbreak i-\allowbreak evaluate.md}. \\
-\mbox{2026-12-16} & Claude Code, model Claude Opus 5.5 &
-skrypt oceny przez wrapper (\kod{rl/\allowbreak evaluate.py}), sprawdzenie zgodności
-z~\kod{evaluate.py} wydań, podział zmian na commity &
-Prompt: ,,Chcę porównywać agenta RL z~moimi agentami bazowymi uczciwie, czyli
-na tych samych seedach co evaluate.py w~folderach wydań. Zrób rl/evaluate.py,
-który przez nowy wrapper ocenia albo agenta bazowego, albo wytrenowany model
-i~zapisuje CSV w~tym samym formacie co oryginał.\newline Zanim pójdziesz dalej,
-pokaż mi, że heurystyka przez wrapper daje dokładnie te same wyniki co
-oryginalny skrypt. Jeśli coś się nie zgadza, najpierw znajdź przyczynę. Po tym
-za commituj wszystko ladnie atomowo po inzyniersku''. Zakres:
-\kod{rl/\allowbreak evaluate.py}, \kod{rl/\allowbreak tests/\allowbreak test\_evaluate.py}, porównanie CSV
-z~oryginałem dla v0.1--v0.5, opis w~rozdziale 4.2. Ta sama sesja co wpis
-z~2026-12-15, transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-15\_\allowbreak wrapper-\allowbreak gymnasium-\allowbreak i-\allowbreak evaluate.md}. \\
-\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
-trening PPO (\kod{rl/\allowbreak train.py}), strojenie hiperparametrów (\kod{rl/\allowbreak tune.py}),
-przegląd komentarzy i~\kod{/simplify} &
-Prompt: ,,Zróbmy pierwszy trening PPO z~stable-baselines3, tak żeby po prostu
-działał. Skrypt rl/train.py, któremu podaję wydanie, trudność, liczbę kroków i~seed. Niech loguje do TensorBoarda, zapisuje model i~plik ze wszystkimi
-ustawieniami, a~na końcu wypisze, ile kroków na sekundę szło.\newline
-Hiperparametry dobierz sam, ale weź pod uwagę, że agent decyduje 15 razy na
-sekundę, a~epizod trwa do 1800 kroków . Pomysl napewno o~gammie jakby to dobrac
-zrob wiele testow mozesz wiecej wariantow potestowac hiperparametrow zeby
-znalezc najbardziej optymalny metoda prob i~bledow , skonczysz to zacommituj
-wyniki, Przelec tez komentarze w~kodzie /humanizer:humanizer na osobnym agencie
-i~/simplify''. Zakres: \kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tune.py},
-\kod{rl/\allowbreak tests/\allowbreak test\_train.py}, \kod{results/\allowbreak tuning/} (23 ustawień
-po 2 ziarna), trzy treningi po 2\,mln kroków. Transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}, podagenci w~\kod{2026-12-16\_\allowbreak podagenci.md}. \\
-\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
-krzywe uczenia w~CSV (\kod{rl/\allowbreak curves.py}) i~ocena walidacyjna w~trakcie
-treningu &
-Prompt: ,,W~train.py krzywa uczenia ląduje tylko w~TensorBoardzie, który jest
-w~.gitignore, więc do raportu nie mam z~czego zrobić wykresu. Chcę, żeby
-trening zapisywał do CSV w~katalogu wyniku przebieg nauki, czyli zwrot, punkty
-i~czas życia w~funkcji liczby kroków. Dodaj też ocenę co jakiś czas na seedach
-walidacyjnych 9000+, żeby było widać, czy po 2\,mln kroków wynik już się
-wypłaszczył. Jeśli da się wyciągnąć te dane z~moich lokalnych logów
-TensorBoarda dla trzech treningów v0.5, zrób też do tego mały skrypt, żebym nie
-musiał trenować od nowa.'' Zakres: \kod{rl/\allowbreak curves.py},
-\kod{rl/\allowbreak train.py}, \kod{rl/\allowbreak tests/\allowbreak test\_train.py},
-\kod{curve.csv} i~\kod{validation.csv} dla trzech treningów (walidacja
-z~powtórzonego treningu). Transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
-\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
-wykresy do raportu (\kod{rl/\allowbreak plots.py}), zapis wyników agentów bazowych
-i~poprawka \kod{results/\allowbreak README.md} &
-Prompt: ,,Zrób skrypt, który rysuje do raportu krzywą uczenia uśrednioną po
-trzech seedach z~rozrzutem, z~poziomami heurystyki i~planu jako liniami
-odniesienia. Drugi wykres ma porównywać PPO z~agentami bazowymi na D1, D2 i~D3.
-Osie podpisane z~jednostkami, legenda, zapis jako PDF do Raport/fig/. Przy
-okazji zapisz wyniki agentów bazowych v0.5 do results/, żeby tabela była
-odtwarzalna, i~popraw results/README.md, bo wspomina nieistniejące
-rl/configs/.'' Zakres: \kod{rl/\allowbreak plots.py},
-\kod{rl/\allowbreak tests/\allowbreak test\_plots.py}, \kod{Raport/\allowbreak fig/},
-\kod{results/\allowbreak baseline\_v0\_5*.csv}. Transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
-\mbox{2026-12-16} & Claude Code, model Claude Sonnet 5.5 &
-analiza, czy agent PPO oddaje serca za punkty; commity i~push na GitHuba &
-Prompt: ,,Mój agent PPO ma podobny wynik co heurystyka, ale żyje ponad dwa razy
-krócej i~zawsze traci wszystkie serca. Przeanalizuj z~eval.csv i~z~rozbicia
-nagrody na składniki, czy agentowi opłaca się oddawać serca za punkty. Napisz
-mi wnioski, zanim cokolwiek zmienisz. Ogarnij to potem zrob commity wszystkie
-ze zmianami i~dopchaj to na main bo potrzebuje z~innego pc projekt odpalic''.
-Zakres: rozbicie nagrody i~utraty serc na ziarnach 5000 do 5029, zwrot
-zdyskontowany, wycena serc przez krytyka PPO. Kod i~nagroda bez zmian. Transkrypt w~\kod{Raport/\allowbreak transkrypty/\allowbreak 2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}. \\
-\mbox{2026-12-17} & Claude Code, model Claude Sonnet 5.5 &
-eksport transkryptów sesji do \kod{Raport/\allowbreak transkrypty/} i~wypchnięcie ich na GitHuba &
-Prompt: ,,Przenies mi wszystkie transkrypty narazie i~wrzuc na repo''.
-Zakres: konwersja dwóch sesji i~pięciu podagentów z~plików JSONL do markdownu
-(prompty i~odpowiedzi bez wyników narzędzi), usunięcie danych osobistych,
-spis w~\kod{Raport/\allowbreak transkrypty/\allowbreak README.md}. \\
-Do uzupełnienia & Do uzupełnienia & Do uzupełnienia & Do uzupełnienia \\
+\midrule
+\multicolumn{4}{r@{}}{\emph{ciąg dalszy na następnej stronie}} \\
+\endfoot
 \bottomrule
-\end{longtable}}
+\endlastfoot
+\mbox{2026-10-25} Claude Sonnet (wysiłek: high), wyszukiwanie Exa MCP &
+Konsultacja koncepcji: wykonalność projektu na bazie Last Man Hooping,
+propozycje A--E, rozpisanie wariantu B i~prototyp zasad gry bez agenta
+uczącego się. &
+Wybrałem wariant B (własna uproszczona gra); z~tej rozmowy pochodzi temat
+projektu i~podział na wydania. Zapis jest skrótem: prompty dosłowne,
+odpowiedzi Claude'a streszczone. Transkrypt nie opisuje sprawdzeń. &
+\kod{2026-10-25\_\allowbreak konsultacja-\allowbreak koncepcji.md} (skrót).
+Pełnej rozmowy \emph{brak w~repozytorium} \\
+\addlinespace
+\mbox{2026-12-15} Claude Code, Opus 5.5 &
+Wrapper Gymnasium na wydania gry (\kod{rl/\allowbreak env.py}) i~testy
+(\kod{rl/\allowbreak tests/\allowbreak test\_env.py}); opis w~rozdz.~3 i~4.2. &
+Wymagania z~promptu: wydania \kod{v0\_1}--\kod{v0\_5} ładowane po ścieżce,
+ziarno zawsze przekazywane grze i~wybierane przy ewaluacji. Zakresy cech
+zmierzono (po 10 epizodów agenta losowego i~heurystycznego na wydanie
+i~poziom): wszystkie w~$[-1, 1]$, więc \kod{Box(-1,\,1)} bez przycinania.
+Testy ziarna i~zakresu, checkery Gymnasium i~SB3; 41 testów. &
+\kod{2026-12-15\_\allowbreak wrapper-\allowbreak gymnasium-\allowbreak i-\allowbreak evaluate.md} \\
+\addlinespace
+\mbox{2026-12-16} Claude Code, Opus 5.5 &
+\kod{rl/\allowbreak evaluate.py} (ocena agenta bazowego lub modelu przez
+wrapper, CSV w~formacie oryginału) i~test zgodności
+(\kod{rl/\allowbreak tests/\allowbreak test\_evaluate.py}). &
+Wymóg z~promptu: dowód zgodności z~\kod{evaluate.py} wydań, przy rozbieżności
+najpierw przyczyna, commity atomowe. Pliki CSV identyczne bajt w~bajt dla
+v0.1--v0.5 (ziarna 5000--5029, D1--D3). Pierwsza próba zawiodła przez błąd
+importu w~skrypcie agenta, poprawiony. Ścieżkę z~modelem sprawdzono na krótko
+wytrenowanym PPO. 47 testów. &
+ten sam plik co w~wierszu z~2026-12-15 \\
+\addlinespace
+\mbox{2026-12-16} Claude Code, Sonnet 5.5 &
+Trening PPO (\kod{rl/\allowbreak train.py}) i~strojenie
+(\kod{rl/\allowbreak tune.py}); przegląd komentarzy (\kod{humanizer}, podagent)
+i~\kod{/simplify} (cztery podagenty). Stara gra v0.5, D2. &
+Dobór hiperparametrów zlecono agentowi metodą prób i~błędów, z~uwagą
+o~gammie (15 decyzji na sekundę, epizod do 1800 kroków). 23 ustawienia
+po 2 ziarna, po 500\,tys. kroków, ocena na ziarnach 9000--9019. Odrzucono
+$\gamma = 0{,}95$ (zwrot 2,9) i~$0{,}98$ (10,2) oraz lr $10^{-4}$ (przy jednym
+ziarnie nic się nie nauczyło); wybrano lr $3\cdot10^{-4}$, \kod{ent\_coef} 0,01,
+sieć $64\times64$, \kod{n\_steps} 128. Różnice poniżej ok.~3 punktów mieszczą
+się w~rozrzucie między ziarnami. Trzy treningi po 2\,mln kroków, ocena na
+ziarnach 5000+: PPO 25,2 / 22,4 / 24,7, heurystyka 22,7, plan 28,9.
+\kod{humanizer} nie zmienił komentarzy; \kod{/simplify}: poprawki bez zmiany
+zachowania, pominięto zamianę podprocesów w~\kod{tune.py} na funkcje
+(zysk 2--5\%). 48 testów. &
+\kod{2026-12-16\_\allowbreak trening-\allowbreak ppo-\allowbreak krzywe-\allowbreak wykresy-\allowbreak serca.md}
+(także trzy następne wiersze); podagenci:
+\kod{2026-12-16\_\allowbreak podagenci.md} \\
+\addlinespace
+\mbox{2026-12-16} Claude Code, Sonnet 5.5 &
+Krzywe uczenia w~CSV (\kod{rl/\allowbreak curves.py}) i~ocena na ziarnach
+9000+ co 100\,tys. kroków podczas treningu. Stara gra v0.5, D2. &
+Krzywe wyciągnięto z~lokalnych logów TensorBoarda; ocen walidacyjnych w~logach
+nie było, więc powtórzono trzy treningi. \kod{eval.csv} i~\kod{curve.csv}
+wyszły bajt w~bajt jak wcześniej. Agent: wynik prawie się wypłaszczył
+(większość postępu w~pierwszych 700\,tys. kroków), krzywa treningowa jeszcze
+lekko rośnie, więc odradził pisania, że przestał się poprawiać; rozstrzygnąłby
+trening na 5\,mln kroków. Sprostowanie: PPO dorównuje heurystyce tylko na
+ziarnach 5000+ (24 wobec 22,7), na walidacyjnych 17,1 wobec 19,9. 49 testów. &
+plik jak w~wierszu o~treningu PPO \\
+\addlinespace
+\mbox{2026-12-16} Claude Code, Sonnet 5.5 &
+Wykresy do raportu (\kod{rl/\allowbreak plots.py}): krzywa uczenia
+i~PPO wobec agentów bazowych na D1--D3, PDF do \kod{Raport/\allowbreak fig/};
+zapis wyników bazowych v0.5 w~\kod{results/}. Stara gra v0.5. &
+Wymagania z~promptu: średnia z~trzech ziaren z~rozrzutem, linie odniesienia
+heurystyki i~planu, osie z~jednostkami, legenda. CSV agentów bazowych zgodne
+bajt w~bajt z~\kod{evaluate.py} wydania. Poprawki: przecinki dziesiętne na osi,
+legenda. PPO na D1 (25,5) przegrywa z~heurystyką (47,1) i~planem (59,4);
+trenowany tylko na D2, przyczyny nie sprawdzano. Agent: linie odniesienia
+na krzywej liczone na ziarnach walidacyjnych, na drugim wykresie na 5000+,
+więc zalecił podać ziarna w~podpisach. 50 testów. &
+plik jak w~wierszu o~treningu PPO \\
+\addlinespace
+\mbox{2026-12-16} Claude Code, Sonnet 5.5 &
+Analiza, czy PPO opłaca się oddawać serca za punkty (rozbicie nagrody,
+ziarna 5000--5029); commity i~push na \kod{main}. Stara gra v0.5, D2. &
+Wymóg z~promptu: wnioski przed jakąkolwiek zmianą; kod i~nagroda bez zmian.
+Wniosek agenta: w~sumie nagród oddawanie serc się nie opłaca, PPO słabo
+unika (8,2 straty serca na minutę wobec 3,8 u~heurystyki), żyje 22\,s wobec
+46--60\,s u~agentów bazowych. Zwrot zdyskontowany ($\gamma = 0{,}995$): PPO 9,8,
+heurystyka 6,5, plan 6,4. Wycena serc z~krytyka jest przybliżona (agent).
+Zaproponowane eksperymenty ($\gamma = 0{,}999$, kara za serce) nie zostały
+zlecone. Skrypty analizy nie weszły do repozytorium. Przed pushem: świeży
+klon, 50 testów, krótki trening, kompilacja raportu. &
+plik jak w~wierszu o~treningu PPO \\
+\end{xltabular}}
 
-Należy zapisać transkrypty rozmów z~modelami AI wraz z~datą oraz nazwą modelu. Jeżeli rozmowa odbywała się poza narzędziami programistycznymi, należy dodatkowo udostępnić całą rozmowę poprzez link, o~ile użyte narzędzie umożliwia takie udostępnienie.
-
-Student powinien także wyjaśnić, które elementy wygenerowane lub zasugerowane przez AI zostały samodzielnie sprawdzone, zmodyfikowane albo odrzucone.
+Tabela obejmuje, poza konsultacją z~2026-10-25, sesje pisania kodu agenta RL.
+Transkryptów dla wydań v0.1--v0.5 i~sesji z~2026-11-10 nie ma w~repozytorium,
+a~z~rozmowy z~2026-10-25 jest tylko skrót (zob.\ \kod{Raport/\allowbreak transkrypty/\allowbreak README.md}).
 
 \section{Literatura}
-
-W~tej sekcji należy wskazać wykorzystane źródła: książki, artykuły naukowe, dokumentację bibliotek, materiały wykładowe oraz inne źródła użyte podczas pracy nad projektem.
 
 \begin{thebibliography}{9}
 \bibitem{sutton_barto}

@@ -5,9 +5,8 @@
 Renderer wydania (v0_X/basketball_dodger/render.py) działa bez okna (SDL_VIDEODRIVER=dummy). Każdy zrzut
 to powtórka epizodu: wydanie, poziom trudności, ziarno, agent i numer kroku agenta (15 kroków na sekundę),
 w którym zdarzenie jest widoczne. Stałe w SCREENS znalazłem szukaniem pierwszego kroku ze zdarzeniem
-(napis SWISH! w v0.2, dwóch obrońców w v0.3, narośnięty tłum w v0.5, najwięcej rozstawionych mooków
-w 70. sekundzie dla agenta plan na ziarnach 7000 do 7059, pierścień fali po złapaniu
-korony w v0.5); zapisuję je, żeby zrzuty dawało się odtworzyć bez szukania. Rozmiar PNG to natywna
+(napis SWISH! w v0.2, dwóch obrońców w v0.3, licznik serii z podglądem NEXT w v0.5 dla agenta plan na
+ziarnach 5000 do 5039, pierścień fali po złapaniu korony przy 9 mookach w v0.5, ziarna 7000 do 7059); zapisuję je, żeby zrzuty dawało się odtworzyć bez szukania. Rozmiar PNG to natywna
 rozdzielczość rendereru (scale 1,5: 960 x 600 pola gry i wiersz liczb HUD, bez linii podpowiedzi klawiszy).
 """
 import argparse
@@ -33,9 +32,9 @@ SCREENS = [
     ("scr_v0_2_swish.png", "v0_2", 2, 5000, ("bait", dict(crown_mode="ignore", aim=True, charge_safe=0.0)), 295,
      "v0.2, napis SWISH! po trafieniu swishem (3 mooki na planszy)"),
     ("scr_v0_3_obroncy.png", "v0_3", 3, 5014, "heuristic", 300, "v0.3 D3, dwaj obrońcy po przeciwnych stronach obręczy (116 px od siebie)"),
-    ("scr_v0_5_tlum.png", "v0_5", 2, 7016, "plan", 1077, "v0.5, tłum w 72. sekundzie (9 mooków, 1 serce)"),
-    ("scr_v0_5_fala.png", "v0_5", 2, 7023, ("bait", dict(crown_mode="bait", k=3, aim=True, plan=True)), 1481,
-     "v0.5, pierścień fali tuż po złapaniu korony (9 mooków wyrzuconych)"),
+    ("scr_v0_5_podglad.png", "v0_5", 2, 5010, "plan", 1175, "v0.5, seria trafień (SERIA 2) i podgląd następnej obręczy (NEXT)"),
+    ("scr_v0_5_fala.png", "v0_5", 2, 7039, ("bait", dict(crown_mode="bait", k=3, aim=True, plan=True)), 1312,
+     "v0.5, pierścień fali tuż po złapaniu korony (z 9 mooków 5 wyrzuconych, 4 zostają)"),
 ]
 
 

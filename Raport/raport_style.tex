@@ -5,8 +5,15 @@
 \usepackage{microtype}
 \usepackage{titlesec}
 \usepackage{caption}
+\usepackage{subcaption}
 \usepackage{placeins}
+\usepackage{etoolbox}
+\usepackage{tabularx}
+\usepackage{xltabular}
 \tcbuselibrary{breakable}
+
+\hypersetup{pdftitle={Basketball Dodger: raport projektowy},pdfauthor={Oliwier Data},
+             pdflang={pl},bookmarksnumbered=true}
 
 % Miara: ok. 70-75 znaków w wierszu przy 12 pt.
 \geometry{left=3.5cm,right=3.5cm,top=2.8cm,bottom=2.8cm}
@@ -14,14 +21,13 @@
 % Rytm akapitów: wcięcie pierwszego wiersza, bez dodatkowego odstępu.
 \setlength{\parindent}{1.2em}
 \setlength{\parskip}{0pt}
-\emergencystretch=1.5em
+\emergencystretch=3em
 \widowpenalty=10000
 \clubpenalty=10000
 \displaywidowpenalty=10000
 \predisplaypenalty=10000
 \brokenpenalty=10000
 % Rysunki nie uciekają poza rozdział, w którym są omawiane.
-\usepackage{etoolbox}
 \pretocmd{\section}{\FloatBarrier}{}{}
 
 % Nagłówki: jedna rodzina bezszeryfowa, kolor z szablonu, trzy wyraźne stopnie.
@@ -41,15 +47,26 @@
 % Listy: ciasne, ale czytelne.
 \setlist{nosep,itemsep=0.3em,topsep=0.5em,leftmargin=1.6em}
 
+% Floaty: mniej samotnych stron z rysunkiem, większy udział floatu na stronie.
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{totalnumber}{4}
+
 % Tabele: mniejszy krój, większy odstęp między wierszami.
 \renewcommand{\arraystretch}{1.22}
 \newcommand{\tabfont}{\small}
 \captionsetup{font=small,labelfont={bf,color=WEIIPrimaryDark},labelsep=period,
               justification=raggedright,singlelinecheck=false}
 \captionsetup[table]{position=above,aboveskip=0.6em,belowskip=0.4em}
+\captionsetup[subfigure]{font=small,labelfont={bf,color=WEIIPrimaryDark},labelsep=space,
+                         justification=raggedright,singlelinecheck=false,skip=0.4em}
 
-% Tabele dłuższe niż strona (wpisy „Wsparcie AI” z pełnymi promptami).
+% Tabele dłuższe niż strona (wpisy „Wsparcie AI” z pełnymi promptami):
+% longtable (ładowany przez xltabular) i xltabular z kolumną Y na resztę szerokości.
 \usepackage{longtable}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 
 % Kolumny tabel bez justowania (wąskie kolumny rozstrzeliwały odstępy).
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
@@ -58,8 +75,20 @@
 \newcommand{\kod}[1]{\texttt{#1}}
 \newcommand{\dec}[2]{#1{,}#2}
 
+% Bloki kodu i drzewa katalogów: jedna rola (\footnotesize, krój maszynowy),
+% nierozrywalne (tcolorbox bez opcji breakable), jednolite tło.
+\AtBeginEnvironment{verbatim}{\footnotesize}
+\newtcolorbox{blokkodu}{colback=RLCodeBg,colframe=WEIIPrimary!35,boxrule=0.4pt,
+  left=4pt,right=4pt,top=3pt,bottom=3pt,before skip=0.8em,after skip=0.8em}
+
+% Wniosek: ramka na końcu podrozdziału, bez nagłówka, nierozrywalna.
+\newtcolorbox{wniosek}{colback=WEIIPrimaryLight,colframe=WEIIPrimary,boxrule=0.5pt,
+  left=6pt,right=6pt,top=4pt,bottom=4pt,before skip=0.8em,after skip=0.8em}
+
+% Literatura: nagłówek daje \section{Literatura}, środowisko nie dubluje go.
+\patchcmd{\thebibliography}{\section*{\refname}}{}{}{}
+
 % Tytuł: bezszeryfowy, bez ozdób.
-\usepackage{etoolbox}
 \makeatletter
 \renewcommand{\maketitle}{%
   \begin{center}

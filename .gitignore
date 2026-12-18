@@ -18,3 +18,4 @@ results/**/tensorboard/
 CLAUDE.md
 .vscode/
 .idea/
+results/**/demos.npz

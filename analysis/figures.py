@@ -273,7 +273,7 @@ def pressure(episodes=50, seed0=7000, difficulty=2, horizon_s=120, min_alive=10)
     ax.set_xlim(0, t_max + 1)
     ax.set_ylim(bottom=0)
     ax.yaxis.set_major_formatter(comma)
-    ax.legend(fontsize=8, loc="upper left", frameon=False, title=f"heurystyka, D2, {episodes} epizodów;\nśrednia ± SEM po trwających epizodach", title_fontsize=8, alignment="left")
+    ax.legend(fontsize=8, loc="upper left", frameon=False, title=f"heurystyka, D2, {episodes} epizodów;\nśrednia i pasmo niepewności średniej", title_fontsize=8, alignment="left")
     style(ax)
     return fig
 

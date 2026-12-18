@@ -374,9 +374,9 @@ def annotated_screens():
     for ax, (name, title, notes) in zip(axes.flat, SCREEN_NOTES):
         ax.imshow(mpimg.imread(ROOT / "Raport" / "fig" / name)[:HUD_TOP])
         ax.set_axis_off()
-        ax.set_title(title, fontsize=7.5, loc="left")
+        ax.set_title(title, fontsize=8.5, loc="left")
         for text, xy, xytext in notes:
-            ax.annotate(text, xy=xy, xytext=xytext, fontsize=6.5, ha="left", va="center", color="#111111",
+            ax.annotate(text, xy=xy, xytext=xytext, fontsize=7.6, ha="left", va="center", color="#111111",
                         bbox=dict(boxstyle="round,pad=0.25", fc="white", ec="#333333", lw=0.5, alpha=0.93),
                         arrowprops=dict(arrowstyle="->", color="#111111", lw=0.9, shrinkA=0, shrinkB=2))
     return fig

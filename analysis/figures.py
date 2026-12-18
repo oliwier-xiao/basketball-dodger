@@ -50,7 +50,10 @@ RELEASE_MARKERS = {"v0_2": "o", "v0_3": "s", "v0_4": "^", "v0_5": "D"}
 OLD_COLOR = "#999999"
 HEURISTIC_COLOR = "#E69F00"
 FONT = 9
-ONE_PANEL = (6.3, 3.4)   # 16 cm szerokości tekstu
+# Rysunki wstawiam na \textwidth = 14 cm = 5,5 in (geometry 3,5 cm marginesy), więc szerokość 5,5 in daje skalę 1:1
+# i czcionki 8 do 9 pt zostają 8 do 9 pt na wydruku.
+WIDTH = 5.5
+ONE_PANEL = (WIDTH, 3.2)
 
 # P(idzie po koronę | n): pliki *_crown.csv. Tłum od 70 s (b_*) i start od zera (a_*, runda 4 dla BC+RL).
 CROWD_FILES = [EVE / f"b_{k}_s{s}_crown.csv" for k in ("CR_T20", "bcrl_T20") for s in (0, 1)] \
@@ -112,7 +115,7 @@ def _curve_points(curve):
 
 
 def crown_decision():
-    fig = Figure(figsize=(6.3, 3.5), layout="constrained")
+    fig = Figure(figsize=(WIDTH, 3.7), layout="constrained")
     left, right = fig.subplots(1, 2)
 
     labels = [b[0].replace("-", "–") for b in CROWN_BINS]
@@ -153,6 +156,8 @@ def crown_decision():
     right.yaxis.set_major_formatter(comma)
     right.set_title("Zachowanie agentów\noceny z tłumu i od startu, połączone", fontsize=FONT)
     style(right)
+    for ax in (left, right):          # przy szerokości 5,5 in podziałki 8–9 i 10+ zlewają się w 9 pt
+        ax.tick_params(axis="x", labelsize=8)
     handles = [*left.get_legend_handles_labels()[0], *right.get_legend_handles_labels()[0]]
     names = [*left.get_legend_handles_labels()[1], *right.get_legend_handles_labels()[1]]
     fig.legend(handles, names, loc="outside lower center", ncol=3, fontsize=8, frameon=False)
@@ -172,7 +177,7 @@ def go_position(n):
 
 def swish_decision():
     data = json.loads((RESULTS / "forks_swish_1000.json").read_text(encoding="utf-8"))
-    fig = Figure(figsize=(6.3, 3.3), layout="constrained")
+    fig = Figure(figsize=(WIDTH, 3.6), layout="constrained")
     left, right = fig.subplots(1, 2, sharey=True)
     for ax, fn, xlabel, title in (
             (left, swish_curve, "liczba mooków w promieniu 110 px", "Wg liczby mooków w 110 px"),
@@ -191,7 +196,7 @@ def swish_decision():
         style(ax)
     left.set_ylabel("swish minus tap [zwrot, 5 s]")
     handles, names = left.get_legend_handles_labels()
-    fig.legend(handles, names, loc="outside lower center", ncol=4, fontsize=8, frameon=False)
+    fig.legend(handles, names, loc="outside lower center", ncol=2, fontsize=8, frameon=False)
     return fig
 
 
@@ -289,35 +294,32 @@ EVOLUTION = [
 EVO_STYLE = {"ppo": (RELEASE_COLORS["v0_5"], "o"), "ref": (HEURISTIC_COLOR, "X")}
 
 
-def label_ha(k, n):
-    """Podpisy nad (k parzyste) i pod (k nieparzyste) punktem; gdy po jednej stronie są dwa, rozsuwam je na boki."""
-    side = k % 2
-    count = (n + 1 - side) // 2
-    if count < 2:
-        return "center"
-    return "right" if k // 2 == 0 else "left"
+STEP = 0.2               # odstęp pionowy podwierszy w jednostkach osi y (ok. 10 pt)
 
 
 def ppo_evolution():
-    fig = Figure(figsize=(6.3, 4.6), layout="constrained")
+    fig = Figure(figsize=(WIDTH, 5.2), layout="constrained")
     ax_r, ax_s = fig.subplots(1, 2, sharey=True)
     ys = np.arange(len(EVOLUTION))[::-1]
     for ax, idx in ((ax_r, 1), (ax_s, 2)):
         for y, (_, points) in zip(ys, EVOLUTION):
-            # podpisy na przemian nad i pod punktem, po kolei od lewej, żeby sąsiednie się nie zasłaniały
+            # każdy agent w osobnym podwierszu pod poprzednim, w kolejności rosnącej wartości;
+            # etykieta po prawej od punktu, więc markery i napisy się nie pokrywają
             ordered = sorted(points, key=lambda p: p[idx])
+            n = len(ordered)
             for k, (name, *vals, kind) in enumerate(ordered):
                 val = vals[idx - 1]
                 color, marker = EVO_STYLE[kind]
-                ax.plot(val, y, marker=marker, color=color, markersize=6.5, linestyle="none")
-                ax.annotate(name, (val, y), textcoords="offset points", xytext=(0, 6 if k % 2 == 0 else -13),
-                            ha=label_ha(k, len(ordered)), fontsize=8)
+                yy = y + ((n - 1) / 2 - k) * STEP
+                ax.plot(val, yy, marker=marker, color=color, markersize=5.5, linestyle="none")
+                ax.annotate(name, (val, yy), textcoords="offset points", xytext=(5, 0),
+                            ha="left", va="center", fontsize=8)
     ax_r.set_yticks(ys, [r for r, _ in EVOLUTION], fontsize=FONT)
     ax_r.set_xlabel("zwrot z epizodu [suma nagród]")
     ax_s.set_xlabel("przeżycie [s]")
-    ax_r.set_xlim(-14, 92)
-    ax_s.set_xlim(0, 95)
-    ax_r.set_ylim(-0.6, len(EVOLUTION) - 0.4)
+    ax_r.set_xlim(-5, 100)
+    ax_s.set_xlim(0, 110)            # zapas na etykietę crown3 przy 83 s
+    ax_r.set_ylim(-0.7, len(EVOLUTION) - 0.3)
     for ax, title in ((ax_r, "Zwrot"), (ax_s, "Przeżycie")):
         style(ax, grid="x")
         ax.grid(axis="y", alpha=0.15)
